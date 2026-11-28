@@ -78,7 +78,7 @@ model does not stop a second.
   never do, and «Permitir» hands Claude a key. A code is redeemed once and with its PKCE verifier; a replayed
   code revokes the key it bought; a new connection of the same client replaces that person's earlier key;
   registration is open but limited to ten a caller an hour. No refresh token: the key lasts until revoked.
-- [ ] **RC-17** «Conexiones» lists the person's keys (the client's name, created, last used) and revokes one;
+- [ ] **RC-17** «Claude» lists the person's keys (the client's name, created, last used) and revokes one;
   a revoked key reaches nothing from the next request on. It also mints a key by hand for Claude Code, shown
   once with the `claude mcp add` command that uses it.
 - [ ] **RC-18** `read_index` answers the index (RC-14), optionally for one folder or tag, and today's date
@@ -105,13 +105,14 @@ model does not stop a second.
 
 #### Privacy
 
-- [ ] **RC-26** A save from the web or from Claude is refused when the body or title carries a secret: a
-  run of 13 to 19 digits (spaces or dashes allowed) that passes Luhn, a CVV or PIN next to its label, a
-  line that pairs a label such as «contraseña», «clave», «password», «pin», «token», «api key» or «secret»
-  with a value, a key-shaped token (`sk-…`, `ghp_…`, `eyJ…` JWTs, `-----BEGIN … KEY-----`), or a Colombian
-  bank account number next to «cuenta», «ahorros» or «corriente». The refusal names the line and what it
-  looked like, never echoes the value, and stores nothing. The same Zod schema runs on the form and on the
-  server.
+- [ ] **RC-26** A save from the web or from Claude is refused when the body or title pairs a secret with its value:
+  a label such as «contraseña», «clave», «password», «pin», «cvv», «token», «api key» or «secret» followed by `:` or `=`
+  and a value on the same line («PIN: 1234», «contraseña = …»); a run of 13 to 19 digits (spaces or dashes allowed) that
+  passes Luhn; a key-shaped token (`sk-…`, `ghp_…`, a JWT `eyJ….….…`, `-----BEGIN … KEY-----`); or a run of 9 to 20
+  digits next to «cuenta», «ahorros» or «corriente». A word alone is never refused («nunca guardes contraseñas», «el PIN
+  del teclado se cambia en VIA»). The refusal names the line and what it looked like, never echoes the value, and stores
+  nothing. The same Zod schema runs on the form and on the server. (2026-11-28: «el filtro rechaza patrones con valor,
+  no la sola palabra»)
 - [ ] **RC-27** Signing in is by email code, and only an address on Cerebro's allow-list may.
 
 #### Web
@@ -128,6 +129,24 @@ model does not stop a second.
   The trash and the histories are not exported.
 - [ ] **RC-31** «Nueva nota» asks for a title and a folder (the open folder by default) and opens it in edit.
 
+#### Map
+
+- [ ] **RC-32** «Mapa» draws every live note as a point and every link between two notes as a line (RC-03, RC-04),
+  a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. Touching a
+  point selects it: its lines and neighbours stand out, the rest dims, and a card says its folder, title, first lines,
+  how many notes it links to and how many link to it, each linked note (touching one selects it), when and from where
+  it was saved, and «Abrir nota», or «Crear "Título"» for a pending link. «Mapa» is the screen Cerebro opens on.
+  (2026-11-28: «lo que vemos en obsidian que las conexiones se ven se haga en la misma aplicacion»)
+- [ ] **RC-33** «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
+  the layout pulls a folder's points together. «Solo vecinas» keeps the selected note and its neighbours.
+- [ ] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
+  visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
+  enters next to the notes it links to.
+- [ ] **RC-35** A note shows its local map (the note and its neighbours, their islands behind) beside its backlinks,
+  with «Abrir en el mapa».
+- [ ] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
+  never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
+
 ### Non-functional requirements
 
 - [ ] **RNC-01** Every row is the person's alone: RLS on every table, read and written as `authenticated`
@@ -142,6 +161,10 @@ model does not stop a second.
 - [ ] **RNC-06** Search over 5 000 notes of 5 000 characters answers in under 300 ms at the database.
 - [ ] **RNC-07** The MCP door reads no cookie: only a Cerebro key opens it, and an unknown and a revoked key
   answer the same 401.
+- [ ] **RNC-08** No Markdown in a note is ever rendered as HTML: raw HTML in a body is shown as text, and no HTML
+  renderer (`rehype-raw` or any other) is installed. (2026-11-28, the user)
+- [ ] **RNC-09** The map stays interactive (a frame under 32 ms while dragging) with 2 000 points and 6 000 lines on the
+  desktop.
 
 ### Retired
 
@@ -160,6 +183,7 @@ Schema `cerebro`, owned by migrations under `apps/cerebro/db/migrations`. Every 
 | `notes` | `id` uuid pk, `owner_user_id`, `title`, `folder` (default `''`), `body`, `version` int, `saved_at`, `saved_from` (`web`/`claude`), `deleted_at` null | Unique `(owner_user_id, lower(title)) where deleted_at is null`. CHECKs for RC-01, RC-02. |
 | — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three. Nobody writes them (RC-03 to RC-05, RC-13). |
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
+| `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
 | `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored. |
 | `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at` | No owner: registration is anonymous. Reached by definer functions only. |
 | `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.exchange_oauth_code`. |
@@ -194,12 +218,24 @@ pinned to `public.unaccent('public.unaccent', …)`; prove it with a probe that 
 
 ## 4. Stack
 
-The monorepo's, as `docs/SPEC.md` §4 lists it. Two needs it does not cover, to be approved by the user
-before anything is installed:
+The monorepo's, as `docs/SPEC.md` §4 lists it, plus what the user approved on 2026-11-28:
 
-| Need | Proposal | Why |
+| Need | Choice | Why |
 |---|---|---|
-| Render Markdown (RC-29) | `react-markdown` + `remark-gfm` | Renders to React elements, never `dangerouslySetInnerHTML`, so raw HTML stays text; the `components` prop maps every element to a `components/ui` primitive. A `[[link]]` is a small remark plugin written here. |
-| Write a `.zip` (RC-30) | `fflate` | No dependencies, streams, ~8 kB. `@repo/zip-guard` reads; it does not write. |
+| Render Markdown (RC-29) | **react-markdown** + **remark-gfm** | Renders to React elements, never `dangerouslySetInnerHTML`, so raw HTML stays text (RNC-08); the `components` prop maps every element to a `components/ui` primitive. A `[[link]]` is a small remark plugin written here. |
+| Write a `.zip` (RC-30) | **fflate** | No dependencies, streams. `@repo/zip-guard` reads; it does not write. |
+| Force layout (RC-34) | Written here, about 150 lines, drawn on a `<canvas>` | No install. Revisit `d3-force` only if RNC-09 fails. |
 
-Port: `:340<n-1>`. Vercel project `cerebro`, address to be chosen (`cerebroapp.vercel.app` if free).
+### Do not install
+
+| Library | Why |
+|---|---|
+| `rehype-raw`, `rehype-stringify`, `marked`, any HTML renderer | RNC-08. |
+
+## 5. Decisions (2026-11-28)
+
+- Build it. Address `cerebroapp.vercel.app`; if taken, another is proposed to the user before the first deploy.
+- The seven first notes (from the Desktop folder «Cerebro») are written by Claude through the MCP once it is connected;
+  there is no importer.
+- `packages/mcp-oauth` (module M3) is its own PR, lands on `main` with HomeFund's e2e green on CI before Cerebro imports it.
+- Port `:340<n-1>`. Vercel project `cerebro`.
