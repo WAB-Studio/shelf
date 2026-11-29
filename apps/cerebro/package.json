@@ -19,6 +19,7 @@
     "check:db": "node --import tsx --env-file-if-exists=.env.local --test scripts/check-db.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "@radix-ui/themes": "^3.3.0",
     "@repo/mcp-oauth": "*",
     "@repo/supabase-auth": "*",
@@ -28,6 +29,7 @@
     "drizzle-orm": "^0.45.2",
     "fflate": "^0.8.3",
     "lucide-react": "^1.34.0",
+    "mcp-handler": "^2.4.0",
     "next": "16.4.6",
     "next-intl": "^4.13.7",
     "postgres": "^3.4.9",

@@ -7,7 +7,7 @@ import { answer, refusalOf, type Row, type Source, type WriteResult } from "./re
 
 export type { NoteState, Refusal, Source, WriteResult } from "./results";
 
-// The web's writes, and the MCP's later with `from` set to `claude`. No React, no request: a person's session and nothing else.
+// The web's writes, and the MCP's with `from` set to `claude`. No React, no request: a person's session and nothing else.
 
 // One function call, one settle, one round trip.
 async function call(run: (tx: Parameters<Parameters<typeof withCerebroDb>[0]>[0]) => Promise<Row[]>): Promise<WriteResult> {
@@ -44,3 +44,11 @@ export const restoreVersion = (input: { id: string; version: number }, from: Sou
     if (!target) throw new Error("note_not_found");
     return tx.execute<Row>(sql`select * from cerebro.save_note(${input.id}, ${target.current}, ${target.title}, ${target.folder}, ${target.body}, ${from})`);
   });
+
+/** RC-22: replaces one exact passage; `no_match` and `many_matches` write nothing and say the count in `changed`. */
+export const editNote = (input: { id: string; passage: string; replacement: string }, from: Source = "web") =>
+  call((tx) => tx.execute<Row>(sql`select * from cerebro.replace_once(${input.id}, ${input.passage}, ${input.replacement}, ${from})`));
+
+/** RC-12: one line at the end of the note titled `title`, created by the first one. */
+export const appendToNote = (input: { title: string; line: string; folder: string }, from: Source = "web") =>
+  call((tx) => tx.execute<Row>(sql`select * from cerebro.append_to_note(${input.title}, ${input.line}, ${from}, ${input.folder})`));
