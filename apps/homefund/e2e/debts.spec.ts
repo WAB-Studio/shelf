@@ -1858,3 +1858,107 @@ test.describe("the card form asks its cupo", () => {
     expect(await cardRow(name)).toHaveLength(0);
   });
 });
+
+// The card form guards its cupo apart from the terms (RF-322), and a phone card's «Falta el cupo» is the button.
+test.describe("a card's cupo is saved without undoing another's change", () => {
+  test.afterEach(async () => {
+    const left = await fixtureSql<{ id: string }[]>`
+      select id from accounts
+      where owner_user_id = ${scope.userId} and name like ${`Guarda % ${stamp}%`}`;
+    if (left.length > 0) await dropAccounts(left.map((row) => row.id));
+  });
+
+  async function seedCard(name: string, limitCents: number | null) {
+    const id = randomUUID();
+    await asHarnessUser(async (tx) => {
+      await tx`
+        insert into accounts (id, owner_user_id, name, kind, subtype, initial_balance_cents, initial_balance_on)
+        values (${id}, ${scope.userId}, ${name}, 'liability', 'card', ${-10_000_00}, ${todayInBogota()})`;
+      if (limitCents !== null) {
+        await tx`
+          insert into debt_terms (account_id, debt_kind, annual_rate, credit_limit_cents)
+          values (${id}, 'revolving', 0.24, ${limitCents})`;
+      }
+    });
+    return id;
+  }
+
+  async function limitOf(id: string) {
+    const [row] = await fixtureSql<{ limit: string | null }[]>`
+      select credit_limit_cents::text as "limit" from debt_terms where account_id = ${id}`;
+    return row?.limit ?? null;
+  }
+
+  test("on a phone «Falta el cupo» is the button that opens the cupo dialog @mobile", async ({ page }) => {
+    const name = `Guarda móvil ${stamp} ${randomUUID().slice(0, 4)}`;
+    await seedCard(name, null);
+    await page.goto("/es/planning/debts");
+    const card = page.locator(".rt-Card").filter({ visible: true }).filter({ hasText: name });
+    await expect(card.getByRole("button", { name: debts.cupoChange, exact: true })).toHaveCount(0);
+    await card.getByRole("button", { name: debts.cupoMissing, exact: true }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("heading", { name: debts.cupoTitle.replace("{name}", name) }),
+    ).toBeVisible();
+  });
+
+  test("editing the terms without touching the cupo keeps a cupo changed meanwhile", async ({ page }) => {
+    const name = `Guarda intacto ${stamp} ${randomUUID().slice(0, 4)}`;
+    const id = await seedCard(name, 500_000_00);
+    await page.goto("/es/planning/debts");
+    await rowMenu(page, name).filter({ visible: true }).first().click();
+    await page.getByRole("menuitem", { name: messages.common.edit, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: debts.annualRateLabel })).toHaveValue("24");
+    await fixtureSql`update debt_terms set credit_limit_cents = 800000000 where account_id = ${id}`;
+    await dialog.getByRole("textbox", { name: debts.annualRateLabel }).fill("30");
+    await dialog.getByRole("button", { name: debts.save, exact: true }).click();
+    await expect(dialog).toBeHidden();
+    expect(await limitOf(id)).toBe("800000000");
+  });
+
+  test("a cupo edited over one changed meanwhile is refused as stale", async ({ page }) => {
+    const name = `Guarda viejo ${stamp} ${randomUUID().slice(0, 4)}`;
+    const id = await seedCard(name, 500_000_00);
+    await page.goto("/es/planning/debts");
+    await rowMenu(page, name).filter({ visible: true }).first().click();
+    await page.getByRole("menuitem", { name: messages.common.edit, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("textbox", { name: debts.annualRateLabel })).toHaveValue("24");
+    await fixtureSql`update debt_terms set credit_limit_cents = 800000000 where account_id = ${id}`;
+    await dialog.getByRole("textbox", { name: debts.creditLimitLabel }).fill("6000000");
+    await dialog.getByRole("button", { name: debts.save, exact: true }).click();
+    await expect(dialog.getByText(messages.errors.stale)).toBeVisible();
+    expect(await limitOf(id)).toBe("800000000");
+  });
+
+  test("a retry of the terms after the account was created saves an edited cupo", async ({ page }) => {
+    const name = `Guarda reintento ${stamp} ${randomUUID().slice(0, 4)}`;
+    let refused = false;
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (!refused && request.method() === "POST" && (request.postData() ?? "").includes("debtKind")) {
+        refused = true;
+        await route.abort();
+        return;
+      }
+      await route.continue();
+    });
+    await page.goto("/es/planning/debts");
+    await page.getByRole("button", { name: debts.addCard, exact: true }).filter({ visible: true }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: debts.nameLabel }).fill(name);
+    await dialog.getByRole("textbox", { name: debts.owedTodayLabel }).fill("100000");
+    await dialog.getByRole("textbox", { name: debts.creditLimitLabel }).fill("5000000");
+    await dialog.getByRole("textbox", { name: debts.annualRateLabel }).fill("24");
+    await dialog.getByRole("button", { name: debts.save, exact: true }).click();
+    await expect(dialog.getByText(debts.errors.termsNotSaved)).toBeVisible();
+
+    await dialog.getByRole("textbox", { name: debts.creditLimitLabel }).fill("6000000");
+    await dialog.getByRole("button", { name: debts.save, exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const rows = await fixtureSql<{ id: string }[]>`
+      select id from accounts where owner_user_id = ${scope.userId} and name = ${name}`;
+    expect(rows).toHaveLength(1);
+    expect(await limitOf(rows[0].id)).toBe("600000000");
+  });
+});

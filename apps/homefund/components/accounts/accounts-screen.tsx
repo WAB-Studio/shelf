@@ -49,7 +49,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { freePartToShow } from "@/lib/account-detail";
 import { civilDateToDate } from "@/lib/dates";
 import { useActionErrorToast } from "@/lib/use-action-toast";
-import { BASE_CURRENCY, isOfferedCurrency, type CurrencyCode } from "@/lib/currency";
+import { BASE_CURRENCY, type CurrencyCode } from "@/lib/currency";
 import type { ACCOUNT_SUBTYPES } from "@/lib/validation/account";
 
 // A Radix Select item may not carry an empty value, so "any" rides this
@@ -648,7 +648,7 @@ export function AccountsScreen({
           card={{
             accountId: limitTarget.id,
             name: limitTarget.name,
-            currency: isOfferedCurrency(limitTarget.settlementCurrency) ? limitTarget.settlementCurrency : BASE_CURRENCY,
+            currency: limitTarget.settlementCurrency,
             creditLimitCents: limitTarget.creditLimitCents ?? null,
           }}
         />
