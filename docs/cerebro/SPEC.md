@@ -240,7 +240,7 @@ The monorepo's, as `docs/SPEC.md` §4 lists it, plus what the user approved on 2
 
 ## 5. Decisions (2026-11-28)
 
-- Build it. Address `cerebroapp.vercel.app`; if taken, another is proposed to the user before the first deploy.
+- Build it. Address `cerebroshelf.vercel.app`; if taken, another is proposed to the user before the first deploy.
 - The seven first notes (from the Desktop folder «Cerebro») are written by Claude through the MCP once it is connected;
   there is no importer.
 - `packages/mcp-oauth` (module M3) is its own PR, lands on `main` with HomeFund's e2e green on CI before Cerebro imports it.

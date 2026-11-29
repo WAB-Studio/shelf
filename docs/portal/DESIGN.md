@@ -86,5 +86,5 @@ The user found the page «regular». Replaces the bare title and the header's em
 
 ## Decision of 2026-11-28: Cerebro joins the shelf
 
-- The shelf holds four apps: HomeFund, WordBook, TimeLog and Cerebro. Its card links to `https://cerebroapp.vercel.app`, an address still to be confirmed; deploy the portal by hand only after it is.
+- The shelf holds four apps: HomeFund, WordBook, TimeLog and Cerebro. Its card links to `https://cerebroshelf.vercel.app`, an address still to be confirmed; deploy the portal by hand only after it is.
 - Cerebro's identity, from its `DESIGN.md`: field `#0B0E13` and teal `#5EEAD4`; its mark is three linked points. The card has no screenshots yet, so it holds only the mark, the name, one line and «Abrir ›».

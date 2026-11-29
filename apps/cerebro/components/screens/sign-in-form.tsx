@@ -10,7 +10,7 @@ import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
 export type Failure = Extract<SendCodeResult, { ok: false }>["error"] | VerifyCodeResult["error"] | "linkInvalid";
 
 // RC-27: an address, then the six digits it was sent.
-export function SignInForm({ initialFailure }: { initialFailure: Failure | null }) {
+export function SignInForm({ initialFailure, next }: { initialFailure: Failure | null; next: string | null }) {
   const t = useTranslations("signIn");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -44,7 +44,7 @@ export function SignInForm({ initialFailure }: { initialFailure: Failure | null 
     startTransition(async () => {
       try {
         // A success redirects and resolves to nothing.
-        const result = await verifySignInCode(email, code);
+        const result = await verifySignInCode(email, code, next);
         if (result) setFailure(result.error);
       } catch {
         setFailure("codeInvalid");

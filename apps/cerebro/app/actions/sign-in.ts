@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { isEmailAllowed } from "@/lib/auth";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
 import { env, supabaseConfig } from "@/lib/env";
+import { safeNext } from "@/lib/oauth/return";
 
 export type SendCodeResult = { ok: true } | { ok: false; error: "emailInvalid" | "notAllowed" | "sendFailed" | "rateLimited" };
 
@@ -26,8 +27,8 @@ export async function sendSignInCode(email: string): Promise<SendCodeResult> {
   return { ok: true };
 }
 
-// Spends the code once and lands on «Mapa»; a refusal comes back as a value, a success never returns.
-export async function verifySignInCode(email: string, code: string): Promise<VerifyCodeResult> {
+// Spends the code once and lands on «Mapa», or on the consent `next` names (RC-16); a refusal comes back as a value, a success never returns.
+export async function verifySignInCode(email: string, code: string, next: string | null): Promise<VerifyCodeResult> {
   const parsedEmail = signInEmailSchema.safeParse(email);
   const parsedCode = signInCodeSchema.safeParse(code);
   if (!parsedEmail.success) return { ok: false, error: "emailInvalid" };
@@ -41,5 +42,5 @@ export async function verifySignInCode(email: string, code: string): Promise<Ver
     console.error("sign-in code verification failed", error);
     return { ok: false, error: error.status === 429 ? "rateLimited" : "codeInvalid" };
   }
-  redirect("/");
+  redirect(safeNext(next) ?? "/");
 }
