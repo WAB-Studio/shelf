@@ -29,6 +29,53 @@
     "codeInvalid": "El código no sirvió o ya venció. Pide otro.",
     "linkInvalid": "El enlace no sirvió o ya venció. Pide un código."
   },
+  "claude": {
+    "intro": "Claude lee y escribe tus notas con estas conexiones.",
+    "none": "Todavía no hay conexiones. Conecta a Claude con la dirección de abajo.",
+    "created": "creada {when}",
+    "lastUsed": "usada {when}",
+    "neverUsed": "sin usar todavía",
+    "revoke": "Revocar",
+    "revoking": "Revocando…",
+    "revokeFailed": "No se pudo revocar. Prueba otra vez.",
+    "connectorLabel": "Dirección para Claude en claude.ai:",
+    "connectCode": "Conectar Claude Code",
+    "connectCodeIntro": "Crea una llave para Claude Code. Se muestra una sola vez.",
+    "keyName": "Nombre de la llave",
+    "defaultName": "Claude Code",
+    "mint": "Crear llave",
+    "minting": "Creando…",
+    "nameInvalid": "Escribe un nombre de hasta 80 caracteres.",
+    "mintFailed": "No se pudo crear la llave. Prueba otra vez.",
+    "shownOnce": "Copia este comando ahora: la llave no se vuelve a mostrar.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar"
+  },
+  "consent": {
+    "title": "Conectar Claude",
+    "heading": "Claude quiere conectarse a tu Cerebro",
+    "returnsTo": "Al terminar volverás a {host}.",
+    "mayLabel": "Podrá:",
+    "may": {
+      "read": "Leer tus notas",
+      "search": "Buscar en ellas",
+      "write": "Crear y editar notas",
+      "diary": "Escribir en tu diario"
+    },
+    "neverLabel": "Nunca:",
+    "never": {
+      "delete": "Borrar notas",
+      "trash": "Vaciar la papelera",
+      "connections": "Ver o crear conexiones",
+      "secrets": "Guardar contraseñas o datos bancarios"
+    },
+    "allow": "Permitir",
+    "deny": "Cancelar",
+    "failed": "No se pudo completar. Prueba otra vez.",
+    "invalidTitle": "Solicitud no válida",
+    "invalid": "Esta solicitud de conexión no sirve. Vuelve a Claude e inténtalo de nuevo."
+  },
   "export": {
     "title": "Exportar",
     "counts": "{notes, plural, one {# nota} other {# notas}}{folders, plural, =0 {} one { en # carpeta} other { en # carpetas}}",

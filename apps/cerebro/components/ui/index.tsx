@@ -66,6 +66,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
+export { CopyButton } from "./copy-button";
 export { LocalMap, MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LegendChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapStats, MapTop, Toggle } from "./map-parts";
 
@@ -163,5 +164,33 @@ export function DockLink({ href, label, icon, current, desktopOnly }: { href: st
     <Link href={href} aria-label={label} title={label} aria-current={current ? "page" : undefined} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
       {icon}
     </Link>
+  );
+}
+
+// A collapsed section: only its summary shows until the person opens it.
+export function Details({ summary, children }: { summary: string; children: ReactNode }) {
+  return (
+    <details className={styles.details}>
+      <summary className={styles.summary}>{summary}</summary>
+      <div className={styles.stack}>{children}</div>
+    </details>
+  );
+}
+
+// A command or an address to copy, in the monospace face; it wraps instead of scrolling.
+export function Code({ children }: { children: ReactNode }) {
+  return <code className={styles.code}>{children}</code>;
+}
+
+// A titled line with what is said about it and its action beside it: a key, a connection.
+export function ListRow({ title, meta, action }: { title: string; meta: string; action: ReactNode }) {
+  return (
+    <article className={styles.listRow}>
+      <div className={styles.grow}>
+        <span className={styles.noteTitle}>{title}</span>
+        <p className={styles.meta}>{meta}</p>
+      </div>
+      {action}
+    </article>
   );
 }
