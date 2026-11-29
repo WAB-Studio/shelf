@@ -52,3 +52,7 @@ test("a save names its base version", () => {
 test("the words alone pass", () => {
   assert.equal(newNoteSchema.safeParse({ title: "T", folder: "", body: "nunca guardes contraseñas" }).success, true);
 });
+
+test("a folder that is a card number is refused as a secret on the folder", () => {
+  assert.deepEqual(failure({ title: "T", folder: "4111111111111111", body: "" }), { field: "folder", code: "secret", line: 1, kind: "card" });
+});

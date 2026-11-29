@@ -7,7 +7,7 @@ import { failureOf, idSchema, newNoteSchema, renameSchema, saveSchema, versionSc
 
 // What a screen needs of a note to carry on: the version to edit from next.
 export type Saved = { id: string; version: number; savedAt: string };
-export type Current = { body: string; version: number; savedAt: string; savedFrom: "web" | "claude" };
+export type Current = { title: string; folder: string; body: string; version: number; savedAt: string; savedFrom: "web" | "claude" };
 
 export type NoteOutcome<T = Saved> =
   | { ok: true; value: T }
@@ -26,8 +26,8 @@ function outcome<T = Saved>(result: Written, value: (result: Extract<Written, { 
     return { ok: true, value: value(result) };
   }
   if (result.reason === "conflict") {
-    const { body, version, savedAt, savedFrom } = result.current;
-    return { ok: false, reason: "conflict", current: { body, version, savedAt: savedAt.toISOString(), savedFrom } };
+    const { title, folder, body, version, savedAt, savedFrom } = result.current;
+    return { ok: false, reason: "conflict", current: { title, folder, body, version, savedAt: savedAt.toISOString(), savedFrom } };
   }
   return result;
 }

@@ -27,7 +27,7 @@ export default async function TrashPage() {
           <Stack key={note.id}>
             <NoteRow
               title={note.title}
-              meta={`${note.folder ? `${note.folder} · ` : ""}${t("deleted", { when: format.relativeTime(note.deletedAt, { now, unit: agoUnit(note.deletedAt, now) }) })}`}
+              meta={t(note.folder ? "deletedIn" : "deleted", { folder: note.folder, when: format.relativeTime(note.deletedAt, { now, unit: agoUnit(note.deletedAt, now) }) })}
               tags={[]}
             />
             <TrashActions id={note.id} title={note.title} />

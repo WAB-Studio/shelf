@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { purge, restore } from "@/app/actions/notes";
-import { Button, Form, Modal, Row, Text } from "@/components/ui";
+import { Button, ButtonLink, Form, Modal, Row, Text } from "@/components/ui";
 import { useProblems } from "./problems";
 
 // RC-08: «Restaurar» and «Eliminar para siempre», the second asking with the note's name.
@@ -15,6 +15,7 @@ export function TrashActions({ id, title }: { id: string; title: string }) {
   const problems = useProblems();
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [takenBy, setTakenBy] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function run(action: typeof restore | typeof purge, then: () => void) {
@@ -26,6 +27,7 @@ export function TrashActions({ id, title }: { id: string; title: string }) {
           then();
           router.refresh();
         } else {
+          setTakenBy(result.reason === "title_taken" ? result.otherId : null);
           setMessage(result.reason === "title_taken" ? t("takenBy") : problems.refusal(result));
         }
       } catch {
@@ -41,6 +43,7 @@ export function TrashActions({ id, title }: { id: string; title: string }) {
         <Button variant="soft" color="red" disabled={pending} onClick={() => { setMessage(null); setAsking(true); }}>{t("purge")}</Button>
       </Row>
       {message && !asking ? <Text error>{message}</Text> : null}
+      {takenBy && !asking ? <Row><ButtonLink href={`/notas/${takenBy}`}>{t("openTaker")}</ButtonLink></Row> : null}
       <Modal open={asking} onClose={() => setAsking(false)} title={t("purgeTitle", { title })} description={t("purgeText")}>
         <Form onSubmit={(event) => { event.preventDefault(); run(purge, () => setAsking(false)); }}>
           {message ? <Text error>{message}</Text> : null}

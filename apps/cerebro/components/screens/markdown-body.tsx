@@ -30,7 +30,8 @@ const components: Components = {
     const wiki = props as { "data-folder"?: string; "data-pending"?: string };
     if (wiki["data-folder"] !== undefined) return <WikiLink href={href} folderColour={folderColour(wiki["data-folder"])}>{children}</WikiLink>;
     if (wiki["data-pending"] !== undefined) return <WikiLink href={href} pending>{children}</WikiLink>;
-    return /^[a-z][a-z0-9+.-]*:/i.test(href) ? <ExternalLink href={href}>{children}</ExternalLink> : <WikiLink href={href}>{children}</WikiLink>;
+    // Only a path inside Cerebro stays in the tab; `//host`, `https:`, `#x` and the rest leave it.
+    return /^\/(?!\/)/.test(href) ? <WikiLink href={href}>{children}</WikiLink> : <ExternalLink href={href}>{children}</ExternalLink>;
   },
 };
 

@@ -185,7 +185,9 @@
     "moveText": "Una carpeta, o varias separadas por «/». Vacía es la raíz.",
     "folder": "Carpeta",
     "moveDo": "Mover",
-    "done": "Listo"
+    "done": "Listo",
+    "root": "Raíz",
+    "folderDiffers": "La de ahora está en la carpeta «{folder}» y la tuya en «{mine}». Si te quedas con la tuya, la nota sigue en «{folder}»."
   },
   "newNote": {
     "title": "Nueva nota",
@@ -196,13 +198,13 @@
   },
   "history": {
     "title": "Historial de «{title}»",
-    "current": "actual",
     "entry": "{when} · desde {from} · {size} caracteres",
     "restore": "Restaurar esta",
     "restoring": "Restaurando…",
     "chosen": "Versión {version}",
     "pick": "Elige una versión para leerla.",
-    "back": "Volver a la nota"
+    "back": "Volver a la nota",
+    "currentVersion": "Versión {version} · actual"
   },
   "trash": {
     "title": "Papelera",
@@ -214,7 +216,9 @@
     "purgeText": "Se borran la nota y su historial. No se puede deshacer.",
     "purgeConfirm": "Eliminar «{title}»",
     "takenBy": "Otra nota ya se llama así. Renómbrala o muévela antes de restaurar esta.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "deletedIn": "{folder} · Eliminada {when}",
+    "openTaker": "Abrir esa nota"
   },
   "problems": {
     "titleEmpty": "Escribe un título.",

@@ -43,7 +43,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
             <NoteRow
               key={entry.version}
               href={`/notas/${id}/historial?v=${entry.version}`}
-              title={entry.version === history.current ? `${t("chosen", { version: entry.version })} · ${t("current")}` : t("chosen", { version: entry.version })}
+              title={t(entry.version === history.current ? "currentVersion" : "chosen", { version: entry.version })}
               meta={t("entry", {
                 when: format.relativeTime(entry.savedAt, { now, unit: agoUnit(entry.savedAt, now) }),
                 from: tNote(entry.savedFrom === "claude" ? "fromClaude" : "fromWeb"),
