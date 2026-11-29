@@ -59,16 +59,15 @@ const denied = (error: unknown) => /permission denied/.test(String(causeOf(error
 const refusedWith = (message: string) => (error: unknown) => causeOf(error).message === message;
 
 type Save = { id?: string | null; base?: number | null; title: string; folder?: string; body?: string; from?: string };
-const save = (who: Person, o: Save) =>
-  asPerson(who, (tx) =>
-    tx
-      .execute<Result>(
-        sql`select * from cerebro.save_note(${o.id ?? null}::uuid, ${o.base ?? null}::integer, ${o.title}, ${o.folder ?? ""}, ${o.body ?? ""}, ${o.from ?? "web"})`,
-      )
-      .then((rows) => rows[0]),
-  );
+// The first row a statement answers, as the person.
+const call = <T extends Record<string, unknown> = Result>(who: Person, statement: ReturnType<typeof sql>) =>
+  asPerson(who, (tx) => tx.execute<T>(statement).then((rows) => rows[0]));
 
-const call = (who: Person, statement: ReturnType<typeof sql>) => asPerson(who, (tx) => tx.execute<Result>(statement).then((rows) => rows[0]));
+const save = (who: Person, o: Save) =>
+  call(
+    who,
+    sql`select * from cerebro.save_note(${o.id ?? null}::uuid, ${o.base ?? null}::integer, ${o.title}, ${o.folder ?? ""}, ${o.body ?? ""}, ${o.from ?? "web"})`,
+  );
 
 const append = (who: Person, title: string, line: string, folder = "") =>
   call(who, sql`select * from cerebro.append_to_note(${title}, ${line}, 'claude', ${folder})`);
@@ -88,12 +87,9 @@ const versionsOf = (who: Person, id: string) =>
   );
 
 const rowOf = (who: Person, id: string) =>
-  asPerson(who, (tx) =>
-    tx
-      .execute<{ title: string; body: string; version: number; link_targets: string[]; tags: string[]; deleted_at: Date | null }>(
-        sql`select title, body, version, link_targets, tags, deleted_at from cerebro.notes where id = ${id}`,
-      )
-      .then((rows) => rows[0]),
+  call<{ title: string; body: string; version: number; link_targets: string[]; tags: string[]; deleted_at: Date | null }>(
+    who,
+    sql`select title, body, version, link_targets, tags, deleted_at from cerebro.notes where id = ${id}`,
   );
 
 before(async () => {
@@ -439,18 +435,18 @@ const ownerOf = (hash: string) => db`select private.cerebro_key_owner(${hash}) a
 
 test("a key lists without its hash, revokes, and a revoked and an unknown key answer alike (RC-17, RNC-07)", async () => {
   const hash = keyHash();
-  const id = await asPerson(ana, (tx) => tx.execute<{ id: string }>(sql`select cerebro.mint_key('Claude Code', ${hash}) as id`).then((rows) => rows[0].id));
+  const { id } = await call<{ id: string }>(ana, sql`select cerebro.mint_key('Claude Code', ${hash}) as id`);
   assert.equal(await ownerOf(hash), ana.id);
   const listed = await asPerson(ana, (tx) => tx.execute<{ name: string; last_used_at: Date | null }>(sql`select name, last_used_at from cerebro.keys`).then((rows) => [...rows]));
   assert.deepEqual(listed.map((k) => k.name), ["Claude Code"]);
   assert.notEqual(listed[0].last_used_at, null, "the first request stamped it");
   assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from cerebro.keys`))).length, 0);
 
-  const bystander = await asPerson(beto, (tx) => tx.execute<{ revoked: boolean }>(sql`select cerebro.revoke_key(${id}) as revoked`).then((rows) => rows[0].revoked));
-  assert.equal(bystander, false);
+  const revoke = (who: Person) => call<{ revoked: boolean }>(who, sql`select cerebro.revoke_key(${id}) as revoked`).then((row) => row.revoked);
+  assert.equal(await revoke(beto), false);
   assert.equal(await ownerOf(hash), ana.id, "another person revoked nothing");
 
-  assert.equal(await asPerson(ana, (tx) => tx.execute<{ revoked: boolean }>(sql`select cerebro.revoke_key(${id}) as revoked`).then((rows) => rows[0].revoked)), true);
+  assert.equal(await revoke(ana), true);
   assert.equal(await ownerOf(hash), null);
   assert.equal(await ownerOf(keyHash()), null);
 });

@@ -303,37 +303,6 @@ CREATE POLICY "map_layout_update_self" ON "cerebro"."map_layout" AS PERMISSIVE F
 CREATE POLICY "note_versions_select_self" ON "cerebro"."note_versions" AS PERMISSIVE FOR SELECT TO "authenticated" USING ((select auth.uid()) = "cerebro"."note_versions"."owner_user_id");--> statement-breakpoint
 CREATE POLICY "notes_select_self" ON "cerebro"."notes" AS PERMISSIVE FOR SELECT TO "authenticated" USING ((select auth.uid()) = "cerebro"."notes"."owner_user_id");--> statement-breakpoint
 CREATE POLICY "oauth_codes_insert" ON "cerebro"."oauth_codes" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ((select auth.uid()) = "cerebro"."oauth_codes"."owner_user_id");
--- Hand-written grants (RNC-01). Every table is closed first; the person then reads their own rows through the
--- policies above and writes none of them: every write to a note goes through a definer function below.
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."allowed_emails" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."notes" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."note_versions" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."map_layout" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."keys" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."oauth_clients" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."oauth_codes" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-REVOKE ALL ON TABLE "cerebro"."oauth_calls" FROM "anon", "authenticated", "service_role";
---> statement-breakpoint
-GRANT SELECT ON TABLE "cerebro"."notes" TO "authenticated";
---> statement-breakpoint
-GRANT SELECT ON TABLE "cerebro"."note_versions" TO "authenticated";
---> statement-breakpoint
--- The browser writes the layout itself; it holds a note-id map and nothing secret.
-GRANT SELECT, INSERT, UPDATE ON TABLE "cerebro"."map_layout" TO "authenticated";
---> statement-breakpoint
--- `hash` is in no column list: nobody reads a fingerprint back.
-GRANT SELECT (id, owner_user_id, name, client_id, created_at, last_used_at, revoked_at) ON TABLE "cerebro"."keys" TO "authenticated";
---> statement-breakpoint
--- The consent inserts a code as the signed-in person (policy `oauth_codes_insert`), naming these columns alone.
-GRANT INSERT (owner_user_id, client_id, code_hash, code_challenge, redirect_uri) ON TABLE "cerebro"."oauth_codes" TO "authenticated";
 --> statement-breakpoint
 CREATE TYPE "cerebro"."note_result" AS (
   status text,
@@ -355,6 +324,47 @@ IMMUTABLE
 SET search_path = ''
 AS $$
   select row(p_status, p_note.id, p_note.version, p_note.title, p_note.folder, p_note.body, p_note.saved_at, p_note.saved_from, p_changed, p_other)::cerebro.note_result
+$$;
+--> statement-breakpoint
+-- Every update of a live note's content keeps the version it replaces (RC-07) and numbers the next one, in the
+-- same statement: a save, an append, a replace and a rename's bulk rewrite all get it, and none can forget it.
+-- Trashing and restoring change `deleted_at` alone and are not a new version.
+CREATE FUNCTION cerebro.keep_replaced_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+begin
+  insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
+  values (old.id, old.version, old.owner_user_id, old.title, old.folder, old.body, old.saved_at, old.saved_from);
+  new.version := old.version + 1;
+  new.saved_at := pg_catalog.now();
+  return new;
+end
+$$;
+--> statement-breakpoint
+CREATE TRIGGER notes_keep_version BEFORE UPDATE ON cerebro.notes
+  FOR EACH ROW WHEN (old.deleted_at IS NOT DISTINCT FROM new.deleted_at)
+  EXECUTE FUNCTION cerebro.keep_replaced_version();
+--> statement-breakpoint
+-- Locks the person's note and refuses one that is unknown or, unless `p_trashed_ok`, in the trash.
+CREATE FUNCTION cerebro.lock_note(p_id uuid, p_owner uuid, p_trashed_ok boolean DEFAULT false)
+RETURNS cerebro.notes
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+declare
+  v_note cerebro.notes;
+begin
+  select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = p_owner for update;
+  if not found then
+    raise exception 'note_not_found';
+  end if;
+  if v_note.deleted_at is not null and not p_trashed_ok then
+    raise exception 'note_trashed';
+  end if;
+  return v_note;
+end
 $$;
 --> statement-breakpoint
 -- Creates a note (`p_id` null) or replaces one whole (RC-07, RC-09). The version it replaces goes to the history in
@@ -381,13 +391,7 @@ begin
   if p_base_version is null then
     raise exception 'base_version_required';
   end if;
-  select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = v_owner for update;
-  if not found then
-    raise exception 'note_not_found';
-  end if;
-  if v_note.deleted_at is not null then
-    raise exception 'note_trashed';
-  end if;
+  v_note := cerebro.lock_note(p_id, v_owner);
   if v_note.version <> p_base_version then
     return cerebro.note_result_of('conflict', v_note);
   end if;
@@ -395,11 +399,9 @@ begin
   if p_title <> v_note.title then
     raise exception 'title_changed';
   end if;
-  insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
-  values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
   update cerebro.notes k
      set title = p_title, folder = coalesce(p_folder, ''), body = coalesce(p_body, ''),
-         version = v_note.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
+         saved_from = p_from
    where k.id = v_note.id
   returning * into v_note;
   return cerebro.note_result_of('saved', v_note);
@@ -433,10 +435,8 @@ begin
         || case when v_note.body = '' or right(v_note.body, 1) = E'\n' then '' else E'\n' end
         || p_line;
       perform cerebro.check_save(v_note.title, v_body, p_from);
-      insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
-      values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
       update cerebro.notes k
-         set body = v_body, version = v_note.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
+         set body = v_body, saved_from = p_from
        where k.id = v_note.id
       returning * into v_note;
       return cerebro.note_result_of('appended', v_note);
@@ -470,13 +470,7 @@ begin
   if p_old is null or p_old = '' then
     raise exception 'empty_passage';
   end if;
-  select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = v_owner for update;
-  if not found then
-    raise exception 'note_not_found';
-  end if;
-  if v_note.deleted_at is not null then
-    raise exception 'note_trashed';
-  end if;
+  v_note := cerebro.lock_note(p_id, v_owner);
   -- Overlapping occurrences count: «aa» occurs twice in «aaa».
   v_count := 0;
   v_from := 1;
@@ -493,10 +487,8 @@ begin
   end if;
   v_body := replace(v_note.body, p_old, coalesce(p_new, ''));
   perform cerebro.check_save(v_note.title, v_body, p_from);
-  insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
-  values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
   update cerebro.notes k
-     set body = v_body, version = v_note.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
+     set body = v_body, saved_from = p_from
    where k.id = v_note.id
   returning * into v_note;
   return cerebro.note_result_of('replaced', v_note, 1);
@@ -514,7 +506,7 @@ AS $$
 $$;
 --> statement-breakpoint
 -- Renames a note and rewrites `[[old]]`, `[[old|texto]]` and `[[old#Sección]]` in the person's other live notes in
--- the same transaction (RC-06). Each rewritten note keeps its replaced version. `changed` is how many it rewrote.
+-- the same transaction (RC-06). Each rewritten note keeps its replaced version (the trigger). `changed` is how many it rewrote.
 CREATE FUNCTION cerebro.rename_note(p_id uuid, p_base_version integer, p_new_title text, p_from text DEFAULT 'web')
 RETURNS cerebro.note_result
 LANGUAGE plpgsql
@@ -526,55 +518,43 @@ declare
   v_note cerebro.notes;
   v_old text;
   v_changed integer;
+  v_constraint text;
 begin
   perform cerebro.check_save(p_new_title, '', p_from);
   if p_base_version is null then
     raise exception 'base_version_required';
   end if;
-  select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = v_owner for update;
-  if not found then
-    raise exception 'note_not_found';
-  end if;
-  if v_note.deleted_at is not null then
-    raise exception 'note_trashed';
-  end if;
+  v_note := cerebro.lock_note(p_id, v_owner);
   if v_note.version <> p_base_version then
     return cerebro.note_result_of('conflict', v_note);
   end if;
   v_old := v_note.title;
-  if exists (
-    select 1 from cerebro.notes k
-     where k.owner_user_id = v_owner and k.id <> v_note.id and k.deleted_at is null
-       and cerebro.lower_all(k.link_targets) @> array[lower(v_old)]
-       and char_length(cerebro.rewrite_links(k.body, v_old, p_new_title)) > 100000
-  ) then
-    raise exception 'body_too_long' using detail = 'a note that links here would pass 100000 characters';
-  end if;
-  insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
-  values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
   update cerebro.notes k
-     set title = p_new_title, version = v_note.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
+     set title = p_new_title, saved_from = p_from
    where k.id = v_note.id
   returning * into v_note;
-  with targets as (
-    select k.* from cerebro.notes k
-     where k.owner_user_id = v_owner and k.id <> v_note.id and k.deleted_at is null
-       and cerebro.lower_all(k.link_targets) @> array[lower(v_old)]
-       for update
-  ),
-  kept as (
-    insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
-    select t.id, t.version, t.owner_user_id, t.title, t.folder, t.body, t.saved_at, t.saved_from from targets t
-  ),
-  rewritten as (
-    update cerebro.notes k
-       set body = cerebro.rewrite_links(t.body, v_old, p_new_title),
-           version = t.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
-      from targets t
-     where k.id = t.id
-    returning k.id
-  )
-  select count(*) into v_changed from rewritten;
+  begin
+    with targets as (
+      select k.* from cerebro.notes k
+       where k.owner_user_id = v_owner and k.id <> v_note.id and k.deleted_at is null
+         and cerebro.lower_all(k.link_targets) @> array[lower(v_old)]
+         for update
+    ),
+    rewritten as (
+      update cerebro.notes k
+         set body = cerebro.rewrite_links(t.body, v_old, p_new_title), saved_from = p_from
+        from targets t
+       where k.id = t.id
+      returning k.id
+    )
+    select count(*) into v_changed from rewritten;
+  exception when check_violation then
+    get stacked diagnostics v_constraint = constraint_name;
+    if v_constraint = 'notes_body_length' then
+      raise exception 'body_too_long' using detail = 'a note that links here would pass 100000 characters';
+    end if;
+    raise;
+  end;
   return cerebro.note_result_of('renamed', v_note, v_changed);
 end
 $$;
@@ -612,10 +592,7 @@ declare
   v_note cerebro.notes;
   v_other uuid;
 begin
-  select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = v_owner for update;
-  if not found then
-    raise exception 'note_not_found';
-  end if;
+  v_note := cerebro.lock_note(p_id, v_owner, true);
   if v_note.deleted_at is null then
     return cerebro.note_result_of('restored', v_note);
   end if;
@@ -711,6 +688,7 @@ AS $$
   select exists (select 1 from cerebro.allowed_emails e where e.email = lower(btrim(p_email)))
 $$;
 --> statement-breakpoint
+-- The three OAuth functions mirror HomeFund's 0083: a fix to one belongs in the other.
 -- Redeems a code once and mints the key it buys (RC-16). The exchange has no session. A code already redeemed is a
 -- replay: the key it bought is revoked and the answer is the same refusal. A new key replaces the person's live keys
 -- for the same client, so each connection holds one. `p_challenge` is the S256 of the verifier, hashed by the caller.
@@ -793,19 +771,13 @@ AS $$
   from claimed
 $$;
 --> statement-breakpoint
--- No role reaches a function unless named below: close every one, then open the ones the web calls as the person.
-DO $$
-declare
-  f regprocedure;
-begin
-  for f in select p.oid::regprocedure from pg_catalog.pg_proc p where p.pronamespace = 'cerebro'::regnamespace
-  loop
-    execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
-  end loop;
-end
-$$;
+-- Hand-written grants (RNC-01). Everything above is created; now every table and function is closed, then the person
+-- is given what the policies and the web need: they read their own rows and write none of them, every write to a note
+-- goes through a definer function. `private` is HomeFund's too, so only the five `cerebro_*` functions are named.
+REVOKE ALL ON ALL TABLES IN SCHEMA "cerebro" FROM "anon", "authenticated", "service_role";
 --> statement-breakpoint
--- `private` is HomeFund's too: only the five this migration made are named.
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA "cerebro" FROM public, "anon", "authenticated", "service_role";
+--> statement-breakpoint
 REVOKE ALL ON FUNCTION private.cerebro_key_owner(text) FROM public, "anon", "authenticated", "service_role";
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION private.cerebro_email_allowed(text) FROM public, "anon", "authenticated", "service_role";
@@ -815,6 +787,20 @@ REVOKE ALL ON FUNCTION private.cerebro_exchange_oauth_code(text, text, uuid, tex
 REVOKE ALL ON FUNCTION private.cerebro_register_oauth_client(text, text[]) FROM public, "anon", "authenticated", "service_role";
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION private.cerebro_claim_oauth_call(text, text, integer, integer) FROM public, "anon", "authenticated", "service_role";
+--> statement-breakpoint
+GRANT SELECT ON TABLE "cerebro"."notes" TO "authenticated";
+--> statement-breakpoint
+GRANT SELECT ON TABLE "cerebro"."note_versions" TO "authenticated";
+--> statement-breakpoint
+-- The browser writes the layout itself; it holds a note-id map and nothing secret.
+GRANT SELECT, INSERT, UPDATE ON TABLE "cerebro"."map_layout" TO "authenticated";
+--> statement-breakpoint
+-- `hash` is in no column list: nobody reads a fingerprint back.
+GRANT SELECT (id, owner_user_id, name, client_id, created_at, last_used_at, revoked_at) ON TABLE "cerebro"."keys" TO "authenticated";
+--> statement-breakpoint
+-- The consent inserts a code as the signed-in person (policy `oauth_codes_insert`), naming these columns alone.
+GRANT INSERT (owner_user_id, client_id, code_hash, code_challenge, redirect_uri) ON TABLE "cerebro"."oauth_codes" TO "authenticated";
+--> statement-breakpoint
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION cerebro.fold(text) TO "authenticated";
 --> statement-breakpoint
