@@ -609,6 +609,14 @@
           "name": "notes_folder_shape",
           "value": "\"cerebro\".\"notes\".\"folder\" = '' or (\"cerebro\".\"notes\".\"folder\" ~ '^[^/.][^/]{0,119}(/[^/.][^/]{0,119}){0,2}$' and translate(\"cerebro\".\"notes\".\"folder\", '\\:*?\"<>|#^[]', '') = \"cerebro\".\"notes\".\"folder\")"
         },
+        "notes_title_windows": {
+          "name": "notes_title_windows",
+          "value": "\"cerebro\".\"notes\".\"title\" !~* '^(con|prn|aux|nul|com[1-9]|lpt[1-9])([.]|$)'"
+        },
+        "notes_folder_windows": {
+          "name": "notes_folder_windows",
+          "value": "\"cerebro\".\"notes\".\"folder\" !~* '(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])([.][^/]*)?(/|$)' and \"cerebro\".\"notes\".\"folder\" !~ '[. ](/|$)'"
+        },
         "notes_body_length": {
           "name": "notes_body_length",
           "value": "char_length(\"cerebro\".\"notes\".\"body\") <= 100000"

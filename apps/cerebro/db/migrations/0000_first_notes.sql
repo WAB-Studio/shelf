@@ -237,6 +237,8 @@ CREATE TABLE "cerebro"."notes" (
 	"search" "tsvector" GENERATED ALWAYS AS (cerebro.search_of(title, body)) STORED NOT NULL,
 	CONSTRAINT "notes_title_shape" CHECK (char_length("cerebro"."notes"."title") between 1 and 120 and translate("cerebro"."notes"."title", '\/:*?"<>|#^[]', '') = "cerebro"."notes"."title" and left("cerebro"."notes"."title", 1) <> '.' and "cerebro"."notes"."title" = btrim("cerebro"."notes"."title")),
 	CONSTRAINT "notes_folder_shape" CHECK ("cerebro"."notes"."folder" = '' or ("cerebro"."notes"."folder" ~ '^[^/.][^/]{0,119}(/[^/.][^/]{0,119}){0,2}$' and translate("cerebro"."notes"."folder", '\:*?"<>|#^[]', '') = "cerebro"."notes"."folder")),
+	CONSTRAINT "notes_title_windows" CHECK ("cerebro"."notes"."title" !~* '^(con|prn|aux|nul|com[1-9]|lpt[1-9])([.]|$)'),
+	CONSTRAINT "notes_folder_windows" CHECK ("cerebro"."notes"."folder" !~* '(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])([.][^/]*)?(/|$)' and "cerebro"."notes"."folder" !~ '[. ](/|$)'),
 	CONSTRAINT "notes_body_length" CHECK (char_length("cerebro"."notes"."body") <= 100000),
 	CONSTRAINT "notes_saved_from_known" CHECK ("cerebro"."notes"."saved_from" in ('web', 'claude')),
 	CONSTRAINT "notes_version_positive" CHECK ("cerebro"."notes"."version" >= 1)
@@ -347,6 +349,24 @@ CREATE TRIGGER notes_keep_version BEFORE UPDATE ON cerebro.notes
   FOR EACH ROW WHEN (old.deleted_at IS NOT DISTINCT FROM new.deleted_at)
   EXECUTE FUNCTION cerebro.keep_replaced_version();
 --> statement-breakpoint
+-- Unicode NFC on every write, so `Café` typed as «e + accent» on macOS and `Café` pasted from the web are one title
+-- to the unique index and one file name to every system the vault is exported to.
+CREATE FUNCTION cerebro.normalize_text()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+begin
+  new.title := normalize(new.title, NFC);
+  new.folder := normalize(new.folder, NFC);
+  new.body := normalize(new.body, NFC);
+  return new;
+end
+$$;
+--> statement-breakpoint
+CREATE TRIGGER notes_normalize BEFORE INSERT OR UPDATE ON cerebro.notes
+  FOR EACH ROW EXECUTE FUNCTION cerebro.normalize_text();
+--> statement-breakpoint
 -- Locks the person's note and refuses one that is unknown or, unless `p_trashed_ok`, in the trash.
 CREATE FUNCTION cerebro.lock_note(p_id uuid, p_owner uuid, p_trashed_ok boolean DEFAULT false)
 RETURNS cerebro.notes
@@ -381,6 +401,7 @@ declare
   v_owner uuid := cerebro.person();
   v_note cerebro.notes;
 begin
+  p_title := normalize(p_title, NFC);
   perform cerebro.check_save(p_title, p_body, p_from);
   if p_id is null then
     insert into cerebro.notes (owner_user_id, title, folder, body, saved_from)
@@ -422,6 +443,8 @@ declare
   v_note cerebro.notes;
   v_body text;
 begin
+  p_title := normalize(p_title, NFC);
+  p_line := normalize(p_line, NFC);
   if p_line is null or btrim(p_line) = '' then
     raise exception 'empty_line';
   end if;
@@ -467,6 +490,8 @@ declare
   v_at integer;
   v_body text;
 begin
+  p_old := normalize(p_old, NFC);
+  p_new := normalize(p_new, NFC);
   if p_old is null or p_old = '' then
     raise exception 'empty_passage';
   end if;
@@ -520,6 +545,7 @@ declare
   v_changed integer;
   v_constraint text;
 begin
+  p_new_title := normalize(p_new_title, NFC);
   perform cerebro.check_save(p_new_title, '', p_from);
   if p_base_version is null then
     raise exception 'base_version_required';

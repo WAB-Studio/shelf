@@ -52,6 +52,12 @@ export const notes = cerebro.table(
       "notes_folder_shape",
       sql`${t.folder} = '' or (${t.folder} ~ '^[^/.][^/]{0,119}(/[^/.][^/]{0,119}){0,2}$' and translate(${t.folder}, ${forbiddenInFolder}, '') = ${t.folder})`,
     ),
+    // The names Windows reserves, with or without an extension, and a folder segment it would silently trim.
+    check("notes_title_windows", sql`${t.title} !~* '^(con|prn|aux|nul|com[1-9]|lpt[1-9])([.]|$)'`),
+    check(
+      "notes_folder_windows",
+      sql`${t.folder} !~* '(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])([.][^/]*)?(/|$)' and ${t.folder} !~ '[. ](/|$)'`,
+    ),
     check("notes_body_length", sql`char_length(${t.body}) <= 100000`),
     check("notes_saved_from_known", sql`${t.savedFrom} in ('web', 'claude')`),
     check("notes_version_positive", sql`${t.version} >= 1`),

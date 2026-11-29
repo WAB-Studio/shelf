@@ -31,7 +31,10 @@ model does not stop a second.
   carries none of `\ / : * ? " < > | # ^ [ ]` and no leading dot, is 1 to 120 characters, so every note
   exports to a file Windows, macOS and Obsidian all open (RC-30). A folder is a path of up to three names
   joined by `/` (`Equipos`, `Compras/Teclado`), each under the same character rule; the empty folder is the
-  vault's root.
+  vault's root. A title is stored in Unicode NFC, so `Café` typed with a combining accent and `Café` pasted
+  are one title. A title, and a folder name, is never one Windows reserves (`CON`, `PRN`, `AUX`, `NUL`,
+  `COM1`–`COM9`, `LPT1`–`LPT9`, in any case, with or without an extension), and a folder name never ends in
+  a dot or a space.
 - [ ] **RC-02** A body is at most 100 000 characters. A save over it is refused with how much it exceeds.
 - [ ] **RC-03** `[[Título]]`, `[[Título|texto]]` and `[[Título#Sección]]` in a body are links to the note of
   that title (case ignored). A link to a title no note has is a pending link: it reads as one, and creating

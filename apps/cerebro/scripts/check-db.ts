@@ -224,6 +224,34 @@ test("a title or folder no file can carry is refused by the table itself (RC-01)
   assert.equal((await save(ana, { title: "x".repeat(120) })).title.length, 120);
 });
 
+test("a title, a folder and a body are stored in NFC, so two spellings of «Café» are one title (RC-01)", async () => {
+  const nfd = "Cafe\u0301 solo";
+  const nfc = "Caf\u00e9 solo";
+  const first = await save(ana, { title: nfd, folder: "Meca\u0301nico", body: "cancio\u0301n [[Cafe\u0301 otro]]" });
+  const row = await rowOf(ana, first.id);
+  assert.deepEqual([row.title, row.body], [nfc, "canci\u00f3n [[Caf\u00e9 otro]]"]);
+  assert.equal(first.folder, "Mec\u00e1nico");
+  assert.deepEqual(row.link_targets, ["Caf\u00e9 otro"]);
+
+  await assert.rejects(save(ana, { title: nfc }), (error) => causeOf(error).constraint_name === "notes_owner_title_unique");
+  const again = await save(ana, { id: first.id, base: 1, title: nfd, body: "igual" });
+  assert.equal(again.status, "saved", "the same title spelt the other way is not a title change");
+  const appended = await append(ana, nfd, "- 09:00 e\u0301");
+  assert.deepEqual([appended.status, appended.id, appended.body], ["appended", first.id, "igual\n- 09:00 \u00e9"]);
+  assert.equal((await call(ana, sql`select * from cerebro.replace_once(${first.id}, ${"- 09:00 e\u0301"}, 'x', 'web')`)).status, "replaced");
+});
+
+test("a name Windows reserves, and a folder name it would trim, is refused by the table itself (RC-01)", async () => {
+  for (const title of ["CON", "con", "Nul.txt", "COM1", "lpt9.md", "aux.x.y", "Prn"]) {
+    await assert.rejects(save(ana, { title }), (error) => causeOf(error).constraint_name === "notes_title_windows", title);
+  }
+  for (const folder of ["CON", "a/prn", "Aux.d/x", "com5/b", "a.", "a /b", "b/c "]) {
+    await assert.rejects(save(ana, { title: "Carpeta reservada", folder }), (error) => /notes_folder_(windows|shape)/.test(String(causeOf(error).constraint_name)), folder);
+  }
+  for (const title of ["Contacto", "COM10", "Console", "lpt", "Nulo"]) assert.equal((await save(ana, { title })).status, "created", title);
+  assert.equal((await save(ana, { title: "Con carpeta", folder: "Comunes/Auxiliar" })).folder, "Comunes/Auxiliar");
+});
+
 test("a title is unique ignoring case but not accents, and a rename onto a live title is refused (RC-01)", async () => {
   await save(ana, { title: "Perfil" });
   await assert.rejects(save(ana, { title: "perfil" }), (error) => causeOf(error).constraint_name === "notes_owner_title_unique");
