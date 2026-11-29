@@ -34,9 +34,14 @@ const MAX_RESULTS = 6;
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
   const format = useFormatter();
+  // A phone arranges the folders tall to fill its screen and keeps nothing: the saved map is the one made for a wide window.
+  const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 699px)").matches);
   // Where the person left each note, plus what a drag adds; the layout places only the notes missing from it.
-  const [known, setKnown] = useState(saved);
-  const positions = useMemo(() => layout({ nodes: graph.nodes, edges: graph.edges, saved: known }), [graph.nodes, graph.edges, known]);
+  const [known, setKnown] = useState(phone ? {} : saved);
+  const positions = useMemo(
+    () => layout({ nodes: graph.nodes, edges: graph.edges, saved: known, aspect: phone ? window.innerWidth / window.innerHeight : undefined }),
+    [graph.nodes, graph.edges, known, phone],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [groups, setGroups] = useState(true);
   const [onlyNeighbours, setOnlyNeighbours] = useState(false);
@@ -48,6 +53,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const synced = useRef(saved);
   const latestSave = useRef(0);
   useEffect(() => {
+    if (phone) return;
     const dirty = Object.fromEntries(
       graph.nodes.filter((node) => node.folder !== null && (synced.current[node.id]?.x !== positions[node.id].x || synced.current[node.id]?.y !== positions[node.id].y)).map((node) => [node.id, positions[node.id]]),
     );
@@ -61,7 +67,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
       // Only the newest save says whether the screen is saved.
       if (sequence === latestSave.current) setSaveFailed(!result.ok);
     });
-  }, [graph.nodes, positions]);
+  }, [graph.nodes, positions, phone]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

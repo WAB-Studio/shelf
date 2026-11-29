@@ -19,6 +19,8 @@ export type LayoutInput = {
   edges: { from: string; to: string }[];
   /** Places kept as they are; the layout moves only the notes missing from it. */
   saved?: Positions;
+  /** Width over height of the canvas the map will fill: the folders are arranged to suit it. */
+  aspect?: number;
   seed?: number;
   iterations?: number;
 };
@@ -33,7 +35,6 @@ const ISLAND_PADDING = 76;
 const ISLAND_GAP = 90;
 // A note's title sits to the right of its point, so an island reaches this far past its points.
 const LABEL_REACH = 190;
-export const BLOB_PADDING = 46;
 const PENDING_SPACE = 36;
 
 function mulberry32(seed: number) {
@@ -49,8 +50,8 @@ function mulberry32(seed: number) {
 
 const GOLDEN = 2.39996;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-// The k-th point of a sunflower spiral about `start`, `step` apart.
-const spiral = (start: Point, step: number, k: number): Point => ({ x: start.x + step * Math.sqrt(k) * Math.cos(k * GOLDEN), y: start.y + step * Math.sqrt(k) * Math.sin(k * GOLDEN) });
+// The k-th point of a sunflower spiral about `start`, `step` apart, stretched `wide` times across and squeezed as much down.
+const spiral = (start: Point, step: number, k: number, wide = 1): Point => ({ x: start.x + wide * step * Math.sqrt(k) * Math.cos(k * GOLDEN), y: start.y + (step / wide) * Math.sqrt(k) * Math.sin(k * GOLDEN) });
 
 const mean = (points: Point[]): Point => ({ x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length });
 
@@ -148,7 +149,7 @@ type Cluster = { ids: number[]; x: number; y: number; r: number; anchored: boole
  * it links to: in its own folder, at the folder's edge nearest the notes it links to elsewhere. A new folder is
  * packed next to the notes it links to. A pending link sits beside the notes that link it, outside every island.
  */
-export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }: LayoutInput): Positions {
+export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterations = 150 }: LayoutInput): Positions {
   const random = mulberry32(seed);
   const count = nodes.length;
   const index = new Map(nodes.map((node, i) => [node.id, i]));
@@ -220,6 +221,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
 
   // Largest first, each walked out along a spiral, from the notes it links to, to the first free spot. The step
   // grows with the cluster, so two hundred folders stay cheap.
+  const wide = Math.sqrt(Math.min(2, Math.max(0.4, aspect)));
   const placed = clusters.filter((cluster) => cluster.anchored);
   const known = new Set(placed.flatMap((cluster) => cluster.ids));
   const toPack = clusters.filter((cluster) => !cluster.anchored).sort((a, b) => b.r - a.r);
@@ -231,8 +233,8 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     const step = Math.max(20, cluster.r / 2);
     // Folders linked to nothing start where the last one left off, less a few steps, so the walk does not retrace the full ring.
     let k = linked.length ? 1 : Math.max(1, Math.floor(((reached - 3 * step) / step) ** 2));
-    let spot = k === 1 ? start : spiral(start, step, k);
-    while (placed.some((other) => meets({ ...spot, r: cluster.r }, other))) spot = spiral(start, step, ++k);
+    let spot = k === 1 ? start : spiral(start, step, k, wide);
+    while (placed.some((other) => meets({ ...spot, r: cluster.r }, other))) spot = spiral(start, step, ++k, wide);
     if (!linked.length) reached = Math.hypot(spot.x, spot.y);
     move(cluster, spot.x - cluster.x, spot.y - cluster.y);
     placed.push(cluster);
@@ -309,30 +311,108 @@ export function islands(nodes: { id: string; folder: string | null }[], position
   return [...byFolder].map(([folder, points]) => ({ folder, ...islandOf(points, padding) }));
 }
 
-const hullOf = (points: Point[]): Point[] => {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  if (sorted.length < 3) return sorted;
-  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const half = (list: Point[]) => {
-    const chain: Point[] = [];
-    for (const p of list) {
-      while (chain.length >= 2 && cross(chain[chain.length - 2], chain[chain.length - 1], p) <= 0) chain.pop();
-      chain.push(p);
-    }
-    chain.pop();
-    return chain;
-  };
-  return [...half(sorted), ...half([...sorted].reverse())];
-};
+export type Blob = { folder: string; count: number; outlines: Point[][] };
 
-export type Blob = { folder: string; count: number; outline: Point[] };
+// A spot's pull on the field: 1 at its centre, 0 at `BLOB_RADIUS`. The island is where the summed pull passes `BLOB_LEVEL`.
+export const BLOB_RADIUS = 74;
+const BLOB_LEVEL = 0.5;
+
+// Marching squares: which two sides of a cell (top, right, bottom, left) the contour joins, by the corners inside.
+const SIDES = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[3, 2]], [[0, 2]], [[0, 1], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []] as number[][][];
+
+/** Closed curves round the places where the spots' summed pull is over the level, smoothed. */
+function contours(spots: Point[], radius: number): Point[][] {
+  const g = radius / 6;
+  const x0 = Math.min(...spots.map((p) => p.x)) - radius - 2 * g;
+  const y0 = Math.min(...spots.map((p) => p.y)) - radius - 2 * g;
+  const cols = Math.ceil((Math.max(...spots.map((p) => p.x)) + radius + 2 * g - x0) / g) + 1;
+  const rows = Math.ceil((Math.max(...spots.map((p) => p.y)) + radius + 2 * g - y0) / g) + 1;
+  const field = new Float32Array(cols * rows);
+  for (const s of spots) {
+    for (let j = Math.max(0, Math.floor((s.y - radius - y0) / g)); j <= Math.min(rows - 1, Math.ceil((s.y + radius - y0) / g)); j++) {
+      for (let i = Math.max(0, Math.floor((s.x - radius - x0) / g)); i <= Math.min(cols - 1, Math.ceil((s.x + radius - x0) / g)); i++) {
+        const d = ((x0 + i * g - s.x) ** 2 + (y0 + j * g - s.y) ** 2) / radius ** 2;
+        if (d < 1) field[j * cols + i] += (1 - d) ** 2;
+      }
+    }
+  }
+  // A side is named by its first corner and direction: 2 * cell + 0 runs right, + 1 runs down.
+  const link = new Map<number, number[]>();
+  const join = (a: number, b: number) => {
+    link.set(a, [...(link.get(a) ?? []), b]);
+    link.set(b, [...(link.get(b) ?? []), a]);
+  };
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const c = j * cols + i;
+      const mask = Number(field[c] > BLOB_LEVEL) + 2 * Number(field[c + 1] > BLOB_LEVEL) + 4 * Number(field[c + cols + 1] > BLOB_LEVEL) + 8 * Number(field[c + cols] > BLOB_LEVEL);
+      const sides = [2 * c, 2 * (c + 1) + 1, 2 * (c + cols), 2 * c + 1];
+      for (const [a, b] of SIDES[mask]) join(sides[a], sides[b]);
+    }
+  }
+  const where = (side: number): Point => {
+    const [c, down] = [Math.floor(side / 2), side % 2];
+    const [a, b] = [field[c], field[c + (down ? cols : 1)]];
+    const t = (BLOB_LEVEL - a) / (b - a);
+    const [i, j] = [c % cols, Math.floor(c / cols)];
+    return { x: x0 + (i + (down ? 0 : t)) * g, y: y0 + (j + (down ? t : 0)) * g };
+  };
+  const seen = new Set<number>();
+  const loops: Point[][] = [];
+  for (const start of link.keys()) {
+    if (seen.has(start)) continue;
+    const loop: Point[] = [];
+    let [before, here] = [-1, start];
+    while (!seen.has(here)) {
+      seen.add(here);
+      loop.push(where(here));
+      const next = link.get(here)!.find((n) => n !== before && !seen.has(n));
+      if (next === undefined) break;
+      [before, here] = [here, next];
+    }
+    // A loop with no room for a title is a pinhole in the field, not a shape.
+    const area = Math.abs(loop.reduce((sum, p, i) => sum + p.x * loop[(i + 1) % loop.length].y - loop[(i + 1) % loop.length].x * p.y, 0)) / 2;
+    if (loop.length > 3 && area > radius * radius * 0.5) loops.push(loop);
+  }
+  // Two rounds of corner cutting take the last angles out of the grid's steps.
+  return loops.map((loop) => {
+    let curve = loop;
+    for (let pass = 0; pass < 2; pass++) curve = curve.flatMap((p, i) => {
+      const q = curve[(i + 1) % curve.length];
+      return [{ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y }, { x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y }];
+    });
+    return curve;
+  });
+}
+
+/** Spots along the shortest links that join a folder's points into one piece, so a folder is one island. */
+function bridges(points: Point[]): Point[] {
+  // Past this many points the folder is dense enough to hold together, and the search would cost a frame.
+  if (points.length < 2 || points.length > 300) return [];
+  const spots: Point[] = [];
+  const reached = new Set([0]);
+  const nearest = points.map((p) => ({ d: distance(p, points[0]), from: 0 }));
+  while (reached.size < points.length) {
+    let next = -1;
+    nearest.forEach((n, i) => {
+      if (!reached.has(i) && (next < 0 || n.d < nearest[next].d)) next = i;
+    });
+    const [a, b] = [points[nearest[next].from], points[next]];
+    for (let t = BLOB_RADIUS / 2; t < nearest[next].d; t += BLOB_RADIUS / 2) spots.push({ x: a.x + ((b.x - a.x) * t) / nearest[next].d, y: a.y + ((b.y - a.y) * t) / nearest[next].d });
+    reached.add(next);
+    points.forEach((p, i) => {
+      const d = distance(p, points[next]);
+      if (d < nearest[i].d) nearest[i] = { d, from: next };
+    });
+  }
+  return spots;
+}
 
 /**
- * A folder's island as a rounded blob: the hull of its points and the titles beside them, padded and smoothed, so
- * the shape follows the group instead of boxing it (RC-33). It lies inside `islands()`' ellipse.
+ * A folder's island as a soft blob round its points and whatever `extra` puts beside them (titles, its name); with
+ * no `extra`, room for a title to the right of each point. It lies inside `islands()`' ellipse (RC-33).
  */
-export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, reachOf: (id: string) => number = () => LABEL_REACH, padding = BLOB_PADDING): Blob[] {
-  // Each point and the end of the title beside it; `reachOf` says how far that title runs, never past `LABEL_REACH`.
+export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, extra?: Map<string, Point[]>): Blob[] {
   const byFolder = new Map<string, { count: number; spots: Point[] }>();
   for (const node of nodes) {
     const at = positions[node.id];
@@ -340,16 +420,8 @@ export function blobs(nodes: { id: string; folder: string | null }[], positions:
     const group = byFolder.get(node.folder) ?? { count: 0, spots: [] };
     byFolder.set(node.folder, group);
     group.count++;
-    group.spots.push(at, { x: at.x + Math.min(reachOf(node.id), LABEL_REACH), y: at.y });
+    group.spots.push(at);
+    if (!extra) for (let reach = 30; reach <= LABEL_REACH; reach += 30) group.spots.push({ x: at.x + reach, y: at.y });
   }
-  return [...byFolder].map(([folder, { count, spots }]) => {
-    const round = hullOf(hullOf(spots).flatMap((p) => Array.from({ length: 16 }, (_, k) => ({ x: p.x + padding * Math.cos((k * Math.PI) / 8), y: p.y + padding * Math.sin((k * Math.PI) / 8) }))));
-    // Three rounds of corner cutting turn the polygon into a soft curve.
-    let outline = round;
-    for (let pass = 0; pass < 3; pass++) outline = outline.flatMap((p, i) => {
-      const q = outline[(i + 1) % outline.length];
-      return [{ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y }, { x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y }];
-    });
-    return { folder, count, outline };
-  });
+  return [...byFolder].map(([folder, { count, spots }]) => ({ folder, count, outlines: contours([...spots, ...bridges(spots), ...(extra?.get(folder) ?? [])], BLOB_RADIUS) }));
 }

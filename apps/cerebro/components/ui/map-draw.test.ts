@@ -42,7 +42,7 @@ const scene = (width: number, height: number, selectedId: string | null = null):
 for (const [name, width, height] of [["laptop", 1200, 800], ["phone", 390, 700]] as const) {
   test(`on a ${name} the most linked notes are named and no label hides another`, () => {
     const s = scene(width, height);
-    const { titles, groups } = placeLabels(ctx, s, new Set(), blobs(graph.nodes, positions));
+    const { titles, groups } = placeLabels(ctx, s, new Set());
     const named = new Set(titles.map((t) => t.node.title));
     const ranked = [...graph.nodes].sort((a, b) => b.degree - a.degree);
     assert.ok(named.has(ranked[0].title), "the most linked note has its title");
@@ -56,7 +56,7 @@ for (const [name, width, height] of [["laptop", 1200, 800], ["phone", 390, 700]]
 
 test("the fit fills the canvas and a one-note map is not blown up", () => {
   const view = fitView(graph.nodes, positions, 1200, 800);
-  const edge = blobs(graph.nodes, positions).flatMap((b) => b.outline);
+  const edge = blobs(graph.nodes, positions).flatMap((b) => b.outlines.flat());
   const [left, right] = [Math.min(...edge.map((p) => p.x)) * view.k + view.x, Math.max(...edge.map((p) => p.x)) * view.k + view.x];
   const [top, bottom] = [Math.min(...edge.map((p) => p.y)) * view.k + view.y, Math.max(...edge.map((p) => p.y)) * view.k + view.y];
   assert.ok(left >= 0 && right <= 1200 && top >= 0 && bottom <= 800);

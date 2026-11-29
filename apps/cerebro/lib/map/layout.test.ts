@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Island, islands, layout, positionsSchema, savedPointSchema, stampPositions } from "./layout";
+import { blobs, type Island, islands, layout, positionsSchema, savedPointSchema, stampPositions } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -140,6 +140,30 @@ test("two hundred folders are laid out apart and fast", () => {
   const at = layout({ nodes: many, edges: [] });
   assert.ok(performance.now() - started < 2000);
   assert.equal(islands(many, at).length, 200);
+});
+
+test("each folder is one soft blob that holds its points and has no long straight edge", () => {
+  const at = layout({ nodes, edges });
+  const found = blobs(nodes, at);
+  assert.deepEqual(found.map((blob) => [blob.folder, blob.outlines.length, blob.count]).sort(), [["Diario", 1, 6], ["Equipos", 1, 6]]);
+  const inside = (outline: { x: number; y: number }[], p: { x: number; y: number }) =>
+    outline.reduce((odd, a, i) => {
+      const b = outline[(i + 1) % outline.length];
+      return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !odd : odd;
+    }, false);
+  for (const node of nodes) assert.ok(inside(found.find((blob) => blob.folder === node.folder)!.outlines[0], at[node.id]));
+  for (const blob of found) for (const outline of blob.outlines) outline.forEach((p, i) => assert.ok(dist(p, outline[(i + 1) % outline.length]) < 20));
+});
+
+test("a portrait canvas arranges the folders taller than a landscape one", () => {
+  const many = Array.from({ length: 36 }, (_, i) => ({ id: `n${i}`, folder: `Carpeta ${i % 9}` }));
+  const span = (aspect: number) => {
+    const at = layout({ nodes: many, edges: [], aspect });
+    const ys = Object.values(at).map((p) => p.y);
+    const xs = Object.values(at).map((p) => p.x);
+    return (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+  };
+  assert.ok(span(0.55) < span(1.6));
 });
 
 test("only a place saved by the current layout is trusted", () => {
