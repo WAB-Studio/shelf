@@ -9,11 +9,11 @@ import { ActionError } from "@/lib/errors";
 import { authActionClient } from "@/lib/safe-action";
 import {
   archiveAccountSchema,
-  createAccountSchema,
   deleteAccountSchema,
   findLaterOpeningSchema,
   handAccountToGroupSchema,
   moveOpeningEarlierSchema,
+  openAccountSchema,
   restoreAccountSchema,
   updateAccountSchema,
 } from "@/lib/validation/account";
@@ -22,7 +22,7 @@ import {
  * Creates an account (RF-60, RF-09, RF-10, RF-121); the write is `openAccount`'s, shared with `/mcp`.
  */
 export const createAccountAction = authActionClient
-  .inputSchema(createAccountSchema)
+  .inputSchema(openAccountSchema)
   .action(async ({ parsedInput, ctx }) => {
     const created = await openAccount(parsedInput, ctx.user.id);
 

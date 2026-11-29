@@ -228,7 +228,7 @@ export function registerAccountTools(server: McpServer, run: Run, t: Say): void 
       inputSchema: z.object({
         accountId: z.string().describe(d("targetAccountId")),
         availableCreditCents: z.number().int().nonnegative().describe(d("availableCreditCents")),
-        creditLimitCents: z.number().int().nonnegative().optional().describe(d("readCreditLimitCents")),
+        creditLimitCents: z.number().int().positive().optional().describe(d("readCreditLimitCents")),
         expectedDerivedCents: z.number().int().optional().describe(d("reconcileExpectedDerivedCents")),
         confirmSignChange: z.boolean().optional().describe(d("reconcileConfirmSignChange")),
         dryRun: z.boolean().optional().describe(d("reconcileDryRun")),
@@ -263,6 +263,9 @@ export function registerAccountTools(server: McpServer, run: Run, t: Say): void 
           availableCreditCents: input.availableCreditCents,
           toBillCents: card.toBillCents,
           owedCents,
+          // An available above the cupo reads as a balance in the card's favour; the sign guard refuses the write
+          // unless the person confirmed it, and the dry run says so up front.
+          availableAboveLimit: input.availableCreditCents > limitCents,
         };
         return dryRun ? { dryRun: true, ...figures } : { id: row.reconciliationId, ...figures };
       }),

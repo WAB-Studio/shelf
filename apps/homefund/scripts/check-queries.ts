@@ -154,7 +154,7 @@ import {
   listTransactions,
   updateTransaction,
 } from "@/db/queries/transactions";
-import { updateAccountAction } from "@/app/actions/accounts";
+import { createAccountAction, updateAccountAction } from "@/app/actions/accounts";
 import {
   createRecurringRuleAction,
   pauseRecurringRuleAction,
@@ -23407,5 +23407,48 @@ async function cardCupoSuite(): Promise<void> {
       givenOther.creditLimitCents === 9_000_000_00 && givenOther.storedCreditLimitCents === 8_000_000_00 &&
       (await accountsOf()).find((row) => row.id === squared)?.creditLimitCents === 8_000_000_00,
     JSON.stringify({ onLoanCount: onLoanCount.value, missing: missing.value, givenOther }),
+  );
+
+  // Two forms opened on the same cupo: one save wins, the other is stale at the row's lock and overwrites nothing.
+  const race = await Promise.all([
+    refusal(() => asUser(owner, () => saveCardLimit({ accountId: squared, creditLimit: "6100000", expectedLimitCents: 8_000_000_00 }))),
+    refusal(() => asUser(owner, () => saveCardLimit({ accountId: squared, creditLimit: "6200000", expectedLimitCents: 8_000_000_00 }))),
+  ]);
+  const raced = (await termsOf(squared))?.cupo;
+  assert(
+    next("RF-322: two saves opened on the same cupo, run together, leave one winner and one errors.stale, and the stored cupo is the winner's"),
+    race.filter((one) => one === "no error").length === 1 && race.filter((one) => one === "errors.stale").length === 1 &&
+      (raced === "610000000" || raced === "620000000"),
+    JSON.stringify({ race, raced }),
+  );
+
+  // Only a card answers a cupo: a loan whose terms row carries one still answers null.
+  await fixtureSql`insert into debt_terms (account_id, debt_kind, annual_rate, credit_limit_cents) values (${loan.accountId}, 'installment', 0.2, 100000)`;
+  const loanRow = (await accountsOf()).find((row) => row.id === loan.accountId);
+  assert(
+    next("RF-322: list_accounts answers creditLimitCents null for a loan even if its terms row holds a figure"),
+    loanRow !== undefined && loanRow.creditLimitCents === null,
+    JSON.stringify(loanRow),
+  );
+
+  // The kind of the terms follows the account: a card is revolving, a loan is not.
+  const revolvingLoan = await tool("set_debt_terms", { accountId: loan.accountId, debtKind: "revolving", annualRatePct: "20" });
+  const installmentCard = await tool("set_debt_terms", { accountId: another, debtKind: "installment", annualRatePct: "20" });
+  assert(
+    next("RF-321: set_debt_terms refuses revolving terms on a loan and instalment terms on a card with kindInvalid, so the loan keeps its rate and the card its cupo"),
+    errorOf(revolvingLoan) === es.debts.errors.kindInvalid && errorOf(installmentCard) === es.debts.errors.kindInvalid,
+    JSON.stringify({ revolvingLoan: revolvingLoan.value, installmentCard: installmentCard.value }),
+  );
+
+  // The account form's door asks the cupo as the MCP one does.
+  const webCard = await asUser(owner, () =>
+    createAccountAction({
+      name: name("web"), kind: "liability", subtype: "card", placement: "personal", institution: null, settlementCurrency: "COP", amount: "0", balanceOn: "2026-01-01",
+    }),
+  );
+  assert(
+    next("RF-322: createAccountAction refuses a card with no cupo with creditLimitRequired, as create_account does"),
+    JSON.stringify(webCard).includes("debts.errors.creditLimitRequired"),
+    JSON.stringify(webCard),
   );
 }
