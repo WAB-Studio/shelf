@@ -543,6 +543,7 @@
     "reconcileAllSubmit": "Cuadrar {count, plural, one {# cuenta} other {# cuentas}}",
     "reconcileAllDone": "{count, plural, one {# cuenta cuadrada} other {# cuentas cuadradas}}",
     "reconcileAllStale": "Los movimientos de esta cuenta cambiaron. Revisa la diferencia y vuelve a cuadrar.",
+    "cupoMissing": "Falta el cupo",
     "reconcileNudge": "Cuádrala",
     "reconcileAllEmptyTitle": "No hay cuentas para cuadrar",
     "reconcileAllEmptyDescription": "Aquí aparecen las cuentas abiertas que puedes escribir.",

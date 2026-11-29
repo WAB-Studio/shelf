@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { useRouter } from "@/i18n/navigation";
 import { nameCarriesHolder } from "@/lib/account-detail";
+import { owedFromCupo } from "@/lib/cupo";
 import { civilDateToDate, todayInBogota } from "@/lib/dates";
 import type { CurrencyCode } from "@/lib/currency";
 import type { Locale } from "@/lib/locales";
@@ -169,7 +170,7 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
 
     // The bank's available credit already counts what is waiting to be billed in another currency, which this
     // pocket does not hold: it comes off, or the purchase is owed twice.
-    const owed = total - available - row.toBillCents;
+    const owed = owedFromCupo({ limitCents: total, availableCents: available, toBillCents: row.toBillCents });
     setFigure(row.id, `${owed < 0 ? "-" : ""}${amountToInput(Math.abs(owed), row.currency, locale)}`);
   }
 

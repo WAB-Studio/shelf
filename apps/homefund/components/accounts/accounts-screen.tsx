@@ -20,8 +20,9 @@ import {
   type BilledTarget,
 } from "@/components/accounts/foreign-estimates";
 import { OwedToMeSection } from "@/components/accounts/owed-to-me-section";
+import { CardLimitDialog } from "@/components/planning/card-limit-dialog";
 import { ReconcileDialog } from "@/components/accounts/reconcile-dialog";
-import { AccountDetail, AccountsTable, FreePartWarning, PaidByLine, PocketShortfall, StaleCountLine } from "@/components/accounts/accounts-table";
+import { AccountDetail, AccountsTable, FreePartWarning, isCupoMissing, MissingCupoLine, PaidByLine, PocketShortfall, StaleCountLine } from "@/components/accounts/accounts-table";
 import {
   Box,
   Button,
@@ -48,7 +49,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { freePartToShow } from "@/lib/account-detail";
 import { civilDateToDate } from "@/lib/dates";
 import { useActionErrorToast } from "@/lib/use-action-toast";
-import { BASE_CURRENCY, type CurrencyCode } from "@/lib/currency";
+import { BASE_CURRENCY, isOfferedCurrency, type CurrencyCode } from "@/lib/currency";
 import type { ACCOUNT_SUBTYPES } from "@/lib/validation/account";
 
 // A Radix Select item may not carry an empty value, so "any" rides this
@@ -159,6 +160,7 @@ export function AccountsScreen({
     newSubtype ? "new" : null,
   );
   const [reconcileTarget, setReconcileTarget] = useState<AccountRow | null>(null);
+  const [limitTarget, setLimitTarget] = useState<AccountRow | null>(null);
   const [rowAction, setRowAction] = useState<RowAction | null>(null);
   const [billedTarget, setBilledTarget] = useState<BilledTarget | null>(null);
 
@@ -496,6 +498,7 @@ export function AccountsScreen({
             hasGroup={groupName !== null}
             onEdit={(account) => setFormTarget(account)}
             onReconcile={(account) => setReconcileTarget(account)}
+            onChangeLimit={setLimitTarget}
             onArchive={(account) => setRowAction({ kind: "archive", account })}
             onRestore={(account) => setRowAction({ kind: "restore", account })}
             onDelete={(account) => setRowAction({ kind: "delete", account })}
@@ -578,6 +581,7 @@ export function AccountsScreen({
                             onConfirm={setBilledTarget}
                             onEdit={() => setFormTarget(account)}
                             onReconcile={() => setReconcileTarget(account)}
+                            onChangeLimit={() => setLimitTarget(account)}
                             onArchive={() => setRowAction({ kind: "archive", account })}
                             onRestore={() => setRowAction({ kind: "restore", account })}
                             onDelete={() => setRowAction({ kind: "delete", account })}
@@ -631,6 +635,21 @@ export function AccountsScreen({
           open
           onOpenChange={(open) => {
             if (!open) setReconcileTarget(null);
+          }}
+        />
+      )}
+
+      {limitTarget !== null && (
+        <CardLimitDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setLimitTarget(null);
+          }}
+          card={{
+            accountId: limitTarget.id,
+            name: limitTarget.name,
+            currency: isOfferedCurrency(limitTarget.settlementCurrency) ? limitTarget.settlementCurrency : BASE_CURRENCY,
+            creditLimitCents: limitTarget.creditLimitCents ?? null,
           }}
         />
       )}
@@ -711,6 +730,7 @@ function AccountCard({
   onConfirm,
   onEdit,
   onReconcile,
+  onChangeLimit,
   onArchive,
   onRestore,
   onDelete,
@@ -726,6 +746,7 @@ function AccountCard({
   onConfirm: (target: BilledTarget) => void;
   onEdit: () => void;
   onReconcile: () => void;
+  onChangeLimit: () => void;
   onArchive: () => void;
   onRestore: () => void;
   onDelete: () => void;
@@ -755,6 +776,11 @@ function AccountCard({
           <PocketShortfall
             account={account}
             parentName={account.parentAccountId ? (names.get(account.parentAccountId) ?? null) : null}
+          />
+          <MissingCupoLine
+            missing={isCupoMissing(account, archived)}
+            canWrite={account.canWrite}
+            onOpen={onChangeLimit}
           />
           <StaleCountLine stale={stale} onReconcile={onReconcile} />
           {/* The settlement currency is the figure the card leads with, and each

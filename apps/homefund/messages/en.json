@@ -543,6 +543,7 @@
     "reconcileAllSubmit": "Reconcile {count, plural, one {# account} other {# accounts}}",
     "reconcileAllDone": "{count, plural, one {# account reconciled} other {# accounts reconciled}}",
     "reconcileAllStale": "This account's movements changed. Check the gap and reconcile again.",
+    "cupoMissing": "Card limit missing",
     "reconcileNudge": "Reconcile it",
     "reconcileAllEmptyTitle": "No accounts to reconcile",
     "reconcileAllEmptyDescription": "The open accounts you can write appear here.",
