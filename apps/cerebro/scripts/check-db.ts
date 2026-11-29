@@ -184,6 +184,13 @@ test("a save names its base: a stale one is a conflict that answers the current 
   await assert.rejects(save(ana, { id: first.id, base: null, title: "Conflicto", body: "x" }), refusedWith("base_version_required"));
 });
 
+test("a save whose title differs in case alone succeeds and keeps the stored title (RC-09)", async () => {
+  const first = await save(ana, { title: "Mayúsculas Ok", body: "uno" });
+  const second = await save(ana, { id: first.id, base: 1, title: "mayúsculas ok", body: "dos", from: "claude" });
+  assert.deepEqual([second.status, second.version, second.title], ["saved", 2, "Mayúsculas Ok"]);
+  assert.equal((await rowOf(ana, first.id)).title, "Mayúsculas Ok");
+});
+
 test("every save keeps the version it replaced, with where it came from (RC-07)", async () => {
   const note = await save(ana, { title: "Historia", folder: "Equipos", body: "v1", from: "web" });
   await save(ana, { id: note.id, base: 1, title: "Historia", folder: "Equipos/Sub", body: "v2", from: "claude" });

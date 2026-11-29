@@ -1,12 +1,11 @@
 import { withMcpAuth } from "mcp-handler";
 
+import { bearerOf } from "@/lib/key-format";
 import { keyOwner } from "@/lib/keys";
 import { buildHandler, ISSUER, RESOURCE_METADATA_PATH } from "@/lib/mcp/server";
 import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 
 export const runtime = "nodejs";
-
-const BEARER = /^Bearer\s+(.+)$/i;
 
 // The owner each request resolved, read back by `verify`: resolving twice would stamp the key twice.
 const resolved = new WeakMap<Request, string>();
@@ -20,17 +19,22 @@ async function verify(request: Request) {
 
 const handler = buildHandler();
 
-// The 401 names the metadata of the host the request came on, so a connector typed with either address finds an issuer that matches.
+// The 401 names the metadata of the host the request came on, so a connector typed with either address finds an
+// issuer that matches. One door per served origin, built once.
+const doors = new Map<string, ReturnType<typeof withMcpAuth>>();
+
 function doorFor(request: Request) {
-  return withMcpAuth(handler, verify, {
-    required: true,
-    resourceMetadataPath: RESOURCE_METADATA_PATH,
-    resourceUrl: servedOrigin(requestHost(request), ISSUER),
-  });
+  const resourceUrl = servedOrigin(requestHost(request), ISSUER);
+  let door = doors.get(resourceUrl);
+  if (!door) {
+    door = withMcpAuth(handler, verify, { required: true, resourceMetadataPath: RESOURCE_METADATA_PATH, resourceUrl });
+    doors.set(resourceUrl, door);
+  }
+  return door;
 }
 
 async function handle(request: Request): Promise<Response> {
-  const bearer = request.headers.get("authorization")?.match(BEARER)?.[1]?.trim();
+  const bearer = bearerOf(request.headers.get("authorization"));
   let owner: string | null = null;
   try {
     owner = bearer ? await keyOwner(bearer) : null;

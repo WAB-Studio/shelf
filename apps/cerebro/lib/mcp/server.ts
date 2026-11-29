@@ -12,8 +12,8 @@ import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes
 import { findSecret } from "@/lib/notes/privacy";
 import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
-import { readIndex, searchNotes } from "@/lib/notes/queries";
-import { failureOf, idSchema, newNoteSchema } from "@/lib/notes/schema";
+import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
+import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 import { appendToNote, editNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
 import { actAsKeyOwner, withCerebroDb } from "@/lib/session";
 
@@ -35,36 +35,19 @@ const TAGS_BUDGET = 2_000;
 const cutNote = () => say("mcp.answers.cut");
 const iso = (date: Date) => date.toISOString();
 
-// The title is unique among live notes without regard to case (RC-01); the stored one is what a save must name.
-async function byTitle(title: string): Promise<{ id: string; title: string; folder: string } | null> {
-  const rows = await withCerebroDb((tx) =>
-    tx.execute<{ id: string; title: string; folder: string }>(
-      sql`select id, title, folder from cerebro.notes where deleted_at is null and lower(title) = lower(${title.normalize("NFC").trim()})`,
-    ),
-  );
-  return rows[0] ?? null;
-}
-
 // RC-20: a note is named by its id or by its title; a title that looks like an id is still a title.
-async function openNote(ref: string): Promise<NoteDetail | null> {
-  if (idSchema.safeParse(ref).success) {
-    const note = await readNote(ref);
-    if (note) return note;
-  }
-  const found = await byTitle(ref);
-  return found ? readNote(found.id) : null;
+async function openNote(ref: string, options?: { backlinks?: boolean; body?: boolean }): Promise<NoteDetail | null> {
+  const note = await readNote(ref, options);
+  if (note) return note;
+  const found = await noteByTitle(ref, { body: false });
+  return found ? readNote(found.id, options) : null;
 }
 
-// RC-15: a folder or tag that does not parse is refused, never read as «everything».
-function filterOf(params: { q?: string; folder?: string; tag?: string }): NoteFilter | Answer {
-  const filter = parseNoteFilterStrict(params);
-  return "invalid" in filter ? refuse(say(filter.invalid === "folder" ? "mcp.errors.filterFolder" : "mcp.errors.filterTag")) : filter;
-}
+// RC-15: a filter field that does not parse is refused by name.
+const filterRefusal = (field: keyof NoteFilter) => refuse(say(`mcp.errors.filter.${field}`));
 
-async function linksOut(id: string): Promise<string[]> {
-  const rows = await withCerebroDb((tx) => tx.execute<{ link_targets: string[] }>(sql`select link_targets from cerebro.notes where id = ${id}`));
-  return rows[0]?.link_targets ?? [];
-}
+// RC-22: a passage that is not there once, with how many times it is.
+const matchRefusal = (count: number) => refuse(say(count === 0 ? "mcp.errors.noMatch" : "mcp.errors.manyMatches", { count }), { count });
 
 // The body a version held: what a write replaced is the version before the one it made.
 async function bodyOfVersion(id: string, version: number): Promise<string | null> {
@@ -88,16 +71,16 @@ function refusalOf(result: Extract<WriteResult, { ok: false }>): Answer {
 
 const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) => Promise<Answer> } = {
   async read_index(input) {
-    const filter = filterOf(input);
-    if ("value" in filter) return filter;
+    const filter = parseNoteFilterStrict(input);
+    if ("invalid" in filter) return filterRefusal(filter.invalid);
     const entries = (await readIndex(filter)).map((entry) => ({ ...entry, savedAt: iso(entry.savedAt) }));
     const { items, cut, omittedFolders, shortenedFolders } = groupIndex(entries, LIST_BUDGET);
     return done({ today: bogotaNow().date, total: entries.length, notes: items, ...(cut ? { truncated: true, omittedFolders, shortenedFolders, note: cutNote() } : {}) });
   },
 
   async search_notes(input) {
-    const filter = filterOf({ q: input.query, folder: input.folder, tag: input.tag });
-    if ("value" in filter) return filter;
+    const filter = parseNoteFilterStrict({ q: input.query, folder: input.folder, tag: input.tag });
+    if ("invalid" in filter) return filterRefusal(filter.invalid);
     const hits = (await searchNotes(filter)).map((hit) => ({ ...hit, savedAt: iso(hit.savedAt) }));
     const { items, cut } = fitting(hits, LIST_BUDGET);
     return done({ notes: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
@@ -106,11 +89,10 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   async read_note(input) {
     const note = await openNote(input.note);
     if (!note) return refuse(say("mcp.errors.notFound"));
-    const targets = await linksOut(note.id);
-    const { body, backlinks, savedAt, tags, ...rest } = note;
+    const { body, backlinks, savedAt, tags, linkTargets, ...rest } = note;
     const page = pageOf(body, input.offset ?? 0);
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
-    const out = fitting(targets, LINKS_BUDGET);
+    const out = fitting(linkTargets, LINKS_BUDGET);
     const shownTags = fitting(tags, TAGS_BUDGET);
     return done({
       ...rest,
@@ -127,39 +109,35 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   },
 
   async write_note(input) {
-    // A replace saves under the stored title and keeps the stored folder unless one is named.
-    const stored = input.baseVersion === undefined ? null : await byTitle(input.title);
+    // A replace keeps the stored folder unless one is named; the database keeps the stored spelling of the title.
+    const stored = input.baseVersion === undefined ? null : await noteByTitle(input.title);
     if (input.baseVersion !== undefined && !stored) return refuse(say("mcp.errors.notFound"));
-    const parsed = newNoteSchema.safeParse({ title: stored?.title ?? input.title, folder: input.folder ?? stored?.folder ?? "", body: input.body });
+    const parsed = newNoteSchema.safeParse({ title: input.title, folder: input.folder ?? stored?.folder ?? "", body: input.body });
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
-    if (input.baseVersion === undefined || !stored) {
-      const result = await saveNote({ id: null, baseVersion: null, ...parsed.data }, "claude");
-      return result.ok ? done({ status: result.status, ...stateOf(result.note) }) : refusalOf(result);
-    }
-    const id = stored.id;
-    const result = await saveNote({ id, baseVersion: input.baseVersion, ...parsed.data }, "claude");
+    const result = await saveNote({ id: stored?.id ?? null, baseVersion: input.baseVersion ?? null, ...parsed.data }, "claude");
     if (!result.ok) return refusalOf(result);
-    return done({ status: result.status, ...stateOf(result.note), replaced: await replaced(id, input.baseVersion) });
+    if (!stored) return done({ status: result.status, ...stateOf(result.note) });
+    // Saved against the version read, so the body read is the body replaced.
+    const before = stored.version === input.baseVersion ? pageOf(stored.body, 0) : await replaced(stored.id, input.baseVersion!);
+    return done({ status: result.status, ...stateOf(result.note), replaced: before });
   },
 
   async edit_note(input) {
-    const note = await openNote(input.note);
+    const note = await openNote(input.note, { backlinks: false });
     if (!note) return refuse(say("mcp.errors.notFound"));
-    const id = note.id;
     const passage = input.passage.normalize("NFC");
     const replacement = input.replacement.normalize("NFC");
     const count = occurrences(note.body, passage);
-    if (count !== 1) return refuse(say(count === 0 ? "mcp.errors.noMatch" : "mcp.errors.manyMatches", { count }), { count });
+    if (count !== 1) return matchRefusal(count);
     const at = note.body.indexOf(passage);
     const parsed = newNoteSchema.safeParse({ title: note.title, folder: note.folder, body: note.body.slice(0, at) + replacement + note.body.slice(at + passage.length) });
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
-    const result = await editNote({ id, passage, replacement }, "claude");
+    const result = await editNote({ id: note.id, passage, replacement }, "claude");
     if (!result.ok) return refusalOf(result);
     // The note changed between the read and the write.
-    if (result.status === "no_match" || result.status === "many_matches") {
-      return refuse(say(result.status === "no_match" ? "mcp.errors.noMatch" : "mcp.errors.manyMatches", { count: result.changed ?? 0 }), { count: result.changed ?? 0 });
-    }
-    return done({ status: result.status, ...stateOf(result.note), replaced: await replaced(id, result.note.version - 1) });
+    if (result.status === "no_match" || result.status === "many_matches") return matchRefusal(result.changed ?? 0);
+    const before = result.note.version - 1 === note.version ? pageOf(note.body, 0) : await replaced(note.id, result.note.version - 1);
+    return done({ status: result.status, ...stateOf(result.note), replaced: before });
   },
 
   async append_diary(input) {
@@ -174,7 +152,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   },
 
   async list_backlinks(input) {
-    const note = await openNote(input.note);
+    const note = await openNote(input.note, { body: false });
     if (!note) return refuse(say("mcp.errors.notFound"));
     const { items, cut } = fitting(note.backlinks, LIST_BUDGET);
     return done({ title: note.title, backlinks: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });

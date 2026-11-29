@@ -420,12 +420,13 @@ begin
   if v_note.version <> p_base_version then
     return cerebro.note_result_of('conflict', v_note);
   end if;
-  -- A title change must rewrite the links to it (RC-06), and only `rename_note` does.
-  if p_title <> v_note.title then
+  -- A title change must rewrite the links to it (RC-06), and only `rename_note` does; links ignore case, so a
+  -- spelling that differs in case alone is not a change and the stored title stays.
+  if lower(p_title) <> lower(v_note.title) then
     raise exception 'title_changed';
   end if;
   update cerebro.notes k
-     set title = p_title, folder = coalesce(p_folder, ''), body = coalesce(p_body, ''),
+     set folder = coalesce(p_folder, ''), body = coalesce(p_body, ''),
          saved_from = p_from
    where k.id = v_note.id
   returning * into v_note;

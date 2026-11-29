@@ -298,8 +298,11 @@
       "unknown": "Cerebro no pudo con esto. Prueba otra vez.",
       "notFound": "No hay una nota así.",
       "conflict": "La nota cambió desde la versión que leíste. Léela, júntala con lo de la persona y vuelve a intentar.",
-      "filterFolder": "La carpeta del filtro no es válida: son hasta tres nombres separados por «/».",
-      "filterTag": "La etiqueta del filtro no es válida: solo letras, números, «_», «-» y «/».",
+      "filter": {
+        "q": "La búsqueda no es válida: pasa de 200 caracteres.",
+        "folder": "La carpeta del filtro no es válida: son hasta tres nombres separados por «/».",
+        "tag": "La etiqueta del filtro no es válida: solo letras, números, «_», «-» y «/»."
+      },
       "noMatch": "El pasaje no aparece en la nota: no se cambió nada.",
       "manyMatches": "El pasaje aparece {count} veces: da uno más largo que aparezca una sola vez. No se cambió nada."
     },

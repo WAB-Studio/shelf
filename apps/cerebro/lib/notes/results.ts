@@ -50,11 +50,16 @@ export function answer(row: Row): WriteResult {
   return { ok: true, status: row.status as "created", note: state(row), changed: row.changed };
 }
 
-type DbError = { message?: string; code?: string; constraint_name?: string; detail?: string; cause?: unknown };
+export type DbError = { message?: string; code?: string; constraint_name?: string; routine?: string; detail?: string; cause?: unknown };
 
-// Drizzle wraps the driver's error; the refusal codes are the messages the functions raise.
+/** An error and the causes under it: Drizzle wraps the driver's error. */
+export function* causes(error: unknown): Generator<DbError> {
+  for (let current = error as DbError | undefined; current && typeof current === "object"; current = current.cause as DbError | undefined) yield current;
+}
+
+// The refusal codes are the messages the functions raise.
 export function refusalOf(error: unknown): WriteResult {
-  for (let current = error as DbError | undefined; current; current = current.cause as DbError | undefined) {
+  for (const current of causes(error)) {
     if (current.message && REFUSALS[current.message]) {
       return { ok: false, reason: REFUSALS[current.message], otherId: null, detail: current.detail ?? null };
     }

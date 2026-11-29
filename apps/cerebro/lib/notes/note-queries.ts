@@ -20,31 +20,33 @@ export type NoteDetail = {
   savedAt: Date;
   savedFrom: Source;
   tags: string[];
+  linkTargets: string[];
   backlinks: Backlink[];
 };
 
-type DetailRow = Omit<NoteDetail, "savedAt" | "savedFrom" | "backlinks"> & { saved_at: string; saved_from: Source; backlinks: { id: string; title: string; folder: string; line: string | null }[] };
+type DetailRow = Omit<NoteDetail, "savedAt" | "savedFrom" | "backlinks" | "linkTargets"> & { saved_at: string; saved_from: Source; link_targets: string[]; backlinks: { id: string; title: string; folder: string; line: string | null }[] };
 
 // RC-29, RC-04: one live note with the notes that link to it, newest first, each with the line that holds the link.
-// A trashed note, an unknown id and a malformed one are all null.
-export async function readNote(id: string): Promise<NoteDetail | null> {
+// A trashed note, an unknown id and a malformed one are all null. A caller that needs no backlinks or no body
+// says so and does not pay for the scan or the transfer.
+export async function readNote(id: string, { backlinks: withBacklinks = true, body: withBody = true } = {}): Promise<NoteDetail | null> {
   if (!idSchema.safeParse(id).success) return null;
   const [row] = await withCerebroDb((tx) =>
     tx.execute<DetailRow>(
-      sql`select n.id, n.title, n.folder, n.body, n.version, n.saved_at, n.saved_from, n.tags,
-                 coalesce((select jsonb_agg(b order by b.saved_at desc)
+      sql`select n.id, n.title, n.folder, ${withBody ? sql`n.body` : sql`''::text as body`}, n.version, n.saved_at, n.saved_from, n.tags, n.link_targets,
+                 ${withBacklinks ? sql`coalesce((select jsonb_agg(b order by b.saved_at desc)
                              from (select k.id, k.title, k.folder, k.saved_at,
                                           (select left(l, 240) from regexp_split_to_table(k.body, E'\n') l where l ~* (${sql.raw(LINK_LINE)}) limit 1) as line
                                      from cerebro.notes k
                                     where k.deleted_at is null and k.id <> n.id and cerebro.lower_all(k.link_targets) @> array[lower(n.title)]) b),
-                          '[]'::jsonb) as backlinks
+                          '[]'::jsonb)` : sql`'[]'::jsonb`} as backlinks
             from cerebro.notes n
            where n.id = ${id} and n.deleted_at is null`,
     ),
   );
   if (!row) return null;
-  const { saved_at, saved_from, backlinks, ...rest } = row;
-  return { ...rest, savedAt: new Date(saved_at), savedFrom: saved_from, backlinks: backlinks.map((link) => ({ ...link, line: link.line?.trim() ?? "" })) };
+  const { saved_at, saved_from, link_targets, backlinks, ...rest } = row;
+  return { ...rest, savedAt: new Date(saved_at), savedFrom: saved_from, linkTargets: link_targets, backlinks: backlinks.map((link) => ({ ...link, line: link.line?.trim() ?? "" })) };
 }
 
 export type VersionEntry = { version: number; savedAt: Date; savedFrom: Source; size: number; title: string; folder: string };

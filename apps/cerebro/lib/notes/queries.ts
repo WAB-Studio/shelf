@@ -58,11 +58,21 @@ export function readFacets(): Promise<{ folders: string[]; tags: string[] }> {
   );
 }
 
-// RC-11: today's diary note, or nothing when no entry was made yet; reading it creates nothing.
-export function readNoteBody(title: string): Promise<string | null> {
+export type TitledNote = { id: string; title: string; folder: string; body: string; version: number };
+
+// The live note a title names, without regard to case (RC-01); `body: false` skips the transfer of a body the caller will not read.
+export function noteByTitle(title: string, { body = true } = {}): Promise<TitledNote | null> {
   return withCerebroDb((tx) =>
     tx
-      .execute<{ body: string }>(sql`select k.body from cerebro.notes k where k.deleted_at is null and lower(k.title) = lower(${title})`)
-      .then((rows) => rows[0]?.body ?? null),
+      .execute<TitledNote>(
+        sql`select k.id, k.title, k.folder, ${body ? sql`k.body` : sql`''::text as body`}, k.version
+              from cerebro.notes k where k.deleted_at is null and lower(k.title) = lower(${title.normalize("NFC").trim()})`,
+      )
+      .then((rows) => rows[0] ?? null),
   );
+}
+
+// RC-11: today's diary note, or nothing when no entry was made yet; reading it creates nothing.
+export async function readNoteBody(title: string): Promise<string | null> {
+  return (await noteByTitle(title))?.body ?? null;
 }

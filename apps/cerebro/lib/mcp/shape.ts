@@ -1,5 +1,7 @@
 import { createTranslator } from "next-intl";
 
+import { failureMessage } from "@/lib/notes/problems";
+import { causes } from "@/lib/notes/results";
 import type { NoteFailure } from "@/lib/notes/schema";
 
 import es from "../../messages/es.json";
@@ -49,10 +51,7 @@ export function occurrences(body: string, passage: string): number {
 }
 
 /** RC-26: why a save was refused, in Spanish; the line and the kind, never the value. */
-export function failureText(found: NoteFailure): string {
-  if (found.kind) return say("problems.secret", { line: found.line, kind: say(`problems.kinds.${found.kind}`) });
-  return say(`problems.${found.code}`);
-}
+export const failureText = (found: NoteFailure): string => failureMessage((key, values) => say(`problems.${key}`, values), found);
 
 /** What the answer to a write that did not go through says, from the refusal's code. */
 export const refusalText = (reason: string): string => say(`problems.${reason}`);
@@ -67,20 +66,19 @@ export function renderAnswer(value: unknown): { text: string; over: boolean } {
 export function groupIndex<T extends { folder: string; savedAt: string }>(entries: T[], budget: number) {
   const sorted = [...entries].sort((a, b) => (a.folder === b.folder ? (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1));
   const { items, cut } = fitting(sorted, budget);
-  if (!cut) return { items, cut, omittedFolders: [] as string[], shortenedFolders: [] as string[] };
   const kept = new Set(items.map((entry) => entry.folder));
-  const left = sorted.slice(items.length);
-  const omittedFolders = [...new Set(left.map((entry) => entry.folder).filter((folder) => !kept.has(folder)))];
-  const shortenedFolders = [...new Set(left.map((entry) => entry.folder).filter((folder) => kept.has(folder)))];
-  return { items, cut, omittedFolders, shortenedFolders };
+  const omitted = new Set<string>();
+  const shortened = new Set<string>();
+  for (const { folder } of sorted.slice(items.length)) (kept.has(folder) ? shortened : omitted).add(folder);
+  return { items, cut, omittedFolders: [...omitted], shortenedFolders: [...shortened] };
 }
 
 /** The Postgres facts of a failure, never its message or values: the code, the constraint and the routine. */
 export function dbFacts(error: unknown): string {
   const facts: string[] = [];
-  for (let current = error as Record<string, unknown> | undefined; current && typeof current === "object"; current = current.cause as Record<string, unknown> | undefined) {
-    for (const key of ["code", "constraint_name", "routine"]) {
-      if (typeof current[key] === "string" && !facts.some((fact) => fact.startsWith(`${key}=`))) facts.push(`${key}=${current[key]}`);
+  for (const cause of causes(error)) {
+    for (const key of ["code", "constraint_name", "routine"] as const) {
+      if (typeof cause[key] === "string" && !facts.some((fact) => fact.startsWith(`${key}=`))) facts.push(`${key}=${cause[key]}`);
     }
   }
   return facts.join(" ");
