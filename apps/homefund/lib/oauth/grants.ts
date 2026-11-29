@@ -9,7 +9,7 @@ import { CLAUDE_KEY_RATE_LIMIT_PER_MIN } from "@/db/queries/webhook-credentials"
 import { oauthClients } from "@/db/schema";
 import { withUserDb } from "@/db/session";
 import { sha256Hex } from "@/lib/hash";
-import { challengeOf, verifierValid } from "@/lib/oauth/pkce";
+import { challengeOf, verifierValid } from "@repo/mcp-oauth/pkce";
 
 export type RegisteredClient = { id: string; name: string; redirectUris: string[] };
 

@@ -1,5 +1,5 @@
-import { cors } from "@/lib/http/cors";
-import { registrationSchema } from "@/lib/oauth/clients";
+import { cors } from "./cors";
+import { registrationSchema } from "./clients";
 
 const CORS = cors("POST");
 

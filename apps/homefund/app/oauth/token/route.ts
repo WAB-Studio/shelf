@@ -1,5 +1,5 @@
 import { exchangeCode } from "@/lib/oauth/grants";
-import { tokenPreflight, tokenResponse } from "@/lib/oauth/token";
+import { tokenPreflight, tokenResponse } from "@repo/mcp-oauth/token";
 
 export const runtime = "nodejs";
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { authorizationRequestSchema, redirectBack } from "./oauth";
+import { authorizationRequestSchema, redirectBack } from "./authorize";
 
-const schema = authorizationRequestSchema(["https://homefund.test", "https://our-piggy-bank.vercel.app"]);
+const schema = authorizationRequestSchema(["https://app.test", "https://old.vercel.app"]);
 
 const request = {
   response_type: "code",
@@ -16,20 +16,20 @@ const request = {
 
 test("a PKCE code request passes, with or without a resource, and scope is dropped", () => {
   assert.equal(schema.safeParse(request).success, true);
-  const parsed = schema.parse({ ...request, resource: "https://homefund.test/mcp", scope: "x" });
+  const parsed = schema.parse({ ...request, resource: "https://app.test/mcp", scope: "x" });
   assert.equal("scope" in parsed, false);
 });
 
 test("the resource may carry a trailing slash and may name either host this app serves", () => {
   for (const resource of [
-    "https://homefund.test/mcp",
-    "https://homefund.test/mcp/",
-    "https://our-piggy-bank.vercel.app/mcp",
-    "https://our-piggy-bank.vercel.app/mcp/",
+    "https://app.test/mcp",
+    "https://app.test/mcp/",
+    "https://old.vercel.app/mcp",
+    "https://old.vercel.app/mcp/",
   ]) {
     assert.equal(schema.safeParse({ ...request, resource }).success, true, resource);
   }
-  for (const resource of ["https://evil.example/mcp", "https://homefund.test/other", "https://homefund.test/mcp//", "http://homefund.test/mcp"]) {
+  for (const resource of ["https://evil.example/mcp", "https://app.test/other", "https://app.test/mcp//", "http://app.test/mcp"]) {
     assert.equal(schema.safeParse({ ...request, resource }).success, false, resource);
   }
 });
@@ -46,8 +46,8 @@ test("a request that is not S256, not a code, or for another audience is refused
 });
 
 test("the way back carries the code and the client's own state", () => {
-  const back = new URL(redirectBack(schema.parse(request), { code: "hfc_1", iss: "https://our-piggy-bank.test" }));
+  const back = new URL(redirectBack(schema.parse(request), { code: "code_1", iss: "https://app.test" }));
   assert.equal(back.origin + back.pathname, request.redirect_uri);
-  assert.equal(back.searchParams.get("code"), "hfc_1");
+  assert.equal(back.searchParams.get("code"), "code_1");
   assert.equal(back.searchParams.get("state"), "abc");
 });

@@ -1,5 +1,5 @@
 import { ISSUER } from "@/lib/mcp/server";
-import { discoveryPreflight, authorizationServerResponse } from "@/lib/oauth/discovery";
+import { discoveryPreflight, authorizationServerResponse } from "@repo/mcp-oauth/discovery";
 import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 
 export const runtime = "nodejs";

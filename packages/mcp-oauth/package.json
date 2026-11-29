@@ -1,0 +1,22 @@
+{
+  "name": "@repo/mcp-oauth",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsgo --noEmit",
+    "check:unit": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "exports": {
+    "./authorize": "./src/authorize.ts",
+    "./clients": "./src/clients.ts",
+    "./cors": "./src/cors.ts",
+    "./discovery": "./src/discovery.ts",
+    "./hosts": "./src/hosts.ts",
+    "./pkce": "./src/pkce.ts",
+    "./register": "./src/register.ts",
+    "./return-host": "./src/return-host.ts",
+    "./token": "./src/token.ts"
+  },
+  "peerDependencies": {
+    "zod": "^4"
+  }
+}

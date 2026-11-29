@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { authorizationServerResponse, discoveryPreflight, resourceMetadataResponse } from "./discovery";
 import { registrationPreflight, registrationResponse } from "./register";
 
-const ISSUER = "https://our-piggy-bank.test";
+const ISSUER = "https://app.test";
 
 test("the authorization server document names this host's endpoints and only the PKCE code flow", async () => {
   const response = authorizationServerResponse(ISSUER);
@@ -19,8 +19,9 @@ test("the authorization server document names this host's endpoints and only the
 });
 
 test("the resource document points at the same issuer the server document carries", async () => {
-  const document = await resourceMetadataResponse(ISSUER).json();
+  const document = await resourceMetadataResponse(ISSUER, "App").json();
   assert.equal(document.resource, `${ISSUER}/mcp`);
+  assert.equal(document.resource_name, "App");
   assert.deepEqual(document.authorization_servers, [ISSUER]);
 });
 
