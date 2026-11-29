@@ -430,11 +430,13 @@ test("a card number that passes Luhn is refused without echoing it, and nothing 
   await assert.rejects(save(ana, { title: "4111-1111-1111-1111" }), (error) => causeOf(error).detail === "title line 1: card_number");
   await assert.rejects(save(ana, { title: "Referencia", body: "ref 12 4111 1111 1111 1111" }), refusedWith("secret_refused"), "a short group before the card hides nothing");
   await assert.rejects(save(ana, { title: "Referencia", body: "ref 1234-4111111111111111" }), refusedWith("secret_refused"));
+  await assert.rejects(save(ana, { title: "Carpeta tarjeta", folder: "Pagos/4111111111111111" }), (error) => causeOf(error).message === "secret_refused" && causeOf(error).detail === "folder line 1: card_number");
+  await assert.rejects(append(ana, "Diario 3", "- 09:00 nada", "4111 1111 1111 1111"), refusedWith("secret_refused"));
   await assert.rejects(append(ana, "Diario 2", `- 09:00 pagué con 4111111111111111`), refusedWith("secret_refused"));
 
   const ok = await save(ana, { title: "Casi tarjeta", body: "1234 5678 9012 3456 y 1234567890123456 y serie 12345678901234567890 y 2026-11-28 y 300 123 4567" });
   assert.equal(ok.status, "created");
-  const stored = await asPerson(ana, (tx) => tx.execute<{ title: string }>(sql`select title from cerebro.notes where title in ('Tarjeta', 'Diario 2')`).then((r) => r.length));
+  const stored = await asPerson(ana, (tx) => tx.execute<{ title: string }>(sql`select title from cerebro.notes where title in ('Tarjeta', 'Diario 2', 'Diario 3', 'Carpeta tarjeta')`).then((r) => r.length));
   assert.equal(stored, 0);
 
   const mine = await save(ana, { title: "Editable", body: "limpia" });
