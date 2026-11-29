@@ -192,7 +192,7 @@ Schema `cerebro`, owned by migrations under `apps/cerebro/db/migrations`. Every 
 Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
 
 - Every function below answers one `cerebro.note_result` row (`status`, the note's fields, `changed`, `other_id`); a refusal that is not a state (card, size, trashed, unknown note) is an exception whose message is a code.
-- `cerebro.save_note(id, base_version, title, folder, body, from)` — RC-07, RC-09, RC-26 last line of defence
+- `cerebro.save_note(id, base_version, title, folder, body, from)` (a different title on an existing note is refused with `title_changed`: a rename goes through `rename_note`) — RC-07, RC-09, RC-26 last line of defence
   (a CHECK can't run Luhn; the Zod schema is the gate, the function refuses card-shaped runs again).
 - `cerebro.append_to_note(title, line, from, folder)` and `cerebro.replace_once(id, old, new, from)` — RC-12, RC-22:
   one `UPDATE … RETURNING`, no read before the write, each writes its history row.
