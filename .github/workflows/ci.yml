@@ -112,6 +112,23 @@ jobs:
           apps: timelog
       - run: npm run check:db -w apps/timelog
 
+  # Cerebro's policies, its note, rename, trash and key functions and the OAuth exchange, driven against the
+  # real database (RNC-01, RNC-02). Every row it writes belongs to users it makes and drops.
+  cerebro-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: ./.github/actions/npm-install
+      - uses: ./.github/actions/supabase-local
+        with:
+          apps: cerebro
+      - run: npm run check:db -w apps/cerebro
+
   # The 12-minute suite runs here so a laptop is not holding a dev server and a
   # Chromium for it. Every job runs on its own stack, so runs never contend.
   # Every path below addresses `apps/homefund`: the suite, its `.env.local`,
