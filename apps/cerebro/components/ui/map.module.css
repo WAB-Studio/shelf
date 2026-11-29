@@ -1,0 +1,410 @@
+/* Phone first; from 700 the tablet and desktop arrangement (DESIGN «Mapa», «Teléfono»). */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.field {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas,
+.local {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.local {
+  height: 220px;
+  cursor: default;
+  border-radius: 14px;
+  background: var(--cb-raised);
+}
+
+.zoom {
+  position: absolute;
+  right: 16px;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zoomButton {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 14px;
+  background: var(--cb-panel);
+  color: var(--cb-ink);
+  cursor: pointer;
+}
+
+.zoomButton:hover {
+  background: var(--cb-raised);
+}
+
+.top {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  right: 16px;
+  top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.brandSlot {
+  display: none;
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.searchBar {
+  height: 46px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 23px;
+  background: rgba(23, 29, 38, 0.85);
+  color: var(--cb-muted);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--cb-ink);
+  font: inherit;
+  outline: none;
+}
+
+.searchBar:focus-within {
+  border-color: var(--cb-accent);
+}
+
+.hint {
+  display: none;
+  padding: 2px 6px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: var(--cb-panel);
+}
+
+.result {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cb-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.result:hover,
+.result:focus-visible {
+  background: var(--cb-raised);
+  outline: none;
+}
+
+.nothing {
+  padding: 10px 12px;
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+.card {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  right: 10px;
+  bottom: 82px;
+  box-sizing: border-box;
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding: 10px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 20px;
+  background: rgba(19, 25, 34, 0.95);
+}
+
+.grip {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cb-panel-edge);
+}
+
+.folderChip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  font-size: 12px;
+}
+
+.chipDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cardTitle,
+.cardTitlePending {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--cb-ink);
+}
+
+.cardTitlePending {
+  color: var(--cb-pending-text);
+}
+
+.lead {
+  margin: 0;
+  display: none;
+  color: #b4bccb;
+  line-height: 22px;
+  white-space: pre-line;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.figure {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--cb-raised);
+}
+
+.figureValue {
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.figureLabel {
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+.chips {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.linkChip,
+.linkChipPending {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cb-raised);
+  color: var(--cb-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.linkChipPending {
+  border: 1px dashed var(--cb-pending);
+  color: var(--cb-pending-text);
+}
+
+.linkChip:focus-visible,
+.linkChipPending:focus-visible,
+.toggle:focus-visible,
+.zoomButton:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: 2px;
+}
+
+.bottom {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  right: 16px;
+  top: 70px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bottom > * {
+  pointer-events: auto;
+}
+
+.toggle {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: rgba(23, 29, 38, 0.85);
+  color: var(--cb-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--cb-accent);
+  background: rgba(94, 234, 212, 0.14);
+}
+
+.legend {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: rgba(23, 29, 38, 0.85);
+  font-size: 13px;
+}
+
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.legendCount {
+  color: var(--cb-muted);
+}
+
+.stats {
+  display: none;
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+@media (min-width: 700px) {
+  .top {
+    left: 104px;
+    right: 32px;
+    top: 22px;
+  }
+
+  .brandSlot {
+    display: block;
+    position: absolute;
+    left: -72px;
+    top: 6px;
+  }
+
+  .hint {
+    display: inline;
+  }
+
+  .zoom {
+    top: auto;
+    right: 32px;
+    bottom: 64px;
+  }
+
+  .card {
+    left: auto;
+    right: 32px;
+    top: 96px;
+    bottom: auto;
+    width: 340px;
+    max-height: calc(100dvh - 140px);
+    padding: 24px;
+    gap: 14px;
+    border-radius: 20px;
+    background: var(--cb-panel);
+  }
+
+  .grip {
+    display: none;
+  }
+
+  .cardTitle,
+  .cardTitlePending {
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .lead,
+  .chips {
+    display: flex;
+  }
+
+  .lead {
+    display: block;
+  }
+
+  .bottom {
+    top: auto;
+    left: 104px;
+    right: 32px;
+    bottom: 28px;
+  }
+
+  .legend {
+    display: flex;
+  }
+
+  .stats {
+    display: block;
+    margin-left: auto;
+  }
+}
