@@ -345,17 +345,24 @@ test("the index narrows to a folder with its subfolders and to a tag, and search
     assert.deepEqual(await titles({ folder: "Personal", tag: "viaje" }), ["Uno"]);
 
     for (let i = 0; i < 22; i++) await save(carla, { title: `Muchas ${i}`, body: "palabra repetida" });
-    const hits = await asPerson(carla, (tx) =>
-      tx
-        .execute<{ snippet: string }>(
-          sql`with q as (select websearch_to_tsquery('simple', cerebro.fold('PALABRA')) as query)
-              select ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, StartSel=«, StopSel=»') as snippet
-                from cerebro.notes k, q where k.deleted_at is null and k.search @@ q.query limit 20`,
-        )
-        .then((rows) => [...rows]),
-    );
+    const snippets = (query: string) =>
+      asPerson(carla, (tx) =>
+        tx
+          .execute<{ snippet: string }>(
+            sql`with q as (select websearch_to_tsquery('simple', cerebro.fold(${query})) as query)
+                select (select case when char_length(h.f) > 0 and char_length(cerebro.fold(k.body)) = char_length(k.body) and strpos(cerebro.fold(k.body), h.f) > 0
+                                    then substr(k.body, strpos(cerebro.fold(k.body), h.f), char_length(h.f))
+                                    else left(k.body, 160) end
+                          from (select replace(replace(ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h) as snippet
+                  from cerebro.notes k, q where k.deleted_at is null and k.search @@ q.query limit 20`,
+          )
+          .then((rows) => rows.map((r) => r.snippet)),
+      );
+    const hits = await snippets("PALABRA");
     assert.equal(hits.length, 20);
-    assert.match(hits[0].snippet, /«palabra»/);
+    assert.match(hits[0], /palabra/);
+    await save(carla, { title: "Frontera", body: "Pasamos el fin de semana en Cúcuta con la familia" });
+    assert.match((await snippets("cucuta"))[0], /Cúcuta/);
   } finally {
     await db`delete from auth.users where id = ${carla.id}`;
   }

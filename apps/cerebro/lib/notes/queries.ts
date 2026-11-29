@@ -39,15 +39,23 @@ export function readIndex(narrow: Narrow): Promise<IndexEntry[]> {
   );
 }
 
-// RC-13: the same fold the `search` column was built with, so «cucuta» finds «Cúcuta». The snippet is cut from the
-// folded body, because that is the text the match was made on.
+// The match is made on the folded text, but the snippet is the note's own: the fragment ts_headline picked is
+// located in the folded body and the same range is cut from the original. A fold that changed the length gives no
+// range, so the snippet falls back to the start of the body.
+export const SNIPPET_SQL = `
+  (select case when char_length(h.f) > 0 and char_length(cerebro.fold(k.body)) = char_length(k.body) and strpos(cerebro.fold(k.body), h.f) > 0
+               then substr(k.body, strpos(cerebro.fold(k.body), h.f), char_length(h.f))
+               else left(k.body, 160) end
+     from (select replace(replace(ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h)`;
+
+// RC-13: the same fold the `search` column was built with, so «cucuta» finds «Cúcuta».
 export function searchNotes(filter: NoteFilter): Promise<SearchHit[]> {
   return withCerebroDb((tx) =>
     tx
       .execute<Row & { snippet: string }>(
         sql`with q as (select websearch_to_tsquery('simple', cerebro.fold(${filter.q})) as query)
             select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size,
-                   ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=«, StopSel=»') as snippet
+                   ${sql.raw(SNIPPET_SQL)} as snippet
               from cerebro.notes k, q
              where k.deleted_at is null and k.search @@ q.query ${narrowing(filter)}
              order by ts_rank(k.search, q.query) desc, k.saved_at desc
