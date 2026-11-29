@@ -180,6 +180,8 @@ test("a save names its base: a stale one is a conflict that answers the current 
   const row = await rowOf(ana, first.id);
   assert.deepEqual([row.body, row.version], ["dos", 2]);
 
+  await assert.rejects(save(ana, { id: first.id, base: 2, title: "Otro nombre", body: "dos" }), refusedWith("title_changed"));
+  assert.equal((await rowOf(ana, first.id)).title, "Conflicto", "a rename goes through rename_note");
   await assert.rejects(save(ana, { id: first.id, base: null, title: "Conflicto", body: "x" }), refusedWith("base_version_required"));
 });
 
@@ -238,17 +240,17 @@ test("a title is unique ignoring case but not accents, and a rename onto a live 
 test("links and tags are derived from the body and nobody writes them (RC-03, RC-05)", async () => {
   const body = [
     "# Perfil",
-    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]].",
+    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción.",
     "`#enCodigo` y texto#pegado y http://x.com/#ancla",
     "```",
     "#enBloque",
     "```",
-    "[[#solo]] [[]]",
+    "[[#solo]] [[]] [[Salta\nlinea]] [[Salta\r\nlinea|x]]",
   ].join("\n");
   const note = await save(ana, { title: "Derivadas", body });
   const row = await rowOf(ana, note.id);
   assert.deepEqual(row.link_targets, ["Otra", "Café", "Espacios"]);
-  assert.deepEqual(row.tags, ["equipo", "proyecto/alfa-1"]);
+  assert.deepEqual(row.tags, ["equipo", "proyecto/alfa-1", "canción"]);
 
   // Refused before any grant is read: a generated column takes no value but its own.
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update cerebro.notes set tags = '{x}'`)));
@@ -279,6 +281,7 @@ test("renaming a note rewrites its three link forms in the person's other notes,
   assert.equal((await rowOf(ana, bystander.id)).version, 1, "a note with no such link is untouched");
   assert.equal((await rowOf(beto, strangers.id)).body, "[[Perfil base]]", "another person's note is untouched");
 
+  await assert.rejects(call(ana, sql`select * from cerebro.rename_note(${target.id}, null, 'Sin base')`), refusedWith("base_version_required"));
   const stale = await call(ana, sql`select * from cerebro.rename_note(${target.id}, 1, 'Otra vez')`);
   assert.deepEqual([stale.status, stale.title], ["conflict", "Mi perfil"]);
 });
@@ -293,7 +296,7 @@ test("a rename that cannot finish rolls its rewrites back (RNC-02)", async () =>
 
   // The rewrite that would push a linker past the limit fails the whole rename.
   const long = await save(ana, { title: "Larga enlazada", body: "[[Origen]] ".repeat(9_000) });
-  await assert.rejects(call(ana, sql`select * from cerebro.rename_note(${target.id}, 1, ${"N".repeat(100)})`));
+  await assert.rejects(call(ana, sql`select * from cerebro.rename_note(${target.id}, 1, ${"N".repeat(100)})`), refusedWith("body_too_long"));
   assert.equal((await rowOf(ana, target.id)).title, "Origen");
   assert.equal((await rowOf(ana, long.id)).version, 1);
   assert.equal((await versionsOf(ana, target.id)).length, 0, "no history row survived the rollback");
@@ -353,6 +356,10 @@ test("replace_once replaces an exact passage that occurs once, and refuses zero 
   assert.deepEqual((await versionsOf(ana, note.id)).map((v) => [v.version, v.body]), [[1, "uno dos dos tres"]]);
   assert.deepEqual((await rowOf(ana, note.id)).link_targets, ["Otra"]);
   await assert.rejects(call(ana, sql`select * from cerebro.replace_once(${note.id}, '', 'X', 'claude')`), refusedWith("empty_passage"));
+
+  const overlap = await save(ana, { title: "Solapes", body: "aaa" });
+  const twice = await call(ana, sql`select * from cerebro.replace_once(${overlap.id}, 'aa', 'b', 'claude')`);
+  assert.deepEqual([twice.status, twice.changed, twice.body], ["many_matches", 2, "aaa"], "overlapping occurrences count");
 });
 
 test("a card number that passes Luhn is refused without echoing it, and nothing is stored (RC-26)", async () => {
@@ -362,9 +369,11 @@ test("a card number that passes Luhn is refused without echoing it, and nothing 
     return cause.message === "secret_refused" && cause.detail === "body line 2: card_number" && !JSON.stringify(cause).includes("4111");
   });
   await assert.rejects(save(ana, { title: "4111-1111-1111-1111" }), (error) => causeOf(error).detail === "title line 1: card_number");
+  await assert.rejects(save(ana, { title: "Referencia", body: "ref 12 4111 1111 1111 1111" }), refusedWith("secret_refused"), "a short group before the card hides nothing");
+  await assert.rejects(save(ana, { title: "Referencia", body: "ref 1234-4111111111111111" }), refusedWith("secret_refused"));
   await assert.rejects(append(ana, "Diario 2", `- 09:00 pagué con 4111111111111111`), refusedWith("secret_refused"));
 
-  const ok = await save(ana, { title: "Casi tarjeta", body: "1234 5678 9012 3456 y 2026-11-28 y 300 123 4567" });
+  const ok = await save(ana, { title: "Casi tarjeta", body: "1234 5678 9012 3456 y 1234567890123456 y serie 12345678901234567890 y 2026-11-28 y 300 123 4567" });
   assert.equal(ok.status, "created");
   const stored = await asPerson(ana, (tx) => tx.execute<{ title: string }>(sql`select title from cerebro.notes where title in ('Tarjeta', 'Diario 2')`).then((r) => r.length));
   assert.equal(stored, 0);
@@ -477,6 +486,11 @@ test("a code is redeemed once and with its verifier; a replay revokes the key it
   assert.equal(await exchange(await consent(ana, client, "c3", redirect), "c3", client, redirect, third), ana.id);
   assert.equal(await ownerOf(second), null, "a new connection of the same client replaces the earlier key");
   assert.equal(await ownerOf(third), ana.id);
+
+  await db`update cerebro.oauth_clients set last_active_at = now() - interval '29 days' where id = ${client}`;
+  await ownerOf(third);
+  const [{ fresh }] = await db<{ fresh: boolean }[]>`select last_active_at > now() - interval '1 minute' as fresh from cerebro.oauth_clients where id = ${client}`;
+  assert.equal(fresh, true, "using a key keeps its client from being swept as idle");
 
   const stale = await consent(ana, client, "c4", redirect);
   await db`update cerebro.oauth_codes set created_at = now() - interval '11 minutes' where code_hash = ${stale}`;

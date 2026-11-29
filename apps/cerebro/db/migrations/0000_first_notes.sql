@@ -7,12 +7,10 @@ REVOKE ALL ON SCHEMA "cerebro" FROM "anon", "authenticated", "service_role";
 --> statement-breakpoint
 GRANT USAGE ON SCHEMA "cerebro" TO "authenticated";
 --> statement-breakpoint
--- The next CREATE that forgets its own REVOKE concedes nothing.
+-- A belt for tables: each CREATE TABLE below still revokes explicitly. Functions need the per-function REVOKEs at the
+-- end, because a per-schema default cannot take away the PUBLIC EXECUTE every function is born with.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA "cerebro"
   REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
---> statement-breakpoint
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA "cerebro"
-  REVOKE ALL ON FUNCTIONS FROM public, anon, authenticated, service_role;
 --> statement-breakpoint
 -- HomeFund created it first on every database that has both; on a fresh one this does.
 CREATE SCHEMA IF NOT EXISTS "private";
@@ -43,7 +41,7 @@ AS $$
       select distinct on (lower(s.target)) s.target, s.ord
         from (
           select btrim(m.g[1]) as target, m.ord
-            from regexp_matches(p_body, '\[\[([^][|#]{1,120})(?:[|#][^][]*)?\]\]', 'g') with ordinality as m(g, ord)
+            from regexp_matches(p_body, '\[\[([^][|#\n\r]{1,120})(?:[|#][^][\n\r]*)?\]\]', 'g') with ordinality as m(g, ord)
         ) s
        where s.target <> ''
        order by lower(s.target), s.ord
@@ -69,7 +67,7 @@ AS $$
                   regexp_replace(p_body, '```.*?```', ' ', 'g'),
                   '`[^`]*`', ' ', 'g'),
                 '\[\[[^][]*\]\]', ' ', 'g'),
-              '(^|\s)#([[:alnum:]_/-]+)', 'ng') with ordinality as m(g, ord)
+              '(^|\s)#([0-9A-Za-zÀ-ÖØ-öø-ɏ_/-]+)', 'ng') with ordinality as m(g, ord)
         ) s
        order by s.tag, s.ord
     ) x
@@ -118,7 +116,9 @@ AS $$
     ) d
 $$;
 --> statement-breakpoint
--- The first line holding 13 to 19 digits (spaces and dashes allowed) that pass Luhn, or null (RC-26).
+-- The first line holding a card number, or null (RC-26): split each run of digits on single spaces or dashes into
+-- groups, and refuse a span of whole consecutive groups of 13 to 19 digits in all that passes Luhn; a bare run is
+-- tested only as itself, so a 20-digit serial is never refused and a short group before a card hides nothing.
 CREATE FUNCTION cerebro.card_line(p_text text)
 RETURNS integer
 LANGUAGE sql
@@ -127,8 +127,14 @@ SET search_path = ''
 AS $$
   select min(l.n)::integer
     from regexp_split_to_table(p_text, E'\n') with ordinality as l(line, n)
-   cross join lateral regexp_matches(l.line, '(?<![0-9])[0-9](?:[ -]?[0-9]){12,18}(?![0-9])', 'g') as m(g)
-   where cerebro.luhn_valid(regexp_replace(m.g[1], '[^0-9]', '', 'g'))
+   cross join lateral regexp_matches(l.line, '[0-9]+(?:[ -][0-9]+)*', 'g') as m(g)
+   cross join lateral (
+     select array_agg(q.x order by q.o) as groups from regexp_split_to_table(m.g[1], '[ -]') with ordinality as q(x, o)
+   ) r
+   cross join lateral generate_series(1, cardinality(r.groups)) as a(i)
+   cross join lateral generate_series(a.i, cardinality(r.groups)) as b(j)
+   cross join lateral (select array_to_string(r.groups[a.i:b.j], '') as digits) d
+   where char_length(d.digits) between 13 and 19 and cerebro.luhn_valid(d.digits)
 $$;
 --> statement-breakpoint
 -- What a save refuses before it touches a row. The Zod schema refuses the same on the form (RC-26); this is the
@@ -353,7 +359,8 @@ $$;
 --> statement-breakpoint
 -- Creates a note (`p_id` null) or replaces one whole (RC-07, RC-09). The version it replaces goes to the history in
 -- the same transaction. A base that is no longer current answers `conflict` and the current version, and writes
--- nothing. A title that another live note holds raises 23505 on `notes_owner_title_unique`.
+-- nothing. A new note whose title another live note holds raises 23505 on `notes_owner_title_unique`; a different
+-- title on an existing note raises `title_changed`.
 CREATE FUNCTION cerebro.save_note(p_id uuid, p_base_version integer, p_title text, p_folder text, p_body text, p_from text)
 RETURNS cerebro.note_result
 LANGUAGE plpgsql
@@ -383,6 +390,10 @@ begin
   end if;
   if v_note.version <> p_base_version then
     return cerebro.note_result_of('conflict', v_note);
+  end if;
+  -- A title change must rewrite the links to it (RC-06), and only `rename_note` does.
+  if p_title <> v_note.title then
+    raise exception 'title_changed';
   end if;
   insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
   values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
@@ -452,6 +463,8 @@ declare
   v_owner uuid := cerebro.person();
   v_note cerebro.notes;
   v_count integer;
+  v_from integer;
+  v_at integer;
   v_body text;
 begin
   if p_old is null or p_old = '' then
@@ -464,7 +477,15 @@ begin
   if v_note.deleted_at is not null then
     raise exception 'note_trashed';
   end if;
-  v_count := (char_length(v_note.body) - char_length(replace(v_note.body, p_old, ''))) / char_length(p_old);
+  -- Overlapping occurrences count: «aa» occurs twice in «aaa».
+  v_count := 0;
+  v_from := 1;
+  loop
+    v_at := strpos(substr(v_note.body, v_from), p_old);
+    exit when v_at = 0;
+    v_count := v_count + 1;
+    v_from := v_from + v_at;
+  end loop;
   if v_count = 0 then
     return cerebro.note_result_of('no_match', v_note, 0);
   elsif v_count > 1 then
@@ -482,6 +503,16 @@ begin
 end
 $$;
 --> statement-breakpoint
+-- `[[old]]`, `[[old|texto]]` and `[[old#Sección]]` become `[[new…]]`, ignoring case and the spaces inside the brackets.
+CREATE FUNCTION cerebro.rewrite_links(p_body text, p_old text, p_new text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE PARALLEL SAFE STRICT
+SET search_path = ''
+AS $$
+  select regexp_replace(p_body, '\[\[\s*' || cerebro.regex_escape(p_old) || '\s*(?=[|#]|\]\])', '[[' || p_new, 'gi')
+$$;
+--> statement-breakpoint
 -- Renames a note and rewrites `[[old]]`, `[[old|texto]]` and `[[old#Sección]]` in the person's other live notes in
 -- the same transaction (RC-06). Each rewritten note keeps its replaced version. `changed` is how many it rewrote.
 CREATE FUNCTION cerebro.rename_note(p_id uuid, p_base_version integer, p_new_title text, p_from text DEFAULT 'web')
@@ -497,6 +528,9 @@ declare
   v_changed integer;
 begin
   perform cerebro.check_save(p_new_title, '', p_from);
+  if p_base_version is null then
+    raise exception 'base_version_required';
+  end if;
   select * into v_note from cerebro.notes k where k.id = p_id and k.owner_user_id = v_owner for update;
   if not found then
     raise exception 'note_not_found';
@@ -508,6 +542,14 @@ begin
     return cerebro.note_result_of('conflict', v_note);
   end if;
   v_old := v_note.title;
+  if exists (
+    select 1 from cerebro.notes k
+     where k.owner_user_id = v_owner and k.id <> v_note.id and k.deleted_at is null
+       and cerebro.lower_all(k.link_targets) @> array[lower(v_old)]
+       and char_length(cerebro.rewrite_links(k.body, v_old, p_new_title)) > 100000
+  ) then
+    raise exception 'body_too_long' using detail = 'a note that links here would pass 100000 characters';
+  end if;
   insert into cerebro.note_versions (note_id, version, owner_user_id, title, folder, body, saved_at, saved_from)
   values (v_note.id, v_note.version, v_note.owner_user_id, v_note.title, v_note.folder, v_note.body, v_note.saved_at, v_note.saved_from);
   update cerebro.notes k
@@ -526,7 +568,7 @@ begin
   ),
   rewritten as (
     update cerebro.notes k
-       set body = regexp_replace(t.body, '\[\[\s*' || cerebro.regex_escape(v_old) || '\s*(?=[|#]|\]\])', '[[' || p_new_title, 'gi'),
+       set body = cerebro.rewrite_links(t.body, v_old, p_new_title),
            version = t.version + 1, saved_at = pg_catalog.now(), saved_from = p_from
       from targets t
      where k.id = t.id
@@ -537,7 +579,8 @@ begin
 end
 $$;
 --> statement-breakpoint
--- Moves a note to Papelera with its history (RC-08). Its title stays held until it is emptied.
+-- Moves a note to Papelera with its history (RC-08). Its title is free at once: another note may take it, and a
+-- restore then answers `title_taken`.
 CREATE FUNCTION cerebro.trash_note(p_id uuid)
 RETURNS cerebro.note_result
 LANGUAGE plpgsql
@@ -640,7 +683,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   with live as (
-    select k.id, k.owner_user_id, k.last_used_at
+    select k.id, k.owner_user_id, k.last_used_at, k.client_id
       from cerebro.keys k
      where k.hash = p_hash and k.revoked_at is null
   ),
@@ -648,6 +691,12 @@ AS $$
     update cerebro.keys k set last_used_at = pg_catalog.now()
       from live
      where k.id = live.id and (live.last_used_at is null or live.last_used_at < pg_catalog.now() - interval '5 minutes')
+  ),
+  -- A connector in daily use is never swept as idle: its client is stamped on the same throttle.
+  client as (
+    update cerebro.oauth_clients o set last_active_at = pg_catalog.now()
+      from live
+     where o.id = live.client_id and o.last_active_at < pg_catalog.now() - interval '5 minutes'
   )
   select live.owner_user_id from live
 $$;
