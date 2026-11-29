@@ -38,6 +38,8 @@ jobs:
         working-directory: apps/wordbook
       - run: npx next typegen
         working-directory: apps/timelog
+      - run: npx next typegen
+        working-directory: apps/cerebro
       - run: npm run typecheck
         if: ${{ !cancelled() }}
       - run: npm run lint
@@ -47,6 +49,8 @@ jobs:
       - run: npm run check:unit -w apps/wordbook
         if: ${{ !cancelled() }}
       - run: npm run check:unit -w apps/timelog
+        if: ${{ !cancelled() }}
+      - run: npm run check:unit -w apps/cerebro
         if: ${{ !cancelled() }}
       - run: npm run check:unit -w packages/harness-registry
         if: ${{ !cancelled() }}

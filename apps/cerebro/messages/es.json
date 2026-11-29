@@ -1,0 +1,51 @@
+{
+  "common": {
+    "brand": "Cerebro",
+    "mark": "Marca de Cerebro"
+  },
+  "nav": {
+    "label": "Secciones",
+    "today": "Hoy",
+    "notes": "Notas",
+    "map": "Mapa",
+    "claude": "Claude",
+    "export": "Exportar"
+  },
+  "signIn": {
+    "title": "Entrar",
+    "intro": "Te mandamos un código de seis dígitos al correo.",
+    "email": "Correo",
+    "sendCode": "Mandar código",
+    "sending": "Mandando…",
+    "code": "Código de seis dígitos",
+    "codeSent": "Revisa tu correo: el código llega en un minuto.",
+    "verify": "Entrar",
+    "verifying": "Entrando…",
+    "otherAddress": "Usar otro correo",
+    "emailInvalid": "Ese correo no se ve bien.",
+    "notAllowed": "Esta dirección no tiene acceso a Cerebro.",
+    "sendFailed": "No se pudo mandar el código. Prueba otra vez.",
+    "rateLimited": "Ya pediste varios códigos. Espera unos minutos.",
+    "codeInvalid": "El código no sirvió o ya venció. Pide otro.",
+    "linkInvalid": "El enlace no sirvió o ya venció. Pide un código."
+  },
+  "map": {
+    "title": "Mapa",
+    "emptyTitle": "Tu Cerebro está vacío.",
+    "empty": "Tu Cerebro está vacío. Crea una nota o conecta a Claude para que empiece a recordar.",
+    "createNote": "Crear una nota",
+    "connectClaude": "Conectar a Claude",
+    "emptyPoint": "Un punto aún sin nota"
+  },
+  "pages": {
+    "today": "Hoy",
+    "notes": "Notas",
+    "claude": "Claude",
+    "export": "Exportar"
+  },
+  "notFound": {
+    "title": "No hay nada aquí",
+    "text": "Esta página no existe.",
+    "back": "Volver al mapa"
+  }
+}
