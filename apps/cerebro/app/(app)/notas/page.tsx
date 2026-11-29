@@ -73,6 +73,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
     <Stack>
       <Row>
         <Title>{nav("notes")}</Title>
+        <ButtonLink href="/papelera">{t("trash")}</ButtonLink>
         <ButtonLink solid href="/notas/nueva">{t("newNote")}</ButtonLink>
       </Row>
       <Form action="/notas" method="get">

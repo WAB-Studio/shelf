@@ -66,6 +66,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
+export { BacklinkRow, Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NoteFrame, NoteTitle, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { LocalMap, MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LegendChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapStats, MapTop, Toggle } from "./map-parts";
 
@@ -126,10 +127,11 @@ export function NoteGroup({ label, colour, children }: { label: string; colour: 
 }
 
 // One note of a list: the title links to it, then what is said about it, a snippet when it came from a search, its tags.
-export function NoteRow({ href, title, meta, tags, snippet }: { href: string; title: string; meta: string; tags: string[]; snippet?: string }) {
+// `current` rings the note that is open.
+export function NoteRow({ href, title, meta, tags, snippet, current }: { href?: string; title: string; meta: string; tags: string[]; snippet?: string; current?: boolean }) {
   return (
-    <article className={styles.noteRow}>
-      <Link href={href} className={styles.noteTitle}>{title}</Link>
+    <article className={join(styles.noteRow, current && styles.noteRowCurrent)} aria-current={current ? "page" : undefined}>
+      {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
       <p className={styles.meta}>{meta}</p>
       {snippet ? <p className={styles.snippet}>{snippet}</p> : null}
       {tags.length > 0 ? <p className={styles.tags}>{tags.map((tag) => `#${tag}`).join(" ")}</p> : null}
