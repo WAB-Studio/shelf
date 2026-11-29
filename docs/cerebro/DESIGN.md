@@ -1,0 +1,108 @@
+# Cerebro — design guide
+
+Governs `apps/cerebro` alone. No pattern crosses over from HomeFund, WordBook or TimeLog because it exists next
+door.
+
+## Constelación con grupos (2026-11-28)
+
+Decided by the user among three drawn variants: «Me gusta la a con ver grupos de la b» — variant A, «Constelación», with
+the folder islands of variant B. Canvas: https://claude.ai/artifact/RJSVBk9mfhS6cMorZTLUyb, row «Elegida»
+(`FinalMapa`, `FinalNota`, `FinalTelefono`). Rejected the same day: the light paper notebook first drawn («No me gusta la
+ui»), B on its own (light, pills) and C (editorial).
+
+## Idea
+
+- **The map is the home.** Cerebro opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
+  its folder an island behind it.
+- **The note reads beside its connections.** A note always shows its local map and its backlinks.
+- **Dark only.** One face; there is no light theme.
+- **Desktop and phone are drawn apart.** Neither is the other stretched.
+
+## Colour
+
+- **Field** `#0B0E13`, with a radial glow `#132030` at the centre of the map. **Panel** `rgba(19,25,34,.92)`, border
+  `#253042`. **Raised** `#171D26`. **Ink** `#E6E9EF`, **body** `#D3D8E2`, **muted** `#8B95A7` (6.3:1 on the field).
+- **Accent: teal** `#5EEAD4`. The selected note, the current section, the primary button (text `#0B0E13` on it).
+- **A colour per folder**, written once in `components/ui/theme`: Equipos teal `#5EEAD4`, Personal blue `#7DB2FF`,
+  Compras orange `#FDBA74`, Diario violet `#C4B5FD`, the root grey `#E5E7EB`. A folder past these five takes the next
+  of a fixed list of six more, by creation order; it never changes once given.
+- **Pending link** (RC-03): amber `#FBBF24` dashed ring and dashed line, label `#FCD34D` in italic.
+- Radix Themes: `appearance="dark"`, `accentColor="teal"` re-tuned to the scale above, `grayColor="slate"`,
+  `radius="large"`.
+
+## Type
+
+- **Display:** Space Grotesk 600–700: the wordmark, titles, figures, island labels (12, letter-spacing .14em, capitals).
+- **Interface and reading:** Inter 400–600; a note's body 17/28, measure 68ch.
+- **Code:** JetBrains Mono 14 on the raised ground.
+
+## Mapa (desktop, from 1100)
+
+- The map fills the window. Over it, floating panels with radius 18–23 on the panel ground:
+  - top left the mark and «Cerebro»;
+  - top centre the search bar, 520 wide, «Buscar o saltar a una nota» and `Ctrl K`;
+  - left a dock of five icon buttons, 44 square: Hoy, Notas, Mapa, Claude, Exportar; the current one teal;
+  - right the **note card**, 340 wide: the folder chip in its colour, the title (Space Grotesk 26), the first lines,
+    two figures («enlaza a», «la enlazan»), each linked note as a chip that selects it, «Guardada hace… · desde…»,
+    «Abrir nota». A pending link's card says it has no note and offers «Crear "Título"» in amber;
+  - bottom left «Ver grupos» and «Solo vecinas» (toggles, teal ring when on), then one chip per folder with its colour
+    and count; bottom right «7 notas · 11 conexiones · 1 pendiente».
+- **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
+  a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %.
+- **Lines.** 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to a pending link dashed amber.
+- **Islands** («Ver grupos», on by default): an ellipse behind each folder's points, filled with its colour at 13 % fading
+  to 5 % at the edge, a dashed border at 35 %, its name in capitals at the top. Off, the points keep their colours.
+- **«Solo vecinas»** keeps the selected note and its neighbours.
+- **Layout.** Points are placed by a force layout run in the browser: links pull, points push, each folder's points
+  pull to their island's centre; the result is kept per person so the map does not move between visits. Drag a point to
+  move it; zoom with the wheel and the + − buttons; «Centrar» fits the whole map.
+
+## Nota (desktop)
+
+- Three columns: the dock (80, icons only); the list (300) grouped by folder, each group headed by its island label in
+  its colour, each note with «N conexiones · hace…», the open one ringed in teal; the note.
+- The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk
+  40), «Guardada hace… · desde…», the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending
+  one in amber, dotted.
+- A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
+  mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
+
+## Teléfono (under 700)
+
+- «Mapa» full screen with its islands, a «Grupos» toggle and search at the top.
+- Touching a point raises a sheet over the map: folder, title, counts, «Abrir nota».
+- A floating bottom bar: Hoy, Notas, Mapa, Claude.
+- «Notas» and a note are one screen each; the local map sits under the title, the backlinks under the body.
+- Tablet (700–1099): the dock and the map; the note card becomes a sheet from the right.
+
+## Editing
+
+- «Editar» swaps the body for a mono field on the raised ground; «Vista previa» renders it in place.
+- «Guardar» (Ctrl+S) and «Cancelar» at the top right; «Sin guardar» in amber while dirty.
+- **Conflict** (RC-09): a panel over the field, «Esta nota cambió mientras la editabas — desde Claude, hace 4 min.»,
+  «Tu versión» and «La de ahora» side by side, then «Quedarme con la mía», «Usar la de ahora», «Copiar la mía y abrir la
+  de ahora». The version replaced goes to the history.
+- **Secret refused** (RC-26): under the field at the line: «La línea 12 parece un PIN con su valor. Cerebro no guarda
+  contraseñas, tarjetas ni datos bancarios.» The line number puts the caret there.
+
+## Other screens
+
+- **Hoy:** today's diary note, with «Agregar al diario…» at its foot; Enter adds the line. Empty: «Nada todavía hoy.»
+- **Historial:** versions (when, from where, size), the chosen one rendered beside, «Restaurar esta».
+- **Papelera:** each note with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
+- **Claude:** «Claude lee y escribe tus notas con estas conexiones.», the keys (name, created, last used, «Revocar»), a
+  collapsed «Conectar Claude Code» with its command and copy button.
+- **Exportar:** «38 notas en 6 carpetas» and «Descargar .zip».
+- **Consent (OAuth):** the mark, «Claude quiere conectarse a tu Cerebro». *Podrá:* leer, buscar, crear y editar notas,
+  escribir en tu diario. *Nunca:* borrar notas, vaciar la papelera, ver o crear conexiones, guardar contraseñas o datos
+  bancarios. «Permitir» (teal) and «Cancelar».
+- **Sign in:** the mark on the field, the email, then the six-digit code. Not on the list: «Esta dirección no tiene
+  acceso a Cerebro.»
+
+## Empty and error states
+
+- No notes: the map shows one dim point and «Tu Cerebro está vacío. Crea una nota o conecta a Claude para que empiece a
+  recordar.» with both actions.
+- Search with nothing: «Nada con "teclado". Busca otra palabra o crea la nota.»
+- A note that does not exist: the 404 names the title and offers to create it.
+- A save that failed: the reason beside «Guardar», never only a toast; the text stays in the field.
