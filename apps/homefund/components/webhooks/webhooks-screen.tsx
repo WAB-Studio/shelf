@@ -83,7 +83,7 @@ export function WebhooksScreen({
   options: WebhookCredentialOptions;
   ingestUrl: string;
   mcpUrl: string;
-  // RF-215: the widget's Scriptable script and the address that serves it.
+  // RF-351: the widget's Scriptable script and the address that serves it.
   widgetScript: string;
   widgetScriptUrl: string;
   oauthLine: string | null;

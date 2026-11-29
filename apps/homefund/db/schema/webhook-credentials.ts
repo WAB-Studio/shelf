@@ -39,7 +39,7 @@ export const webhookCredentials = finances.table(
     rateCount: integer().notNull().default(0),
     lastUsedAt: timestamp({ withTimezone: true }),
     // What the key opens, fixed when it is minted: `ingest` the webhook (RF-90), `mcp` Claude's
-    // door (RF-144), `widget` the iPhone widget's summary (RF-215). A key never opens another door,
+    // door (RF-144), `widget` the iPhone widget's summary (RF-351). A key never opens another door,
     // so a forwarder's key reads nothing.
     purpose: text().notNull().default("ingest"),
     // What the key is for, chosen when it is minted (RF-203); a `mcp` or `widget` key is Claude or the widget whatever this says.

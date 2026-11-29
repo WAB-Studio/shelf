@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAccountBalances } from "@/db/queries/account-balances";
 import { listAccounts } from "@/db/queries/accounts";
-import { listBudgetsWithStatus } from "@/db/queries/budgets";
+import { listBudgetsWithStatus, sumMonthlyBudgetedSpend } from "@/db/queries/budgets";
 import { countInboxPending } from "@/db/queries/ingest-review";
 import { getMonthlyFlow } from "@/db/queries/reports/monthly-flow";
 import { netWorthByOwner } from "@/db/queries/reports/net-worth";
@@ -13,7 +13,7 @@ import { currentMonthRange, todayInBogota } from "@/lib/dates";
 import { widgetCredit, type WidgetCredit } from "@/lib/widget/credit-item";
 import { monthLeft, type MonthLeft } from "@/lib/widget/month-left";
 
-// What the iPhone widget draws (RF-215): one currency, three figures, all integer cents. The widget is
+// What the iPhone widget draws (RF-351): one currency, three figures, all integer cents. The widget is
 // small, so the fund's other currencies stay on the dashboard.
 export type WidgetSummary = {
   currency: CurrencyCode;
@@ -21,8 +21,9 @@ export type WidgetSummary = {
   // in that currency. Cards and loans stay out (that is net worth, which the dashboard shows), and so does
   // the «Me debe» account a credit somebody else pays is linked to (RF-211): that money is not in hand.
   disponible: { cents: number };
-  // This month's expense (the dashboard's month flow) against the sum of the monthly budgets' limits
-  // (the Presupuestos screen's), both in that currency.
+  // This month's expense inside the monthly budgets' scopes (an expense in several counts once) against the
+  // sum of their limits (the Presupuestos screen's), both in that currency. With no monthly budget it is the
+  // whole month's expense (the dashboard's month flow).
   // `remainingCents` is budgeted minus spent and goes negative; `daysLeft` counts today; `perDayCents` is the
   // remainder over those days, floored, never below zero.
   mes: { spentCents: number; budgetedCents: number } & MonthLeft;
@@ -39,13 +40,14 @@ export type WidgetSummary = {
  */
 export async function getWidgetSummary(): Promise<WidgetSummary> {
   const today = todayInBogota();
-  const [balances, monthFlow, [accounts, budgets, pendingCount, credits]] = await Promise.all([
+  const [balances, monthFlow, [accounts, budgets, budgetedSpend, pendingCount, credits]] = await Promise.all([
     getAccountBalances(),
     getMonthlyFlow(currentMonthRange()),
     withSharedTransaction(() =>
       Promise.all([
         listAccounts({ archived: false }),
         listBudgetsWithStatus(),
+        sumMonthlyBudgetedSpend(today),
         countInboxPending(),
         listThirdPartyCredits(),
       ]),
@@ -68,10 +70,12 @@ export async function getWidgetSummary(): Promise<WidgetSummary> {
   const held = [...totals.keys()].sort();
   const currency = held.includes(BASE_CURRENCY) ? BASE_CURRENCY : (held[0] ?? BASE_CURRENCY);
 
-  const spentCents = monthFlow.find((flow) => flow.currency === currency)?.expenseCents ?? 0;
-  const budgetedCents = budgets
-    .filter((budget) => budget.period === "monthly" && budget.currency === currency)
-    .reduce((sum, budget) => sum + budget.limitCents, 0);
+  const monthly = budgets.filter((budget) => budget.period === "monthly" && budget.currency === currency);
+  const budgetedCents = monthly.reduce((sum, budget) => sum + budget.limitCents, 0);
+  const spentCents =
+    monthly.length > 0
+      ? (budgetedSpend.get(currency) ?? 0)
+      : (monthFlow.find((flow) => flow.currency === currency)?.expenseCents ?? 0);
 
   return {
     currency,

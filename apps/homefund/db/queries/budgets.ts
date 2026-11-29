@@ -171,6 +171,50 @@ export async function listBudgetsWithStatus(
 }
 
 /**
+ * This month's expense that falls inside at least one monthly budget's scope, per currency, in ONE
+ * read (RF-351). A split counts once however many budgets claim it: the budget's category (its
+ * subcategories included), account and label narrowing are the listing's own, and a budget measures
+ * only the movements booked in the currency it derives.
+ */
+export async function sumMonthlyBudgetedSpend(
+  today: string = todayInBogota(),
+): Promise<Map<string, number>> {
+  const month = periodRange("monthly", today);
+
+  return withUserDb(async (tx) => {
+    const rows = await tx.execute<{ currency: string; spent_cents: string }>(sql`
+      select t.currency, sum(s.amount_cents) as spent_cents
+      from transaction_splits s
+      join transactions t on t.id = s.transaction_id
+      join categories sc on sc.id = s.category_id
+      where t.kind = 'expense'
+        and t.occurred_at >= ${month.start}::date
+        and t.occurred_at < ${month.endExclusive}::date
+        and exists (
+          select 1
+          from budgets b
+          left join accounts a on a.id = b.account_id
+          left join groups g on g.id = b.group_id
+          left join app_users u on u.id = b.owner_user_id
+          where b.archived_at is null
+            and b.period = 'monthly'
+            and (sc.id = b.category_id or sc.parent_id = b.category_id)
+            and (b.account_id is null
+              or t.from_account_id = b.account_id or t.to_account_id = b.account_id)
+            and (b.label_id is null or exists (
+              select 1 from transaction_labels tl
+              where tl.transaction_id = t.id and tl.label_id = b.label_id))
+            and t.currency = coalesce(
+              a.settlement_currency, g.currency, u.settlement_currency, ${BASE_CURRENCY})
+        )
+      group by t.currency
+    `);
+
+    return new Map(rows.map((row) => [row.currency, Number(row.spent_cents)]));
+  });
+}
+
+/**
  * The currency a budget's limit is written and read in, in ONE round trip
  * (RF-121). The same chain the listing derives, asked of one budget: the
  * account it names, then the scope it belongs to — the fund's currency for a

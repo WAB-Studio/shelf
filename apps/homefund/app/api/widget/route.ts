@@ -8,7 +8,7 @@ const BEARER = /^Bearer\s+(\S+)\s*$/i;
 
 const REFUSED = { "Cache-Control": "no-store" };
 
-// The iPhone widget's summary (RF-215). Only a key minted for the widget opens it: a webhook's or
+// The iPhone widget's summary (RF-351). Only a key minted for the widget opens it: a webhook's or
 // Claude's never does, and no cookie is read. An absent, unknown, revoked or foreign key all answer the
 // same 401, so a key's state never leaks. The summary may sit five minutes in the phone's cache.
 export async function GET(request: Request): Promise<Response> {

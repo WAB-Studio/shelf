@@ -1,4 +1,4 @@
-// The Scriptable script of the iPhone widget (RF-215), as text: the app serves it and Ajustes copies it.
+// The Scriptable script of the iPhone widget (RF-351), as text: the app serves it and Ajustes copies it.
 // It holds no backtick and no `${`, so it stays a raw template; `__SITE__` is swapped for the app's origin.
 const SOURCE = String.raw`// HomeFund · widget del iPhone para Scriptable.
 // Los textos están en español aquí y no en next-intl: es un script que se descarga y se copia, no una pantalla de la app.

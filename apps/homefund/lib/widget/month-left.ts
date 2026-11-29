@@ -1,6 +1,6 @@
 import { civilDateToDate } from "@/lib/dates";
 
-// What the month's budget leaves, for the widget (RF-215): the remainder (negative once passed), the days left
+// What the month's budget leaves, for the widget (RF-351): the remainder (negative once passed), the days left
 // counting `today`, and the remainder spread over them, floored and never below zero. Integer cents throughout.
 export type MonthLeft = { remainingCents: number; daysLeft: number; perDayCents: number };
 

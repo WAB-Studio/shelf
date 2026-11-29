@@ -101,7 +101,7 @@ export const issueClaudeKeyAction = authActionClient
     return credential;
   });
 
-// RF-215: a key that opens the iPhone widget's summary alone, never the webhook nor /mcp. Shown once.
+// RF-351: a key that opens the iPhone widget's summary alone, never the webhook nor /mcp. Shown once.
 export const issueWidgetKeyAction = authActionClient
   .inputSchema(z.object({}))
   .action(async () => {

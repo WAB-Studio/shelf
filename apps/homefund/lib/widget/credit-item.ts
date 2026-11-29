@@ -1,7 +1,7 @@
 import { civilDateToDate, nextDayOfMonthOnOrAfter } from "@/lib/dates";
 import { monthOf, sideState, type CreditMonth, type SideState } from "@/lib/third-party-credit";
 
-// One credit somebody else pays, as the widget draws it (RF-215): who, whether their payment reached the lender's
+// One credit somebody else pays, as the widget draws it (RF-351): who, whether their payment reached the lender's
 // installment this month, the installment and the days to the due day. Nothing here adds two currencies.
 export type WidgetCredit = {
   person: string;
