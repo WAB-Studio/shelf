@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { islands, layout, positionsSchema } from "./layout";
+import { type Island, islands, LAYOUT_VERSION, layout, positionsSchema, savedPointSchema } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -62,6 +62,48 @@ test("an island's ellipse contains every point of its folder", () => {
 
 test("a pending link has no island", () => {
   assert.deepEqual(islands([{ id: "p", folder: null }], { p: { x: 0, y: 0 } }), []);
+});
+
+// Two ellipses meet when a point of either one's edge lies inside the other.
+const meet = (a: Island, b: Island) => {
+  const inside = (from: Island, to: Island) =>
+    Array.from({ length: 360 }, (_, deg) => {
+      const angle = (deg * Math.PI) / 180;
+      return ((from.cx + from.rx * Math.cos(angle) - to.cx) / to.rx) ** 2 + ((from.cy + from.ry * Math.sin(angle) - to.cy) / to.ry) ** 2 < 1;
+    }).some(Boolean);
+  return inside(a, b) || inside(b, a);
+};
+
+const separate = (input: Parameters<typeof layout>[0]) => {
+  const found = islands(input.nodes, layout(input));
+  for (const a of found) for (const b of found) assert.ok(a.folder >= b.folder || !meet(a, b), `${a.folder} meets ${b.folder}`);
+  return found.length;
+};
+
+test("no two islands meet, for a map like the live one", () => {
+  const folders = ["Diario", "Equipos", "Compras", "Personal", "Proyectos", ""];
+  const live = [2, 2, 1, 1, 1, 1].flatMap((n, f) => Array.from({ length: n }, (_, k) => ({ id: `${f}-${k}`, folder: folders[f] })));
+  // Links cross folders, as the live ones do; they must not drag a folder into another.
+  const crossing = live.map((node, i) => ({ from: node.id, to: live[(i * 3 + 1) % live.length].id })).filter((edge) => edge.from !== edge.to);
+  assert.equal(separate({ nodes: live, edges: crossing }), 6);
+});
+
+test("no two islands meet across many folders and links", () => {
+  const many = Array.from({ length: 600 }, (_, i) => ({ id: `n${i}`, folder: `Carpeta ${i % 13}` }));
+  const edges = many.map((node, i) => ({ from: node.id, to: many[(i * 7 + 3) % many.length].id })).filter((edge) => edge.from !== edge.to);
+  assert.equal(separate({ nodes: many, edges }), 13);
+});
+
+test("a pending link lands outside every island", () => {
+  const withPending = [...nodes, { id: "p", folder: null }];
+  const at = layout({ nodes: withPending, edges: [{ from: "n0", to: "p" }, { from: "n7", to: "p" }] });
+  for (const island of islands(withPending, at)) assert.ok(((at.p.x - island.cx) / island.rx) ** 2 + ((at.p.y - island.cy) / island.ry) ** 2 >= 1);
+});
+
+test("only a place saved by the current layout is trusted", () => {
+  assert.ok(savedPointSchema.safeParse({ x: 1, y: 2, v: LAYOUT_VERSION }).success);
+  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2 }).success);
+  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2, v: LAYOUT_VERSION - 1 }).success);
 });
 
 test("the saved positions schema takes note ids and finite numbers only", () => {

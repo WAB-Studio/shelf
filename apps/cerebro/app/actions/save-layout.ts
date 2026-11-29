@@ -2,7 +2,7 @@
 
 import { sql, type SQL } from "drizzle-orm";
 
-import { positionsSchema, type Positions } from "@/lib/map/layout";
+import { LAYOUT_VERSION, positionsSchema, type Positions } from "@/lib/map/layout";
 import { withCerebroDb } from "@/lib/session";
 
 export type SaveLayoutResult = { ok: true } | { ok: false };
@@ -17,11 +17,13 @@ const live = (positions: SQL) => sql`(
 export async function saveLayout(positions: Positions): Promise<SaveLayoutResult> {
   const parsed = positionsSchema.safeParse(positions);
   if (!parsed.success) return { ok: false };
+  // Each place carries the layout version, so a later algorithm can tell what it may keep.
+  const stamped = Object.fromEntries(Object.entries(parsed.data).map(([id, at]) => [id, { ...at, v: LAYOUT_VERSION }]));
   try {
     await withCerebroDb((tx) =>
       tx.execute(sql`
         insert into cerebro.map_layout (owner_user_id, positions)
-        values (auth.uid(), ${live(sql`${JSON.stringify(parsed.data)}::jsonb`)})
+        values (auth.uid(), ${live(sql`${JSON.stringify(stamped)}::jsonb`)})
         on conflict (owner_user_id)
         do update set positions = ${live(sql`cerebro.map_layout.positions || excluded.positions`)}, saved_at = now()
       `),

@@ -275,9 +275,9 @@ test("links and tags are derived from the body and nobody writes them (RC-03, RC
   const body = [
     "# Perfil",
     "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción.",
-    "`#enCodigo` y texto#pegado y http://x.com/#ancla",
+    "`#enCodigo` y `[[EnCodigo]]` y texto#pegado y http://x.com/#ancla",
     "```",
-    "#enBloque",
+    "#enBloque [[EnBloque]]",
     "```",
     "[[#solo]] [[]] [[Salta\nlinea]] [[Salta\r\nlinea|x]]",
   ].join("\n");

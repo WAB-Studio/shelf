@@ -59,6 +59,78 @@ export function hitTest(scene: Scene, sx: number, sy: number): string | null {
   return null;
 }
 
+type Box = { x0: number; y0: number; x1: number; y1: number };
+const meets = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const free = (box: Box, taken: Box[]) => taken.every((other) => !meets(box, other));
+
+// An island's name tries the top of its ellipse first, then round it, and takes the first spot that hides no point or label.
+const LABEL_ANGLES = [-90, -60, -120, -30, -150, 30, 150, 60, 120, 90];
+
+const labelFont = (node: MapNode, selected: boolean, size: number, scene: Scene) =>
+  `${node.folder === null ? "italic " : ""}${selected ? 600 : 500} ${size}px ${scene.fonts.sans}`;
+
+/**
+ * Decides every label before anything is drawn: island names on their own island's edge, then note titles by
+ * priority (the selected note, its neighbours, the most connected), each under its point or over it, or none when
+ * both spots are taken. Points are obstacles to every label.
+ */
+function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<string>) {
+  const { view, positions, selectedId } = scene;
+  const sx = (x: number) => x * view.k + view.x;
+  const sy = (y: number) => y * view.k + view.y;
+  const taken: Box[] = [];
+  for (const node of scene.nodes) {
+    const at = positions[node.id];
+    if (!at) continue;
+    const r = Math.max(radiusOf(node, scene.compact) * view.k, 3) + 2;
+    taken.push({ x0: sx(at.x) - r, y0: sy(at.y) - r, x1: sx(at.x) + r, y1: sy(at.y) + r });
+  }
+
+  const groups: { folder: string; text: string; x: number; y: number }[] = [];
+  if (scene.groups) {
+    const size = scene.compact ? 10 : 12;
+    ctx.font = `600 ${size}px ${scene.fonts.display}`;
+    ctx.letterSpacing = "1.7px";
+    for (const island of islands(scene.nodes, positions)) {
+      const text = (island.folder === "" ? scene.rootName : island.folder).toUpperCase();
+      const w = ctx.measureText(text).width;
+      const [cx, cy, rx, ry] = [sx(island.cx), sy(island.cy), island.rx * view.k, island.ry * view.k];
+      const spots = LABEL_ANGLES.map((deg) => {
+        const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+        // Pulled inside the edge, so the name never sits on the dashed line.
+        const x = cx + rx * cos - cos * Math.abs(cos) * (w / 2 + 6);
+        const y = cy + ry * sin - sin * (size / 2 + 8);
+        return { x, y, box: { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 } };
+      });
+      const spot = spots.find((candidate) => free(candidate.box, taken)) ?? spots[0];
+      taken.push(spot.box);
+      groups.push({ folder: island.folder, text, x: spot.x, y: spot.y });
+    }
+    ctx.letterSpacing = "0px";
+  }
+
+  const titles: { node: MapNode; x: number; y: number; size: number }[] = [];
+  const ranked = scene.nodes
+    .filter((node) => positions[node.id] && (view.k >= 0.5 || near.has(node.id)))
+    .sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || Number(near.has(b.id)) - Number(near.has(a.id)) || b.degree - a.degree);
+  for (const node of ranked) {
+    const [x, y] = [sx(positions[node.id].x), sy(positions[node.id].y)];
+    if (x < -80 || x > scene.width + 80 || y < -40 || y > scene.height + 40) continue;
+    const selected = node.id === selectedId;
+    const size = selected ? 15 : scene.compact ? 12 : 13;
+    ctx.font = labelFont(node, selected, size, scene);
+    const half = ctx.measureText(node.title).width / 2 + 2;
+    const r = Math.max(radiusOf(node, scene.compact) * view.k, 3);
+    const below: Box = { x0: x - half, y0: y + r + 7, x1: x + half, y1: y + r + 9 + size };
+    const above: Box = { x0: x - half, y0: y - r - 9 - size, x1: x + half, y1: y - r - 7 };
+    const box = [below, above].find((candidate) => free(candidate, taken)) ?? (selected ? below : null);
+    if (!box) continue;
+    taken.push(box);
+    titles.push({ node, x, y: box.y0 + 1, size });
+  }
+  return { groups, titles };
+}
+
 export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   const { view, positions, selectedId } = scene;
   const sx = (x: number) => x * view.k + view.x;
@@ -88,17 +160,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
       ctx.strokeStyle = rgba(colour, 0.35);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = `600 ${scene.compact ? 10 : 12}px ${scene.fonts.display}`;
-      ctx.letterSpacing = "1.7px";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = colour;
-      ctx.fillText((island.folder === "" ? scene.rootName : island.folder).toUpperCase(), cx, cy - ry + (scene.compact ? 8 : 16));
-      ctx.letterSpacing = "0px";
     }
   }
 
   const near = new Set(selectedId ? [selectedId, ...(scene.nodes.find((node) => node.id === selectedId)?.neighbours ?? [])] : []);
+  const labels = placeLabels(ctx, scene, near);
   for (const edge of scene.edges) {
     const a = positions[edge.from];
     const b = positions[edge.to];
@@ -147,13 +213,24 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
       ctx.fill();
       ctx.shadowBlur = 0;
     }
-    if (view.k >= 0.5 || near.has(node.id)) {
-      ctx.font = `${node.folder === null ? "italic " : ""}${selected ? 600 : 500} ${(selected ? 15 : scene.compact ? 12 : 13)}px ${scene.fonts.sans}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = node.folder === null ? PENDING_TEXT : INK;
-      ctx.fillText(node.title, x, y + r + 8);
-    }
+  }
+
+  ctx.textAlign = "center";
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = "middle";
+  ctx.font = `600 ${scene.compact ? 10 : 12}px ${scene.fonts.display}`;
+  ctx.letterSpacing = "1.7px";
+  for (const label of labels.groups) {
+    ctx.fillStyle = folderColour(label.folder);
+    ctx.fillText(label.text, label.x, label.y);
+  }
+  ctx.letterSpacing = "0px";
+  ctx.textBaseline = "top";
+  for (const { node, x, y, size } of labels.titles) {
+    ctx.globalAlpha = selectedId === null || near.has(node.id) ? 1 : 0.5;
+    ctx.font = labelFont(node, node.id === selectedId, size, scene);
+    ctx.fillStyle = node.folder === null ? PENDING_TEXT : INK;
+    ctx.fillText(node.title, x, y);
   }
   ctx.globalAlpha = 1;
 }
