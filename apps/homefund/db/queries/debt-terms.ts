@@ -27,9 +27,11 @@ export async function getDebtTerms(accountId: string): Promise<DebtTerms | null>
 export type UpsertDebtTermsArgs = {
   accountId: string;
   debtKind: DebtTerms["debtKind"];
-  annualRate: string;
+  // Null on a card that keeps no rate (RF-321); the schema refuses it on a loan.
+  annualRate: string | null;
   minimumPaymentCents: number | null;
   minimumPaymentPct: string | null;
+  // Null leaves a stored cupo as it is: a terms save never clears it (RF-322).
   creditLimitCents: number | null;
   statementCutOffDay: number | null;
   paymentDueDay: number | null;
@@ -73,17 +75,28 @@ export async function upsertDebtTerms(
       {
         onConflict: {
           target: debtTerms.accountId,
-          set: args.termMonths === undefined ? writable : { ...writable, termMonths: args.termMonths },
+          set: {
+            ...writable,
+            creditLimitCents: sql`coalesce(excluded.credit_limit_cents, debt_terms.credit_limit_cents)`,
+            ...(args.termMonths === undefined ? {} : { termMonths: args.termMonths }),
+          },
           // Terms already holding these very values are the person's own retry, whose first
-          // answer was lost on the way back; any others are kept.
+          // answer was lost on the way back; a row holding only its cupo (RF-321) has no terms yet, so it
+          // admits any save that sends no other cupo. Any others are kept.
           where: !args.keepOthers
             ? undefined
-            : sql`row(${debtTerms.debtKind}, ${debtTerms.annualRate}, ${debtTerms.minimumPaymentCents},
+            : sql`(${debtTerms.annualRate} is null
+                  and ${debtTerms.minimumPaymentCents} is null and ${debtTerms.minimumPaymentPct} is null
+                  and ${debtTerms.statementCutOffDay} is null and ${debtTerms.paymentDueDay} is null
+                  and ${debtTerms.avalCents} is null
+                  and (excluded.credit_limit_cents is null
+                    or excluded.credit_limit_cents is not distinct from ${debtTerms.creditLimitCents}))
+                or row(${debtTerms.debtKind}, ${debtTerms.annualRate}, ${debtTerms.minimumPaymentCents},
                     ${debtTerms.minimumPaymentPct}, ${debtTerms.creditLimitCents}, ${debtTerms.statementCutOffDay},
                     ${debtTerms.paymentDueDay}, ${debtTerms.avalCents})
                   is not distinct from row(excluded.debt_kind, excluded.annual_rate, excluded.minimum_payment_cents,
-                    excluded.minimum_payment_pct, excluded.credit_limit_cents, excluded.statement_cut_off_day,
-                    excluded.payment_due_day, excluded.aval_cents)`,
+                    excluded.minimum_payment_pct, coalesce(excluded.credit_limit_cents, ${debtTerms.creditLimitCents}),
+                    excluded.statement_cut_off_day, excluded.payment_due_day, excluded.aval_cents)`,
         },
         returning: { accountId: debtTerms.accountId },
       },
@@ -94,3 +107,37 @@ export async function upsertDebtTerms(
   });
 }
 
+
+// A card's cupo alone (RF-322): the row is made with only its kind and cupo, or the stored row's cupo is the one column
+// rewritten. `expected` is the cupo the form opened on, null for none; any other stored cupo, or a row that came
+// or went meanwhile, answers "stale" and writes nothing. Left out, the cupo is overwritten. `before` is the cupo it
+// replaced, read from the same statement's snapshot.
+export async function upsertCardLimit({
+  accountId,
+  creditLimitCents,
+  expected,
+}: {
+  accountId: string;
+  creditLimitCents: number;
+  expected?: number | null;
+}): Promise<{ accountId: string; before: number | null } | "stale"> {
+  const stored = sql`(select dt.credit_limit_cents from debt_terms dt where dt.account_id = ${accountId}::uuid)`;
+  const guard =
+    expected === undefined
+      ? sql`true`
+      : expected === null
+        ? sql`${stored} is null`
+        : sql`${stored} = ${expected}::bigint`;
+
+  return withUserDb(async (tx) => {
+    const rows = await tx.execute<{ account_id: string; before: string | null }>(sql`
+      insert into debt_terms (account_id, debt_kind, credit_limit_cents)
+      select ${accountId}::uuid, 'revolving', ${creditLimitCents}::bigint
+      where ${guard}
+      on conflict (account_id) do update set credit_limit_cents = excluded.credit_limit_cents
+      returning account_id, (${stored})::text as before`);
+
+    const [row] = rows;
+    return row ? { accountId: row.account_id, before: row.before === null ? null : Number(row.before) } : "stale";
+  });
+}

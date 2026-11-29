@@ -4,7 +4,7 @@ import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprot
 import { z } from "zod";
 
 import { getDebtDetail } from "@/db/queries/debt-detail";
-import { payDebt, saveDebtTerms } from "@/db/queries/debt-write";
+import { payDebt, saveCardLimit, saveDebtTerms } from "@/db/queries/debt-write";
 import { getDebtsScreenData } from "@/db/queries/debts-screen";
 import { setLoanSchedule } from "@/db/queries/loan-schedule";
 import { ActionError } from "@/lib/errors";
@@ -12,7 +12,7 @@ import { ADD_ONCE, OVERWRITE, READ, titled } from "@/lib/mcp/annotations";
 import { parseForm } from "@/lib/mcp/parse-form";
 import { todayInBogota } from "@/lib/dates";
 import { centsToDecimal } from "@/lib/money";
-import { DEBT_KINDS, debtTermsSchema } from "@/lib/validation/debt-terms";
+import { DEBT_KINDS, cardLimitSchema, debtTermsSchema } from "@/lib/validation/debt-terms";
 import { parseLoanSchedule } from "@/lib/validation/loan-schedule";
 import { recordDebtPaymentSchema } from "@/lib/validation/installment-plan";
 
@@ -28,7 +28,19 @@ export function registerDebtTools(server: McpServer, run: Run, t: Say): void {
   server.registerTool(
     "list_debts",
     { ...titled(t, "listDebts"), description: t("tools.listDebts"), inputSchema: z.object({}), annotations: READ },
-    (_input, ctx) => run(ctx, () => getDebtsScreenData()),
+    (_input, ctx) =>
+      run(ctx, async () => {
+        const screen = await getDebtsScreenData();
+        // A card that keeps only its cupo answers no rate, never the "0" the table holds in its place (RF-321).
+        return {
+          ...screen,
+          withTerms: screen.withTerms.map((row) =>
+            row.stored.rateMissing
+              ? { ...row, annualRate: null, stored: { ...row.stored, annualRate: null } }
+              : row,
+          ),
+        };
+      }),
   );
 
   server.registerTool(
@@ -56,7 +68,7 @@ export function registerDebtTools(server: McpServer, run: Run, t: Say): void {
       inputSchema: z.object({
         accountId: z.string().describe(d("debtAccountId")),
         debtKind: z.enum(DEBT_KINDS).describe(d("debtKind")),
-        annualRatePct: z.string().describe(d("annualRatePct")),
+        annualRatePct: z.string().nullish().describe(d("annualRatePct")),
         minimumPaymentCents: z.number().int().nullish().describe(d("minimumPaymentCents")),
         minimumPaymentPct: z.string().nullish().describe(d("minimumPaymentPct")),
         creditLimitCents: z.number().int().nullish().describe(d("creditLimitCents")),
@@ -72,13 +84,36 @@ export function registerDebtTools(server: McpServer, run: Run, t: Say): void {
           parseForm(debtTermsSchema, {
             accountId: input.accountId,
             debtKind: input.debtKind,
-            annualRate: input.annualRatePct,
+            annualRate: input.annualRatePct ?? undefined,
             minimumPayment: cents(input.minimumPaymentCents),
             minimumPaymentPct: input.minimumPaymentPct,
             creditLimit: cents(input.creditLimitCents),
             statementCutOffDay: input.statementCutOffDay,
             paymentDueDay: input.paymentDueDay,
             aval: cents(input.avalCents),
+          }),
+        ),
+      ),
+  );
+
+  // RF-323: the cupo alone, through the schema and `saveCardLimit` of «Cambiar cupo»; it overwrites, so the person's yes is the guard.
+  server.registerTool(
+    "set_card_limit",
+    {
+      ...titled(t, "setCardLimit"),
+      description: t("tools.setCardLimit"),
+      inputSchema: z.object({
+        accountId: z.string().describe(d("debtAccountId")),
+        creditLimitCents: z.number().int().describe(d("cardCreditLimitCents")),
+      }),
+      annotations: OVERWRITE,
+    },
+    (input, ctx) =>
+      run(ctx, () =>
+        saveCardLimit(
+          parseForm(cardLimitSchema, {
+            accountId: input.accountId,
+            creditLimit: centsToDecimal(input.creditLimitCents),
           }),
         ),
       ),

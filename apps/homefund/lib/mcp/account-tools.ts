@@ -4,6 +4,7 @@ import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprot
 import { z } from "zod";
 
 import {
+  getCardCupo,
   getReconcileSheet,
   reconcileAccounts,
   type ReconcileSheet,
@@ -13,6 +14,7 @@ import { retireAccount } from "@/db/queries/account-write";
 import { listAccounts, restoreAccount } from "@/db/queries/accounts";
 import { manyRefusalKey } from "@/db/queries/reconcile-write";
 import { ActionError } from "@/lib/errors";
+import { owedFromCupo } from "@/lib/cupo";
 import { OVERWRITE, READ, titled } from "@/lib/mcp/annotations";
 import { parseForm } from "@/lib/mcp/parse-form";
 import { todayInBogota } from "@/lib/dates";
@@ -36,6 +38,8 @@ export function accountRow(account: Awaited<ReturnType<typeof listAccounts>>[num
     holderMemberId: account.holderMemberId ?? null,
     holderName: account.holderName ?? null,
     settlementCurrency: account.settlementCurrency,
+    // A card's total cupo, null on a card without one and on every other account (RF-322).
+    creditLimitCents: account.creditLimitCents ?? null,
     // What update_account takes back: the opening as the form shows it (a liability's debt positive), its date and the stamp.
     openingBalanceCents: account.kind === "liability" ? -account.initialBalanceCents : account.initialBalanceCents,
     balanceOn: account.initialBalanceOn,
@@ -211,6 +215,56 @@ export function registerAccountTools(server: McpServer, run: Run, t: Say): void 
         const [row] = await count(input.reconciledOn, [input], dryRun);
         const read = countedRow(row);
         return dryRun ? { dryRun: true, ...read } : { id: row.reconciliationId, ...read };
+      }),
+  );
+
+  // RF-325: «Cuadrar todo»'s cupo formula for one card, read today: the bank's available is today's. The count is
+  // `reconcile_account`'s; the cupo it works from is the stored one unless the person read another.
+  server.registerTool(
+    "reconcile_card_from_limit",
+    {
+      ...titled(t, "reconcileCardFromLimit"),
+      description: t("tools.reconcileCardFromLimit"),
+      inputSchema: z.object({
+        accountId: z.string().describe(d("targetAccountId")),
+        availableCreditCents: z.number().int().nonnegative().describe(d("availableCreditCents")),
+        creditLimitCents: z.number().int().nonnegative().optional().describe(d("readCreditLimitCents")),
+        expectedDerivedCents: z.number().int().optional().describe(d("reconcileExpectedDerivedCents")),
+        confirmSignChange: z.boolean().optional().describe(d("reconcileConfirmSignChange")),
+        dryRun: z.boolean().optional().describe(d("reconcileDryRun")),
+      }),
+      annotations: OVERWRITE,
+    },
+    (input, ctx) =>
+      run(ctx, async () => {
+        const accountId = parseForm(z.uuid({ error: "transactions.errors.accountInvalid" }), input.accountId);
+        const card = await getCardCupo(accountId);
+        if (card === null) throw new ActionError("errors.notFound");
+        if (card.kind !== "liability" || card.subtype !== "card") throw new ActionError("debts.errors.cupoOnlyCard");
+
+        const limitCents = input.creditLimitCents ?? card.creditLimitCents;
+        if (limitCents === null) throw new ActionError("mcp.errors.cupoMissing");
+
+        const owedCents = owedFromCupo({
+          limitCents,
+          availableCents: input.availableCreditCents,
+          toBillCents: card.toBillCents,
+        });
+        const dryRun = input.dryRun === true;
+        const [row] = await count(
+          todayInBogota(),
+          [{ ...input, accountId, realAmountCents: owedCents }],
+          dryRun,
+        );
+        const figures = {
+          ...countedRow(row),
+          creditLimitCents: limitCents,
+          storedCreditLimitCents: card.creditLimitCents,
+          availableCreditCents: input.availableCreditCents,
+          toBillCents: card.toBillCents,
+          owedCents,
+        };
+        return dryRun ? { dryRun: true, ...figures } : { id: row.reconciliationId, ...figures };
       }),
   );
 
