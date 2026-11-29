@@ -23,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // RC-29: the rendered note, its list column and its margin. The reads fan out at once (RNC-04).
 export default async function NotePage({ params, searchParams }: Props) {
-  const { id: raw } = await params;
-  const id = decodeURIComponent(raw);
+  // Next hands the segment already decoded.
+  const { id } = await params;
   const known = idSchema.safeParse(id).success;
   const [t, tMap, tNotes, format, note, index, { rows }, query] = await Promise.all([
     getTranslations("note"),

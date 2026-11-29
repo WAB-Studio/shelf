@@ -38,9 +38,10 @@ export const folderSchema = z
 export const bodySchema = z.string().max(BODY_LIMIT, "bodyLong");
 
 // RC-26: the one check the form and the action both run.
-function refuseSecrets(value: { title: string; body?: string }, ctx: z.RefinementCtx) {
+function refuseSecrets(value: { title: string; folder?: string; body?: string }, ctx: z.RefinementCtx) {
   const found = [
     { field: "title", hit: findSecret(value.title) },
+    { field: "folder", hit: findSecret(value.folder ?? "") },
     { field: "body", hit: findSecret(value.body ?? "") },
   ].find((candidate) => candidate.hit);
   if (found?.hit) ctx.addIssue({ code: "custom", message: "secret", path: [found.field], params: found.hit });
@@ -61,7 +62,7 @@ export const versionSchema = z.object({ id, version: z.number().int().min(1) });
 
 export type NoteFailure =
   | { field: "title" | "folder" | "body"; code: string; line?: undefined; kind?: undefined }
-  | { field: "title" | "body"; code: "secret"; line: number; kind: SecretKind };
+  | { field: "title" | "folder" | "body"; code: "secret"; line: number; kind: SecretKind };
 
 /** The first thing wrong with the input, as the field and the key the form shows. */
 export function failureOf(error: z.ZodError): NoteFailure {
@@ -69,7 +70,7 @@ export function failureOf(error: z.ZodError): NoteFailure {
   const field = (issue.path.find((part) => part === "title" || part === "folder" || part === "body") ?? "body") as "title" | "folder" | "body";
   if (issue.code === "custom" && issue.message === "secret") {
     const { line, kind } = (issue as { params?: { line: number; kind: SecretKind } }).params!;
-    return { field: field === "title" ? "title" : "body", code: "secret", line, kind };
+    return { field, code: "secret", line, kind };
   }
   return { field, code: issue.message.startsWith("Invalid") ? "invalid" : issue.message };
 }

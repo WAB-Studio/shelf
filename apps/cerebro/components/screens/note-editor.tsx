@@ -57,9 +57,10 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
     }
   }
 
-  function save(from = note.version) {
+  // After a conflict the title and folder are the current ones: this edit changed the text alone, never where the note lives.
+  function save(over: { version: number; title: string; folder: string } = { version: note.version, title: note.title, folder: note.folder }) {
     if (pending) return;
-    const input = { id: note.id, baseVersion: from, title: note.title, folder: note.folder, body: text };
+    const input = { id: note.id, baseVersion: over.version, title: over.title, folder: over.folder, body: text };
     const parsed = saveSchema.safeParse(input);
     if (!parsed.success) {
       const failure = failureOf(parsed.error);
@@ -165,12 +166,13 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
       {conflict ? (
         <Panel>
           <Text>{t("conflict", { from: t(conflict.savedFrom === "claude" ? "fromClaude" : "fromWeb"), when: format.relativeTime(new Date(conflict.savedAt), { now, unit: agoUnit(new Date(conflict.savedAt), now) }) })}</Text>
+          {conflict.folder !== note.folder ? <Text>{t("folderDiffers", { folder: conflict.folder || t("root"), mine: note.folder || t("root") })}</Text> : null}
           <Compare>
             <Version caption={t("mine")}>{text}</Version>
             <Version caption={t("theirs")}>{conflict.body}</Version>
           </Compare>
           <Row>
-            <Button disabled={pending} onClick={() => save(conflict.version)}>{t("keepMine")}</Button>
+            <Button disabled={pending} onClick={() => save({ version: conflict.version, title: conflict.title, folder: conflict.folder })}>{t("keepMine")}</Button>
             <Button variant="soft" onClick={takeTheirs}>{t("useTheirs")}</Button>
             <Button
               variant="soft"

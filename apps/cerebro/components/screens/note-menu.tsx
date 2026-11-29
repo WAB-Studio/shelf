@@ -58,10 +58,15 @@ export function NoteMenu({ note }: Props) {
   }
 
   function moveToTrash() {
+    if (pending) return;
     startTransition(async () => {
-      const result = await trash(note.id);
-      if (result.ok) router.push("/papelera");
-      else setMessage(problems.refusal(result));
+      try {
+        const result = await trash(note.id);
+        if (result.ok) router.push("/papelera");
+        else setMessage(problems.refusal(result));
+      } catch {
+        setMessage(problems.refusal({ ok: false, reason: "failed", otherId: null, detail: null }));
+      }
     });
   }
 
