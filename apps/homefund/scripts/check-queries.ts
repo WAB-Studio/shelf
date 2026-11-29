@@ -52,6 +52,7 @@ import {
   createAccount,
   deleteAccount,
   handAccountToGroup,
+  listAccountNames,
   listAccounts,
   restoreAccount,
   updateAccount,
@@ -79,6 +80,7 @@ import { getDebtOverview, sumDebtCreditTotals } from "@/db/queries/debt-overview
 import type { DebtOverviewRow, DebtPocket } from "@/db/queries/debt-overview";
 import { getCurrentStatement } from "@/db/queries/debt-statements";
 import { nextDebtPayment } from "@/lib/fund/glance";
+import { saveCardLimit } from "@/db/queries/debt-write";
 import { getDebtTerms, upsertDebtTerms } from "@/db/queries/debt-terms";
 import { getDebtsScreenData } from "@/db/queries/debts-screen";
 import { listDueReminders } from "@/db/queries/due-reminders";
@@ -152,7 +154,7 @@ import {
   listTransactions,
   updateTransaction,
 } from "@/db/queries/transactions";
-import { updateAccountAction } from "@/app/actions/accounts";
+import { createAccountAction, updateAccountAction } from "@/app/actions/accounts";
 import {
   createRecurringRuleAction,
   pauseRecurringRuleAction,
@@ -4207,6 +4209,7 @@ async function main(): Promise<void> {
   await payDebtsSuite();
   await loanFiguresSuite();
   await alreadyOwedSuite();
+  await cardCupoSuite();
 }
 
 // A member recorded without a login is someone in the fund: a leader whose fund holds one is not alone, so an
@@ -15480,6 +15483,7 @@ const TOOL_CLASSES = [
   ["propose_rate", ...READ_CLASS],
   ["reconcile_account", ...OVERWRITE_CLASS],
   ["reconcile_accounts", ...OVERWRITE_CLASS],
+  ["reconcile_card_from_limit", ...OVERWRITE_CLASS],
   ["record_account_statement", ...ADD_CLASS],
   ["record_billed_amount", ...OVERWRITE_CLASS],
   ["record_card_statement", ...OVERWRITE_CLASS],
@@ -15499,6 +15503,7 @@ const TOOL_CLASSES = [
   ["resume_recurring_rule", ...OVERWRITE_CLASS],
   ["review_month", ...READ_CLASS],
   ["save_recipient", ...OVERWRITE_CLASS],
+  ["set_card_limit", ...OVERWRITE_CLASS],
   ["set_debt_terms", ...ADD_ONCE_CLASS],
   ["set_loan_schedule", ...OVERWRITE_CLASS],
   ["settle_planned_payment", ...ADD_ONCE_CLASS],
@@ -19336,7 +19341,7 @@ async function thirdPartyCreditSuite(): Promise<void> {
   );
 }
 
-// RF-215: the iPhone widget's key opens the summary and nothing else, and no other key opens the summary. The
+// RF-326: the iPhone widget's key opens the summary and nothing else, and no other key opens the summary. The
 // summary is the key owner's figures alone, in one fan-out of three transactions.
 async function widgetSuite(): Promise<void> {
   console.log("");
@@ -19433,7 +19438,7 @@ async function widgetSuite(): Promise<void> {
   const response = await ask(widgetKey.token);
   const summary = (await response.json()) as Partial<Awaited<ReturnType<typeof getWidgetSummary>>>;
   assert(
-    next("RF-215: /api/widget answers the key owner's money in hand (bank and cash with pockets, no card, no «Me debe» of a credit), month (spent, budgeted, what is left and the day's share), Bandeja and the credits somebody else pays, in integer cents, private for five minutes"),
+    next("RF-326: /api/widget answers the key owner's money in hand (bank and cash with pockets, no card, no «Me debe» of a credit), month (spent, budgeted, what is left and the day's share), Bandeja and the credits somebody else pays, in integer cents, private for five minutes"),
     response.status === 200 &&
       response.headers.get("cache-control") === "private, max-age=300" &&
       summary.currency === "COP" &&
@@ -19458,7 +19463,7 @@ async function widgetSuite(): Promise<void> {
     rpc(claudeKey.token, "tools/list"),
   ]);
   assert(
-    next("RF-215: /api/widget refuses no key, an unknown one, Claude's and a webhook's with 401; /mcp refuses the widget's key and still serves Claude's"),
+    next("RF-326: /api/widget refuses no key, an unknown one, Claude's and a webhook's with 401; /mcp refuses the widget's key and still serves Claude's"),
     [none, unknown, claude, webhook].every((one) => one.status === 401) &&
       mcpWithWidget.status === 401 && mcpWithOwnKey.status === 200,
     `none ${none.status}, unknown ${unknown.status}, claude ${claude.status}, webhook ${webhook.status}, /mcp with widget ${mcpWithWidget.status}, with claude ${mcpWithOwnKey.status}`,
@@ -19470,7 +19475,7 @@ async function widgetSuite(): Promise<void> {
     resolveWebhookCredential(webhookKey.token, "widget"),
   ]);
   assert(
-    next("RF-215: the resolver gives a widget key to the widget door alone, never to the webhook"),
+    next("RF-326: the resolver gives a widget key to the widget door alone, never to the webhook"),
     viaWidget === null && viaClaude === null && viaWebhook === null,
     `widget key as ingest ${JSON.stringify(viaWidget)}, claude key as widget ${JSON.stringify(viaClaude)}, webhook key as widget ${JSON.stringify(viaWebhook)}`,
   );
@@ -19478,7 +19483,7 @@ async function widgetSuite(): Promise<void> {
   await asUser(owner, () => revokeWebhookCredential({ id: widgetKey.id }));
   const revoked = await ask(widgetKey.token);
   assert(
-    next("RF-215: a revoked widget key is a 401 at once"),
+    next("RF-326: a revoked widget key is a 401 at once"),
     revoked.status === 401 && revoked.headers.get("cache-control") === "no-store",
     `revoked key answered ${revoked.status}`,
   );
@@ -19491,9 +19496,49 @@ async function widgetSuite(): Promise<void> {
   await asUser(owner, () => getWidgetSummary());
   const trips = roundTrips() - before;
   assert(
-    next("RF-215: the widget summary costs three transactions fanned out, the light reads sharing one"),
+    next("RF-326: the widget summary costs three transactions fanned out, the light reads sharing one"),
     trips <= unit * 3 + 3,
     `${trips} round trips for the summary, ${unit} for a single read`,
+  );
+
+  // A balance moved into the «Me debe» account of the credit leaves the bank poorer and the money in hand with it.
+  const { transactionId: toReceivable } = await asUser(owner, () =>
+    createTransaction({
+      fromAccountId: bank, toAccountId: linked.receivableAccountId, amountCents: 50_000, occurredAt: today,
+      description: `Harness rf215 por cobrar ${tag}`, externalRef: `rf215-owed-${tag}`, splits: [], labelIds: [],
+    } as never),
+  );
+  track("transactions", toReceivable);
+  const afterOwed = await asUser(owner, () => getWidgetSummary());
+  assert(
+    next("RF-326: the widget's disponible leaves out the «Me debe» account of a credit somebody else pays, even holding a balance"),
+    afterOwed.disponible.cents === 1_270_000,
+    `disponible ${afterOwed.disponible.cents}, expected 1270000`,
+  );
+
+  // An expense outside every monthly budget's scope stays out of the month's figure, and a second budget over the
+  // same category does not count its expense twice.
+  const { categoryId: unbudgeted } = await asUser(owner, () =>
+    createCategory({
+      scope: { ownerUserId: owner.id }, name: `Harness rf351 ocio ${tag}`, kind: "expense", parentId: null, color: CATEGORY_COLORS[0],
+    }),
+  );
+  track("categories", unbudgeted);
+  const { transactionId: outside } = await asUser(owner, () =>
+    createTransaction({
+      fromAccountId: bank, toAccountId: null, amountCents: 70_000, occurredAt: today, description: `Harness rf351 ${tag}`,
+      externalRef: `rf351-${tag}`, splits: [{ categoryId: unbudgeted, amountCents: 70_000 }], labelIds: [],
+    } as never),
+  );
+  track("transactions", outside);
+  await fixtureSql`
+    insert into budgets (owner_user_id, category_id, period, limit_cents, threshold_pct)
+    values (${owner.id}, ${categoryId}, 'monthly', 100000, 80)`;
+  const scoped = await asUser(owner, () => getWidgetSummary());
+  assert(
+    next("RF-326: the widget's month counts only the expense inside the monthly budgets' scopes, once each, against their limits"),
+    scoped.mes.spentCents === 30_000 && scoped.mes.budgetedCents === 600_000 && scoped.mes.remainingCents === 570_000,
+    `mes ${JSON.stringify(scoped.mes)}, expected spent 30000 of 600000`,
   );
 }
 
@@ -19818,7 +19863,7 @@ async function mcpDebtsSuite(): Promise<void> {
   );
 
   const second = await tool("create_account", {
-    name: `Harness rf227 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01",
+    name: `Harness rf227 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00,
   });
   const cardId = (second.value as { accountId: string }).accountId;
   track("accounts", cardId);
@@ -19831,12 +19876,12 @@ async function mcpDebtsSuite(): Promise<void> {
     `large ${JSON.stringify(tooLarge.value)}, both ${JSON.stringify(both.value)}`,
   );
 
-  const listed = (await tool("list_debts")).value as { totals: { owedCents: number }; withTerms: { accountId: string }[]; withoutTerms: { accountId: string }[] };
+  const listed = (await tool("list_debts")).value as { totals: { owedCents: number }; withTerms: { accountId: string; annualRate: string | null }[]; withoutTerms: { accountId: string }[] };
   const direct = await asUser(owner, () => getDebtsScreenData());
   assert(
-    next("RF-227: list_debts answers the figures the Deudas screen's own query answers, the credit with terms and the card without"),
+    next("RF-227: list_debts answers the figures the Deudas screen's own query answers, the credit with terms and the card that holds only its cupo, with no rate"),
     listed.totals.owedCents === direct.totals.owedCents && listed.withTerms.some((row) => row.accountId === loanId) &&
-      listed.withoutTerms.some((row) => row.accountId === cardId) && listed.totals.owedCents >= 10_000_000_00,
+      listed.withTerms.find((row) => row.accountId === cardId)?.annualRate === null && listed.totals.owedCents >= 10_000_000_00,
     `listed ${JSON.stringify(listed.totals)}, direct ${JSON.stringify(direct.totals.owedCents)}`,
   );
 
@@ -20584,7 +20629,7 @@ async function mcpStatementsSuite(): Promise<void> {
   const { id: keyId, token } = await asUser(owner, () => issueWebhookCredential({ name: `Harness rf234 ${tag}`, purpose: "mcp", defaultAccountId: null, defaultCategoryId: null }));
   keep("webhook_credentials", keyId);
   const { tool } = mcpClient(POST, token);
-  const card = await tool("create_account", { name: `Harness rf234 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01" });
+  const card = await tool("create_account", { name: `Harness rf234 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00 });
   const cardId = (card.value as { accountId: string }).accountId;
   track("accounts", cardId);
   type Detail = { statements: { cutOffDate: string }[]; deferrals: { transactionId: string; instalments: number }[] };
@@ -20793,7 +20838,7 @@ async function mcpReviewSuite(): Promise<void> {
     `kinds ${JSON.stringify(kinds)}, text ${JSON.stringify(byText)}, figure ${JSON.stringify(byFigure)}`,
   );
 
-  const card = await tool("create_account", { name: `Harness rf236 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01" });
+  const card = await tool("create_account", { name: `Harness rf236 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00 });
   const cardId = (card.value as { accountId: string }).accountId;
   track("accounts", cardId);
   const purchase = await book(tool, cardId, `Harness rf236 compra ${tag}`, 600_000_00, category);
@@ -21041,7 +21086,7 @@ async function mcpMoneyModelSuite(): Promise<void> {
 
   const plainMovement = (await expense(name("mercado"), 1_000_00)).value as Warned;
   const noLiability = (await expense("Pago de tarjeta BBVA", 2_000_00)).value as Warned;
-  const loan = (await tool("create_account", { name: name("tarjeta"), kind: "liability", subtype: "card", openingBalanceCents: 500_000_00, balanceOn: "2026-01-01" })).value as { accountId: string };
+  const loan = (await tool("create_account", { name: name("tarjeta"), kind: "liability", subtype: "card", openingBalanceCents: 500_000_00, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00 })).value as { accountId: string };
   track("accounts", loan.accountId);
   const withLiability = (await expense("Cuota libranza", 3_000_00)).value as Warned;
   const inCategory = (await tool("create_category", { name: name("Deudas"), kind: "expense", placement: "personal" })).value as Warned;
@@ -22216,7 +22261,7 @@ async function cardStatementSuite(): Promise<void> {
   };
   const tool = await open(owner);
   const strangerTool = await open(stranger);
-  const card = await tool("create_account", { name: `Harness rf254 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01" });
+  const card = await tool("create_account", { name: `Harness rf254 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 1_100_000_000 });
   const cardId = (card.value as { accountId: string }).accountId;
   track("accounts", cardId);
   const bank = await tool("create_account", { name: `Harness rf254 banco ${tag}`, kind: "asset", subtype: "bank", openingBalanceCents: 100_000_000, balanceOn: "2026-01-01" });
@@ -22263,11 +22308,12 @@ async function cardStatementSuite(): Promise<void> {
   const planned = (await tool("record_card_statement", { ...first, dryRun: true })).value as Plan;
   const afterPlan = await detail();
   assert(
-    next("RF-259: record_card_statement with dryRun plans a new card (terms created, statement recorded, both deferrals inserted, the purchase booked a day before matched and the other one new) and writes nothing"),
-    planned.dryRun === true && planned.terms.action === "created" && planned.statement.action === "recorded" &&
+    next("RF-259: record_card_statement with dryRun plans a card that holds only its cupo (terms updated with the rate and the days, statement recorded, both deferrals inserted, the purchase booked a day before matched and the other one new) and writes nothing"),
+    planned.dryRun === true && planned.terms.action === "updated" && planned.terms.changes.join() === "annualRate,statementCutOffDay,paymentDueDay" && planned.statement.action === "recorded" &&
       planned.deferrals.map((one) => one.action).join() === "inserted,inserted" && planned.deferrals.every((one) => one.chargesInterest) &&
       planned.purchases.newCount === 1 && planned.purchases.new[0]?.index === 1 && planned.purchases.booked[0]?.transactionId === bookedId &&
-      afterPlan.terms === null && afterPlan.statements.length === 0 && afterPlan.cardDeferrals.length === 0,
+      afterPlan.terms?.annualRate === null && afterPlan.terms.statementCutOffDay === null && afterPlan.terms.paymentDueDay === null &&
+      afterPlan.terms.creditLimitCents === 1_100_000_000 && afterPlan.statements.length === 0 && afterPlan.cardDeferrals.length === 0,
     JSON.stringify({ planned, afterPlan }),
   );
 
@@ -22330,7 +22376,7 @@ async function cardStatementSuite(): Promise<void> {
   const repeated = await tool("record_card_statement", { ...first, deferrals: [extension, extension], dryRun: true });
   const onBank = await tool("record_card_statement", { ...first, accountId: bankId, dryRun: true });
   const asStranger = await strangerTool("record_card_statement", { ...first, dryRun: true });
-  const bare = await tool("create_account", { name: `Harness rf254 sin terminos ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01" });
+  const bare = await tool("create_account", { name: `Harness rf254 sin terminos ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00 });
   const bareId = (bare.value as { accountId: string }).accountId;
   track("accounts", bareId);
   const noRate = await tool("record_card_statement", { ...first, accountId: bareId, terms: {}, dryRun: true });
@@ -23213,5 +23259,240 @@ async function alreadyOwedSuite(): Promise<void> {
     next("RF-319: create_account refuses a receivable and a name like «Me debe …» in words that point at create_person, forPerson and fromPerson, and still opens a bank account"),
     receivable.isError && named.isError && JSON.stringify(receivable.value).includes("create_person") && JSON.stringify(named.value).includes("fromPerson") && !ordinary.isError,
     JSON.stringify({ receivable: receivable.value, named: named.value, ordinary: ordinary.value }),
+  );
+}
+
+// RF-322, RF-323, RF-325: a card keeps its cupo alone, Claude opens a card with it and squares it from the bank's
+// available, and a terms save never clears it.
+async function cardCupoSuite(): Promise<void> {
+  console.log("");
+  const tag = randomUUID().slice(0, 8);
+  const { POST } = await import("@/app/mcp/route");
+  const owner = await createMembershipFreeUser();
+  const name = (what: string) => `Harness rf322 ${what} ${tag}`;
+  const legacyId = randomUUID();
+  await fixtureSql`insert into accounts (id, owner_user_id, name, kind, subtype, initial_balance_cents, initial_balance_on, settlement_currency)
+    values (${legacyId}, ${owner.id}, ${name("tarjeta vieja")}, 'liability', 'card', 0, '2026-01-01', 'COP')`;
+  track("accounts", legacyId);
+  const { id: keyId, token } = await asUser(owner, () =>
+    issueWebhookCredential({ name: name("clave"), purpose: "mcp", defaultAccountId: null, defaultCategoryId: null }),
+  );
+  keep("webhook_credentials", keyId);
+  const { tool } = mcpClient(POST, token);
+  type Result = { isError?: boolean; value: unknown };
+  const errorOf = (result: Result) => (result.isError ? (result.value as { error: string }).error : "no error");
+  const refusal = async (attempt: () => Promise<unknown>) => {
+    try {
+      await attempt();
+      return "no error";
+    } catch (error) {
+      return error instanceof ActionError ? error.messageKey : String(error);
+    }
+  };
+  const open = async (what: string, extra: Record<string, unknown>) => {
+    const made = await tool("create_account", { name: name(what), kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", ...extra });
+    if (!made.isError) track("accounts", (made.value as { accountId: string }).accountId);
+    return made;
+  };
+  const idOf = (result: Result) => (result.value as { accountId: string }).accountId;
+  const termsOf = async (accountId: string) =>
+    (await fixtureSql`select annual_rate::text as rate, debt_kind, credit_limit_cents::text as cupo, minimum_payment_pct::text as pct, statement_cut_off_day as cutoff
+      from debt_terms where account_id = ${accountId}`)[0];
+  const accountsOf = async () =>
+    (await tool("list_accounts")).value as { id: string; creditLimitCents: number | null; balances: { balanceCents: number }[] }[];
+
+  // The cupo alone, on a card that has no terms row: a row appears with no rate, and the first save from empty goes through.
+  const first = await asUser(owner, () => saveCardLimit({ accountId: legacyId, creditLimit: "4000000", expectedLimitCents: null }));
+  const alone = await termsOf(legacyId);
+  const staleNull = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: legacyId, creditLimit: "5000000", expectedLimitCents: null })));
+  assert(
+    next("RF-322: saveCardLimit on a card with no terms leaves a revolving row with the cupo and no rate and answers before null; the same form opened on «no cupo» is then stale and leaves the cupo"),
+    first.before === null && alone?.rate === null && alone.debt_kind === "revolving" && alone.cupo === "400000000" &&
+      staleNull === "errors.stale" && (await termsOf(legacyId))?.cupo === "400000000",
+    JSON.stringify({ first, alone, staleNull }),
+  );
+
+  // A cupo changed on a card with a rate changes the cupo alone, and a form opened on another cupo is refused.
+  const rated = idOf(await open("con tasa", { creditLimitCents: 8_000_000_00 }));
+  await tool("set_debt_terms", { accountId: rated, debtKind: "revolving", annualRatePct: "28", minimumPaymentPct: "5", statementCutOffDay: 10 });
+  const changed = await asUser(owner, () => saveCardLimit({ accountId: rated, creditLimit: "7000000", expectedLimitCents: 8_000_000_00 }));
+  const kept = await termsOf(rated);
+  const staleOld = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: rated, creditLimit: "6000000", expectedLimitCents: 8_000_000_00 })));
+  assert(
+    next("RF-322: saveCardLimit on a card with rate 0.28 and minimum 5% changes only the cupo; a save opened on the old cupo is stale and the cupo stays"),
+    changed.before === 8_000_000_00 && kept?.cupo === "700000000" && Number(kept.rate) === 0.28 && Number(kept.pct) === 0.05 && kept.cutoff === 10 &&
+      staleOld === "errors.stale" && (await termsOf(rated))?.cupo === "700000000",
+    JSON.stringify({ changed, kept, staleOld }),
+  );
+
+  // Only a card has a cupo, read in the currency the card bills in.
+  const loan = (await tool("create_account", { name: name("credito"), kind: "liability", subtype: "loan", openingBalanceCents: 100_000_00, balanceOn: "2026-01-01" })).value as { accountId: string };
+  track("accounts", loan.accountId);
+  const onLoan = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: loan.accountId, creditLimit: "1000000" })));
+  const withCents = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: rated, creditLimit: "1000.5055" })));
+  assert(
+    next("RF-322: saveCardLimit refuses a loan with cupoOnlyCard and a cupo with four decimals on a peso card with creditLimitInvalid"),
+    onLoan === "debts.errors.cupoOnlyCard" && withCents === "debts.errors.creditLimitInvalid",
+    JSON.stringify({ onLoan, withCents }),
+  );
+
+  // create_account: a card is opened with its cupo, in the same transaction, and never without one.
+  const noCupo = await open("sin cupo", {});
+  const onBank = await tool("create_account", { name: name("banco"), kind: "asset", subtype: "bank", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 1_000_00 });
+  const cupoOnly = await open("solo cupo", { creditLimitCents: 8_000_000_00 });
+  const cupoOnlyId = idOf(cupoOnly);
+  const listed = await accountsOf();
+  assert(
+    next("RF-323: create_account refuses a card with no cupo («Escribe el cupo.») and a cupo on a bank, and a card opened with one lists it as creditLimitCents, null for the others"),
+    errorOf(noCupo) === es.debts.errors.creditLimitRequired && errorOf(onBank) === es.debts.errors.cupoOnlyCard &&
+      listed.find((row) => row.id === cupoOnlyId)?.creditLimitCents === 8_000_000_00 && listed.find((row) => row.id === loan.accountId)?.creditLimitCents === null &&
+      (await termsOf(cupoOnlyId))?.rate === null,
+    JSON.stringify({ noCupo: noCupo.value, onBank: onBank.value }),
+  );
+  const forced = await refusal(() =>
+    asUser(owner, () =>
+      createAccount({
+        name: name("atomica"), kind: "liability", subtype: "card", ownerUserId: owner.id, groupId: null, isShared: false, institution: null,
+        settlementCurrency: "COP", amountMinor: 0, balanceOn: "2026-01-01", creditLimitCents: -1,
+      }),
+    ),
+  );
+  const [orphan] = await fixtureSql`select count(*)::int as n from accounts where name = ${name("atomica")}`;
+  assert(
+    next("RF-322: a card whose cupo row fails leaves no account behind"),
+    forced !== "no error" && orphan.n === 0,
+    JSON.stringify({ forced, orphan }),
+  );
+
+  // One statement reads the cupo with the roster.
+  await asUser(owner, () => listAccounts({ archived: false }));
+  const rosterBefore = roundTrips();
+  await asUser(owner, () => listAccounts({ archived: false }));
+  const roster = roundTrips() - rosterBefore;
+  const namesBefore = roundTrips();
+  await asUser(owner, () => listAccountNames());
+  assert(
+    next("RF-322: listAccounts reads the cupo in its own statement, one round trip like a plain read of the accounts"),
+    roster === roundTrips() - namesBefore,
+    JSON.stringify({ roster, names: roundTrips() - namesBefore }),
+  );
+
+  // set_card_limit answers what it replaced.
+  const raised = (await tool("set_card_limit", { accountId: legacyId, creditLimitCents: 4_500_000_00 })).value as { before: number | null; creditLimitCents: number };
+  const raisedAgain = (await tool("set_card_limit", { accountId: legacyId, creditLimitCents: 5_000_000_00 })).value as { before: number | null };
+  const limitOnLoan = await tool("set_card_limit", { accountId: loan.accountId, creditLimitCents: 1_000_00 });
+  assert(
+    next("RF-323: set_card_limit answers before with the cupo it replaced and refuses a loan with cupoOnlyCard"),
+    raised.before === 4_000_000_00 && raised.creditLimitCents === 4_500_000_00 && raisedAgain.before === 4_500_000_00 && errorOf(limitOnLoan) === es.debts.errors.cupoOnlyCard,
+    JSON.stringify({ raised, raisedAgain, limitOnLoan: limitOnLoan.value }),
+  );
+
+  // set_debt_terms over a cupo-only card keeps the cupo, repeats without error, and still refuses other values.
+  const completed = await tool("set_debt_terms", { accountId: cupoOnlyId, debtKind: "revolving", annualRatePct: "28" });
+  const repeated = await tool("set_debt_terms", { accountId: cupoOnlyId, debtKind: "revolving", annualRatePct: "28" });
+  const otherRate = await tool("set_debt_terms", { accountId: cupoOnlyId, debtKind: "revolving", annualRatePct: "30" });
+  assert(
+    next("RF-323: set_debt_terms without creditLimitCents saves the rate and keeps the cupo, the same call again is no error, and another rate is stale"),
+    !completed.isError && !repeated.isError && errorOf(otherRate) === es.errors.stale && (await termsOf(cupoOnlyId))?.cupo === "800000000" &&
+      Number((await termsOf(cupoOnlyId))?.rate) === 0.28,
+    JSON.stringify({ completed: completed.value, repeated: repeated.value, otherRate: otherRate.value }),
+  );
+  const another = idOf(await open("otro cupo", { creditLimitCents: 8_000_000_00 }));
+  const otherCupo = await tool("set_debt_terms", { accountId: another, debtKind: "revolving", annualRatePct: "28", creditLimitCents: 9_000_000_00 });
+  const noRate = idOf(await open("sin tasa", { creditLimitCents: 3_000_000_00 }));
+  const rateless = await tool("set_debt_terms", { accountId: noRate, debtKind: "revolving", statementCutOffDay: 5 });
+  const loanNoRate = await tool("set_debt_terms", { accountId: loan.accountId, debtKind: "installment", paymentDueDay: 5 });
+  const debts = (await tool("list_debts")).value as { withTerms: { accountId: string; annualRate: string | null }[] };
+  assert(
+    next("RF-323: on a cupo-only card another cupo is stale; a card takes terms with no rate (stored null, list_debts answers annualRate null) and a loan without one answers rateRequired"),
+    errorOf(otherCupo) === es.errors.stale && !rateless.isError && (await termsOf(noRate))?.rate === null && (await termsOf(noRate))?.cutoff === 5 &&
+      errorOf(loanNoRate) === es.debts.errors.rateRequired && debts.withTerms.find((row) => row.accountId === noRate)?.annualRate === null &&
+      debts.withTerms.find((row) => row.accountId === cupoOnlyId)?.annualRate !== null,
+    JSON.stringify({ otherCupo: otherCupo.value, rateless: rateless.value, loanNoRate: loanNoRate.value }),
+  );
+
+  // reconcile_card_from_limit: the cupo less the bank's available less what is waiting to be billed, today, dry first.
+  const dollarCategory = randomUUID();
+  await fixtureSql`insert into categories (id, owner_user_id, name, kind, color) values (${dollarCategory}, ${owner.id}, ${name("compras")}, 'expense', ${CATEGORY_COLORS[0]})`;
+  track("categories", dollarCategory);
+  const squared = idOf(await open("cuadrar", { openingBalanceCents: 1_200_000_00, creditLimitCents: 8_000_000_00 }));
+  await asUser(owner, () =>
+    createTransaction({
+      fromAccountId: squared, toAccountId: null, amountCents: 25_00, currency: "USD", counterAmountCents: 100_000_00, counterIsEstimate: true,
+      occurredAt: todayInBogota(), description: name("compra en dolares"), externalRef: null, splits: [{ categoryId: dollarCategory, amountCents: 25_00 }], labelIds: [],
+    }),
+  );
+  type Square = { owedCents: number; gapCents: number; derivedCents: number; toBillCents: number; creditLimitCents: number; storedCreditLimitCents: number | null; id?: string };
+  const exact = (await tool("reconcile_card_from_limit", { accountId: squared, availableCreditCents: 6_700_000_00, dryRun: true })).value as Square;
+  const written = async () => ((await tool("list_reconciliations", { accountId: squared })).value as unknown[]).length;
+  const dry = (await tool("reconcile_card_from_limit", { accountId: squared, availableCreditCents: 6_600_000_00, dryRun: true })).value as Square;
+  assert(
+    next("RF-325: reconcile_card_from_limit with a dry run answers owed = cupo - available - to bill, today, and writes nothing"),
+    exact.owedCents === 1_200_000_00 && exact.gapCents === 0 && exact.toBillCents === 100_000_00 && dry.owedCents === 1_300_000_00 && dry.gapCents === 100_000_00 &&
+      (await written()) === 0,
+    JSON.stringify({ exact, dry }),
+  );
+  const noExpected = await tool("reconcile_card_from_limit", { accountId: squared, availableCreditCents: 6_600_000_00 });
+  const counted = (await tool("reconcile_card_from_limit", { accountId: squared, availableCreditCents: 6_600_000_00, expectedDerivedCents: dry.derivedCents })).value as Square;
+  const balance = (await accountsOf()).find((row) => row.id === squared)?.balances[0]?.balanceCents;
+  assert(
+    next("RF-325: the write needs expectedDerivedCents, then answers the reconciliation id and the card's balance equals minus what it owes"),
+    noExpected.isError && counted.id !== undefined && balance === -1_300_000_00,
+    JSON.stringify({ noExpected: noExpected.value, counted, balance }),
+  );
+  const onLoanCount = await tool("reconcile_card_from_limit", { accountId: loan.accountId, availableCreditCents: 1_00, dryRun: true });
+  const noCupoCount = await tool("reconcile_card_from_limit", { accountId: noRate, availableCreditCents: 1_00, dryRun: true });
+  const bareLegacy = await fixtureSql`delete from debt_terms where account_id = ${legacyId} returning account_id`;
+  const missing = await tool("reconcile_card_from_limit", { accountId: legacyId, availableCreditCents: 1_00, dryRun: true });
+  const givenOther = (await tool("reconcile_card_from_limit", { accountId: squared, availableCreditCents: 6_000_000_00, creditLimitCents: 9_000_000_00, dryRun: true })).value as Square;
+  assert(
+    next("RF-325: reconcile_card_from_limit refuses a loan with cupoOnlyCard and a card with no cupo, stored or given, with cupoMissing; a given cupo is used, never saved, and the stored one is answered"),
+    errorOf(onLoanCount) === es.debts.errors.cupoOnlyCard && bareLegacy.length === 1 && errorOf(missing) === es.mcp.errors.cupoMissing && !noCupoCount.isError &&
+      givenOther.creditLimitCents === 9_000_000_00 && givenOther.storedCreditLimitCents === 8_000_000_00 &&
+      (await accountsOf()).find((row) => row.id === squared)?.creditLimitCents === 8_000_000_00,
+    JSON.stringify({ onLoanCount: onLoanCount.value, missing: missing.value, givenOther }),
+  );
+
+  // Two forms opened on the same cupo: one save wins, the other is stale at the row's lock and overwrites nothing.
+  const race = await Promise.all([
+    refusal(() => asUser(owner, () => saveCardLimit({ accountId: squared, creditLimit: "6100000", expectedLimitCents: 8_000_000_00 }))),
+    refusal(() => asUser(owner, () => saveCardLimit({ accountId: squared, creditLimit: "6200000", expectedLimitCents: 8_000_000_00 }))),
+  ]);
+  const raced = (await termsOf(squared))?.cupo;
+  assert(
+    next("RF-322: two saves opened on the same cupo, run together, leave one winner and one errors.stale, and the stored cupo is the winner's"),
+    race.filter((one) => one === "no error").length === 1 && race.filter((one) => one === "errors.stale").length === 1 &&
+      (raced === "610000000" || raced === "620000000"),
+    JSON.stringify({ race, raced }),
+  );
+
+  // Only a card answers a cupo: a loan whose terms row carries one still answers null.
+  await fixtureSql`insert into debt_terms (account_id, debt_kind, annual_rate, credit_limit_cents) values (${loan.accountId}, 'installment', 0.2, 100000)`;
+  const loanRow = (await accountsOf()).find((row) => row.id === loan.accountId);
+  assert(
+    next("RF-322: list_accounts answers creditLimitCents null for a loan even if its terms row holds a figure"),
+    loanRow !== undefined && loanRow.creditLimitCents === null,
+    JSON.stringify(loanRow),
+  );
+
+  // The kind of the terms follows the account: a card is revolving, a loan is not.
+  const revolvingLoan = await tool("set_debt_terms", { accountId: loan.accountId, debtKind: "revolving", annualRatePct: "20" });
+  const installmentCard = await tool("set_debt_terms", { accountId: another, debtKind: "installment", annualRatePct: "20" });
+  assert(
+    next("RF-321: set_debt_terms refuses revolving terms on a loan and instalment terms on a card with kindInvalid, so the loan keeps its rate and the card its cupo"),
+    errorOf(revolvingLoan) === es.debts.errors.kindInvalid && errorOf(installmentCard) === es.debts.errors.kindInvalid,
+    JSON.stringify({ revolvingLoan: revolvingLoan.value, installmentCard: installmentCard.value }),
+  );
+
+  // The account form's door asks the cupo as the MCP one does.
+  const webCard = await asUser(owner, () =>
+    createAccountAction({
+      name: name("web"), kind: "liability", subtype: "card", placement: "personal", institution: null, settlementCurrency: "COP", amount: "0", balanceOn: "2026-01-01",
+    }),
+  );
+  assert(
+    next("RF-322: createAccountAction refuses a card with no cupo with creditLimitRequired, as create_account does"),
+    JSON.stringify(webCard).includes("debts.errors.creditLimitRequired"),
+    JSON.stringify(webCard),
   );
 }

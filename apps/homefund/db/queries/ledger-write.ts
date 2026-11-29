@@ -20,12 +20,13 @@ import {
   updateTransaction,
 } from "@/db/queries/transactions";
 import type { PocketCover, TransactionSplitInput } from "@/db/queries/transactions";
+import { requireMinor } from "@/lib/action-amounts";
 import { BASE_CURRENCY, type CurrencyCode } from "@/lib/currency";
 import { withUserDb } from "@/db/session";
 import { pgErrorCode } from "@/lib/db-error";
 import { ActionError } from "@/lib/errors";
 import { parseAmount } from "@/lib/money";
-import type { CreateAccountInput } from "@/lib/validation/account";
+import type { OpenAccountInput } from "@/lib/validation/account";
 import type { createCategoryInputSchema } from "@/lib/validation/category";
 import {
   type CreateTransactionInput,
@@ -292,11 +293,13 @@ export async function dropMovement(transactionId: string): Promise<void> {
  * something through it should not have.
  */
 export async function openAccount(
-  { amount, placement, ...account }: CreateAccountInput,
+  { amount, placement, creditLimit, ...account }: OpenAccountInput,
   userId: string,
 ): Promise<{ accountId: string }> {
   const amountMinor = parseAmount(amount);
   if (amountMinor === null) throw new ActionError("errors.unexpected");
+  // A card's cupo travels as the same decimal string as the opening amount and is written with the account (RF-322).
+  const creditLimitCents = creditLimit != null ? requireMinor(creditLimit) : null;
 
   // The owner/group XOR is resolved from the session, never trusted from the
   // form; a group placement without a group has nowhere to land.
@@ -310,7 +313,7 @@ export async function openAccount(
   }
 
   try {
-    return await createAccount({ ...account, ...placementFields, amountMinor });
+    return await createAccount({ ...account, ...placementFields, amountMinor, creditLimitCents });
   } catch (error) {
     // `accounts_settlement_currency_iso`: a code the picker does not offer and
     // the shape check refuses. Every other 23514 on this table is a placement

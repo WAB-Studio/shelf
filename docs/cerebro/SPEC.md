@@ -38,7 +38,7 @@ model does not stop a second.
 - [x] **RC-02** A body is at most 100 000 characters. A save over it is refused with how much it exceeds.
 - [x] **RC-03** `[[Título]]`, `[[Título|texto]]` and `[[Título#Sección]]` in a body are links to the note of
   that title (case ignored). A link to a title no note has is a pending link: it reads as one, and creating
-  that note from it fills it.
+  that note from it fills it. A `[[…]]` inside an inline code span or a fenced block is no link.
 - [x] **RC-04** A note's backlinks are the notes whose body links to its title, newest first, each with the
   line that holds the link. They are computed from the bodies; there is no table of links anyone writes.
 - [x] **RC-05** `#etiqueta` in a body (a `#` after a space or at a line's start, followed by letters, digits,
@@ -141,7 +141,7 @@ model does not stop a second.
   it was saved, and «Abrir nota», or «Crear "Título"» for a pending link. «Mapa» is the screen Cerebro opens on.
   (2026-11-28: «lo que vemos en obsidian que las conexiones se ven se haga en la misma aplicacion»)
 - [x] **RC-33** «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
-  the layout pulls a folder's points together. «Solo vecinas» keeps the selected note and its neighbours.
+  the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.

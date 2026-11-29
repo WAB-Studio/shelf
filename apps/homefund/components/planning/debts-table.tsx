@@ -253,6 +253,7 @@ export function DebtsTable({
   onPay,
   onDetail,
   onEditTerms,
+  onChangeLimit,
 }: {
   rows: DebtTableRow[];
   // The fund's next payment, which the caller already reads off its totals
@@ -269,6 +270,7 @@ export function DebtsTable({
   onPay: (row: DebtTableRow) => void;
   onDetail: (row: DebtTableRow) => void;
   onEditTerms: (row: DebtTableRow) => void;
+  onChangeLimit: (row: DebtTableRow) => void;
 }) {
   const t = useTranslations("debts");
   const tKey = useTranslations();
@@ -342,8 +344,19 @@ export function DebtsTable({
       numeric: true,
       // Null on a debt with no limit, which is not the same as a cupo of zero
       // (RF-117): it reads absent rather than spent.
+      // A card with no cupo says so where the cupo would go (RF-324); a loan never has one.
       cell: (row) =>
-        row.terms?.availableCreditCents == null ? (
+        row.subtype === "card" && row.terms?.creditLimitCents == null ? (
+          row.canWrite ? (
+            <Button type="button" variant="ghost" size="1" color="gray" onClick={() => onChangeLimit(row)}>
+              {t("cupoMissing")}
+            </Button>
+          ) : (
+            <Text size="2" color="gray">
+              {t("cupoMissing")}
+            </Text>
+          )
+        ) : row.terms?.availableCreditCents == null ? (
           absent()
         ) : (
           <Flex direction="column" align="end">
@@ -370,7 +383,13 @@ export function DebtsTable({
       align: "end",
       numeric: true,
       cell: (row) =>
-        row.terms === null || row.owedCents === 0 ? (
+        row.terms === null ? (
+          absent()
+        ) : row.terms.stored.rateMissing ? (
+          <Text size="2" color="gray">
+            {t("noRate")}
+          </Text>
+        ) : row.owedCents === 0 ? (
           absent()
         ) : (
           <Text color="gray">
@@ -535,10 +554,15 @@ export function DebtsTable({
                     // terms, one that carries them edits them (RF-78).
                     key: "terms",
                     label:
-                      row.terms === null ? t("completeTerms") : tKey("common.edit"),
+                      row.terms === null || row.terms.stored.rateMissing
+                        ? t("completeTerms")
+                        : tKey("common.edit"),
                     onSelect: () => onEditTerms(row),
                   },
                 ]
+              : []),
+            ...(row.canWrite && row.subtype === "card"
+              ? [{ key: "cupo", label: t("cupoChange"), onSelect: () => onChangeLimit(row) }]
               : []),
           ]}
         />
@@ -604,6 +628,14 @@ function DebtMeta({
     return (
       <Text size="2" color="gray">
         {t("installmentMeta")}
+      </Text>
+    );
+  }
+
+  if (row.terms.stored.rateMissing) {
+    return (
+      <Text size="2" color="gray">
+        {t("revolvingMetaNoRate")}
       </Text>
     );
   }

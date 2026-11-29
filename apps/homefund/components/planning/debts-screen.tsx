@@ -13,6 +13,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { OwnerMark } from "@/components/fund/owner-mark";
+import { CardLimitDialog } from "@/components/planning/card-limit-dialog";
 import { DebtFormDialog } from "@/components/planning/debt-form-dialog";
 import type { DebtTermsTarget } from "@/components/planning/debt-form-dialog";
 import { DebtPaymentDialog, paymentDebtOf, type PaymentDebt } from "@/components/planning/debt-payment-dialog";
@@ -80,6 +81,13 @@ type DialogTarget =
       currency: CurrencyCode;
     };
 
+type LimitCard = {
+  accountId: string;
+  name: string;
+  currency: CurrencyCode;
+  creditLimitCents: number | null;
+};
+
 // A row with its name and owner, which is what the phone's cards read.
 type OverviewCard = DebtOverviewRow & {
   name: string;
@@ -142,6 +150,17 @@ export function DebtsScreen({
   const [target, setTarget] = useState<DialogTarget | null>(
     newSubtype ? { mode: "create", subtype: newSubtype } : null,
   );
+  // «Cambiar cupo» keeps its own state beside the form's: it opens on the cupo the card read when pressed.
+  const [limitCard, setLimitCard] = useState<LimitCard | null>(null);
+
+  function limitTarget(card: {
+    accountId: string;
+    name: string;
+    currency: CurrencyCode;
+    creditLimitCents: number | null;
+  }) {
+    setLimitCard(card);
+  }
 
   const { totals, withTerms, withoutTerms, payFrom } = data;
   const isEmpty = withTerms.length === 0 && withoutTerms.length === 0;
@@ -398,6 +417,14 @@ export function DebtsScreen({
           onNext={() => table.nextPage()}
           onPay={(row) => payTarget(paymentDebtOf(row), row.currency)}
           onDetail={(row) => router.push(`/planning/debts/${row.accountId}`)}
+          onChangeLimit={(row) =>
+            limitTarget({
+              accountId: row.accountId,
+              name: row.name,
+              currency: row.currency,
+              creditLimitCents: row.terms?.creditLimitCents ?? null,
+            })
+          }
           onEditTerms={(row) =>
             setTarget({
               mode: "complete",
@@ -501,7 +528,22 @@ export function DebtsScreen({
                   : undefined;
 
                 return row.debtKind === "revolving" ? (
-                  <RevolvingCard key={row.accountId} row={row} onPay={onPay} />
+                  <RevolvingCard
+                    key={row.accountId}
+                    row={row}
+                    onPay={onPay}
+                    onChangeLimit={
+                      row.canWrite && row.subtype === "card"
+                        ? () =>
+                            limitTarget({
+                              accountId: row.accountId,
+                              name: row.name,
+                              currency: row.currency,
+                              creditLimitCents: row.creditLimitCents,
+                            })
+                        : undefined
+                    }
+                  />
                 ) : (
                   <InstallmentCard key={row.accountId} row={row} onPay={onPay} />
                 );
@@ -510,6 +552,17 @@ export function DebtsScreen({
                 <NoTermsCard
                   key={debt.accountId}
                   debt={debt}
+                  onChangeLimit={
+                    debt.canWrite && debt.subtype === "card"
+                      ? () =>
+                          limitTarget({
+                            accountId: debt.accountId,
+                            name: debt.name,
+                            currency: debt.currency,
+                            creditLimitCents: null,
+                          })
+                      : undefined
+                  }
                   onComplete={
                     debt.canWrite
                       ? () =>
@@ -560,6 +613,16 @@ export function DebtsScreen({
             : BASE_CURRENCY
         }
       />
+
+      {limitCard !== null && (
+        <CardLimitDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setLimitCard(null);
+          }}
+          card={limitCard}
+        />
+      )}
 
       {target?.mode === "pay" && (
         <DebtPaymentDialog
@@ -726,22 +789,27 @@ function CardActions({
 function RevolvingCard({
   row,
   onPay,
+  onChangeLimit,
 }: {
   row: OverviewCard;
   onPay?: () => void;
+  // Absent for a caller who cannot write the card: «Falta el cupo» is then text.
+  onChangeLimit?: () => void;
 }) {
   const moneyText = useMoneyText();
   const t = useTranslations("debts");
   const format = useFormatter();
   const locale = useLocale() as Locale;
 
+  const cupoMissing = row.subtype === "card" && row.creditLimitCents === null;
   // A card in credit or at zero owes no minimum (RF-80).
   const showMinimum = row.minimumPaymentCents !== null && row.owedCents > 0 && !row.minimumPaid;
   const hasFooter =
     showMinimum ||
     row.minimumPaid ||
     row.nextCutOffDate !== null ||
-    row.availableCreditCents !== null;
+    row.availableCreditCents !== null ||
+    cupoMissing;
 
   return (
     <Card>
@@ -754,10 +822,14 @@ function RevolvingCard({
           foreignOwner={row.foreignOwner}
           ownerName={row.ownerName}
           paidBy={row.paidBy}
-          meta={t("revolvingMeta", {
-            // The rate as the person typed it: the stored annual fraction shifted as text, never a monthly step.
-            rate: formatRatePercent(row.annualRate, locale === "es" ? "," : "."),
-          })}
+          meta={
+            row.stored.rateMissing
+              ? t("revolvingMetaNoRate")
+              : t("revolvingMeta", {
+                  // The rate as the person typed it: the stored annual fraction shifted as text, never a monthly step.
+                  rate: formatRatePercent(row.annualRate, locale === "es" ? "," : "."),
+                })
+          }
           currency={row.currency}
           owedCents={row.owedCents}
           creditCents={row.creditCents}
@@ -800,7 +872,20 @@ function RevolvingCard({
                 )}
               </Flex>
             )}
-            {row.availableCreditCents !== null && (
+            {cupoMissing && (
+              onChangeLimit ? (
+                <Flex>
+                  <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
+                    {t("cupoMissing")}
+                  </Button>
+                </Flex>
+              ) : (
+                <Text size="1" color="gray">
+                  {t("cupoMissing")}
+                </Text>
+              )
+            )}
+            {!cupoMissing && row.availableCreditCents !== null && (
               <Text size="1" color="gray">
                 {row.creditLimitCents !== null && row.availableCreditCents > row.creditLimitCents
                   ? t("availableCreditFavour", {
@@ -813,6 +898,14 @@ function RevolvingCard({
               </Text>
             )}
           </>
+        )}
+
+        {!cupoMissing && onChangeLimit && (
+          <Flex>
+            <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
+              {t("cupoChange")}
+            </Button>
+          </Flex>
         )}
 
         <CardActions accountId={row.accountId} loan={row.subtype === "loan"} onPay={onPay} />
@@ -889,6 +982,7 @@ function InstallmentCard({
 function NoTermsCard({
   debt,
   onComplete,
+  onChangeLimit,
   onPay,
 }: {
   debt: {
@@ -907,6 +1001,8 @@ function NoTermsCard({
   // Absent for a caller who cannot write the debt: the head already says what it
   // lacks, and the invitation would only lead to a refusal.
   onComplete?: () => void;
+  // Present for a writable card: «Falta el cupo» opens the cupo dialog.
+  onChangeLimit?: () => void;
   onPay?: () => void;
 }) {
   const t = useTranslations("debts");
@@ -928,6 +1024,18 @@ function NoTermsCard({
           creditCents={debt.creditCents}
           otherOwed={debt.otherOwed}
         />
+        {debt.subtype === "card" &&
+          (onChangeLimit ? (
+            <Flex>
+              <Button type="button" tap variant="ghost" size="1" color="gray" onClick={onChangeLimit}>
+                {t("cupoMissing")}
+              </Button>
+            </Flex>
+          ) : (
+            <Text size="1" color="gray">
+              {t("cupoMissing")}
+            </Text>
+          ))}
         {onComplete && (
           <Flex>
             <Button type="button" variant="soft" size="1" onClick={onComplete}>

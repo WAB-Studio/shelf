@@ -28,6 +28,9 @@ import type { InsertValues } from "@/db/insert-row";
 // The two report functions this file drives instead of replicating; both open
 // their own `withUserDb` over the app pool, which is why their fixtures commit.
 import { listBudgetsWithStatus } from "@/db/queries/budgets";
+import { getCardCupo, listReconcileOverview } from "@/db/queries/account-reconciliations";
+import { recordCardStatement } from "@/db/queries/card-statement-write";
+import { getDebtOverviewWithPockets } from "@/db/queries/debt-overview";
 import { commitImport } from "@/db/queries/import-commit";
 import type { CommitInput, CommitScope } from "@/db/queries/import-commit";
 import { getSixMonthFlow } from "@/db/queries/reports/monthly-flow";
@@ -326,6 +329,7 @@ async function main() {
   await checkThirdPartyCredits();
   await checkCardDeferrals();
   await checkLoanSchedule();
+  await checkCardWithoutRate();
 }
 
 // RF-136: a deferral is read and written exactly when its purchase's liability account is, carries 2 to 72
@@ -14661,6 +14665,215 @@ async function checkLoanSchedule() {
          or has_table_privilege(r, 'finances.loan_schedule_rows'::regclass, 'DELETE, TRUNCATE')`;
     return [{ ok: held === 0, detail: `anon/service_role with a privilege ${held}` }];
   });
+}
+
+// RF-321: a card's terms may hold a cupo and no rate. A revolving row inserts without one and an instalment
+// row does not (23514); the overview flags the missing rate and charges no interest; a statement that prints
+// no rate is refused and one that prints it plans «created» whatever the newest cut-off says; a backup restores
+// the blank rate as null; the cupo and the reconcile overview read one to-bill figure and a hidden card reads none.
+async function checkCardWithoutRate() {
+  console.log("");
+  const tag = randomUUID().slice(0, 8);
+
+  const rows = {
+    insert: "rf321-1. a revolving terms row naming only account, kind and cupo inserts as authenticated; an instalment row with no rate is 23514",
+    flag: "rf321-2. the overview flags a card with no rate (rateMissing, no interest) and not one that has a rate (interest charged)",
+    noRate: "rf321-3. a statement printing no rate on a cupo-only card is refused with rateNeeded",
+    printed: "rf321-4. a statement printing a rate, older than a recorded one, plans the terms «updated» with the rate listed, writes the rate alone and keeps the cupo",
+    backup: "rf321-5. a backup debts row with a null rate commits annual_rate null",
+    toBill: "rf321-6. getCardCupo answers the limit and the to-bill figure listReconcileOverview answers for the same card",
+    hidden: "rf321-7. getCardCupo of another person's personal card is null",
+  };
+  const tailLabel = "rf321-8. the committed cupo fixtures are gone";
+
+  await rf136Rows([rows.insert], async (tx) => {
+    const f = await rf136Fixture(tx);
+    await enterUserContext(tx, f.member);
+    const installment = await m1Refusal(tx, (sp) =>
+      sp`insert into debt_terms (account_id, debt_kind, credit_limit_cents) values (${f.card}, 'installment', 800000000)`);
+    const inserted = await tx<{ account_id: string }[]>`
+      insert into debt_terms (account_id, debt_kind, credit_limit_cents)
+      values (${f.card}, 'revolving', 800000000) returning account_id`;
+    await tx`reset role`;
+    return [{
+      ok: installment === "23514" && inserted.length === 1,
+      detail: `installment without a rate ${installment}, revolving cupo-only rows inserted ${inserted.length}`,
+    }];
+  });
+
+  const reader = randomUUID();
+  const stranger = randomUUID();
+  const claims = JSON.stringify({ sub: reader, role: "authenticated", aud: "authenticated" });
+  const strangerClaims = JSON.stringify({ sub: stranger, role: "authenticated", aud: "authenticated" });
+  const today = todayInBogota();
+  const readerEmail = `rls-cupo-${reader}@example.invalid`;
+  let auditPurged = "0";
+
+  process.env.HARNESS_USER_ID = reader;
+  process.env.HARNESS_USER_EMAIL = readerEmail;
+
+  try {
+    await registerEphemeralIdentity(sql, { id: reader, email: readerEmail });
+    await registerEphemeralIdentity(sql, { id: stranger, email: `rls-cupo-${stranger}@example.invalid` });
+
+    const fixture = await sql.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+      const [{ id: category }] = await tx<{ id: string }[]>`
+        insert into categories (owner_user_id, name, kind) values (${reader}, ${`rls cupo cat ${tag}`}, 'expense') returning id`;
+      const card = async (name: string) => {
+        const [{ id }] = await tx<{ id: string }[]>`
+          insert into accounts (owner_user_id, name, kind, subtype, initial_balance_on)
+          values (${reader}, ${name}, 'liability', 'card', ${today}) returning id`;
+        return id;
+      };
+      const cupoOnly = await card(`rls cupo only ${tag}`);
+      const rated = await card(`rls cupo rated ${tag}`);
+      const backup = await card(`rls cupo backup ${tag}`);
+      await tx`insert into debt_terms (account_id, debt_kind, credit_limit_cents) values (${cupoOnly}, 'revolving', 800000000)`;
+      await tx`insert into debt_terms (account_id, debt_kind, annual_rate, credit_limit_cents) values (${rated}, 'revolving', 0.28, 800000000)`;
+      // A debt on the rated card, so its monthly interest is above zero; a pending dollar purchase on the cupo-only one.
+      const [{ id: peso }] = await tx<{ id: string }[]>`
+        insert into transactions (from_account_id, amount_cents, occurred_at) values (${rated}, 500000, ${today}) returning id`;
+      await tx`insert into transaction_splits (transaction_id, category_id, amount_cents) values (${peso}, ${category}, 500000)`;
+      const [{ id: dollar }] = await tx<{ id: string }[]>`
+        insert into transactions (from_account_id, amount_cents, occurred_at, currency, counter_amount_cents, counter_is_estimate)
+        values (${cupoOnly}, 20000, ${today}, 'USD', 80000, true) returning id`;
+      await tx`insert into transaction_splits (transaction_id, category_id, amount_cents) values (${dollar}, ${category}, 20000)`;
+      await tx`insert into account_statements (account_id, period_start, cut_off_date, closing_balance_cents)
+        values (${cupoOnly}, '2026-10-17', '2026-11-16', -80000)`;
+      await tx`select set_config('request.jwt.claims', ${strangerClaims}, true)`;
+      const [{ id: hidden }] = await tx<{ id: string }[]>`
+        insert into accounts (owner_user_id, name, kind, subtype, initial_balance_on)
+        values (${stranger}, ${`rls cupo hidden ${tag}`}, 'liability', 'card', ${today}) returning id`;
+      return { cupoOnly, rated, backup, hidden };
+    });
+
+    const overview = await getDebtOverviewWithPockets();
+    const bare = overview.rows.find((row) => row.accountId === fixture.cupoOnly);
+    const withRate = overview.rows.find((row) => row.accountId === fixture.rated);
+    assert(
+      rows.flag,
+      bare?.stored.rateMissing === true && bare.monthlyInterestCents === 0 && bare.creditLimitCents === 800000000 &&
+        withRate?.stored.rateMissing === false && withRate.monthlyInterestCents > 0,
+      `cupo-only ${JSON.stringify({ missing: bare?.stored.rateMissing, interest: bare?.monthlyInterestCents })}, rated ${JSON.stringify({ missing: withRate?.stored.rateMissing, interest: withRate?.monthlyInterestCents })}`,
+    );
+
+    const statement = {
+      accountId: fixture.cupoOnly,
+      currency: "COP" as const,
+      periodStart: "2026-08-17",
+      cutOffDate: "2026-09-16",
+      paymentDueDate: null,
+      openingBalance: null,
+      closingBalance: "800.00",
+      credits: null,
+      debits: null,
+      minimumPayment: null,
+      interestCharged: null,
+      feesCharged: null,
+    };
+    const base = { accountId: fixture.cupoOnly, dryRun: true, statement, deferrals: [], purchases: [] };
+    const refusal = await recordCardStatement({ ...base, terms: {} }).then(
+      () => "no error",
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+    assert(rows.noRate, refusal === "cardStatement.errors.rateNeeded", `refused with ${refusal}`);
+
+    const planned = await recordCardStatement({ ...base, terms: { annualRatePct: "25" } });
+    assert(
+      rows.printed,
+      planned.terms.action === "updated" && planned.terms.changes.includes("annualRate") && planned.statement.action === "recorded",
+      `terms ${JSON.stringify(planned.terms)}, statement ${planned.statement.action}`,
+    );
+    const written = await recordCardStatement({
+      ...base,
+      dryRun: false,
+      terms: { annualRatePct: "25", creditLimitCents: 100000, statementCutOffDay: 5, paymentDueDay: 20 },
+    });
+    const [kept] = await sql<{ annual_rate: string | null; credit_limit_cents: string; cut: number | null; due: number | null }[]>`
+      select annual_rate::text, credit_limit_cents::text, statement_cut_off_day as cut, payment_due_day as due
+      from debt_terms where account_id = ${fixture.cupoOnly}`;
+    assert(
+      rows.printed,
+      written.terms.action === "updated" && kept !== undefined && Number(kept.annual_rate) === 0.25 &&
+        kept.credit_limit_cents === "800000000" && kept.cut === null && kept.due === null,
+      `written ${JSON.stringify(written.terms)}, stored ${JSON.stringify(kept)}`,
+    );
+
+    await orm
+      .transaction(async (tx) => {
+        await tx.execute(dsql`select
+          set_config('request.jwt.claims', ${claims}, true),
+          set_config('statement_timeout', '8000', true),
+          set_config('role', 'authenticated', true)`);
+        const file: CommitInput = {
+          members: [],
+          categories: [],
+          accounts: [],
+          recurringRules: [],
+          transactions: [],
+          debts: [
+            {
+              status: "new",
+              index: 0,
+              sheetRow: 2,
+              externalRef: null,
+              placeholderId: null,
+              object: { accountId: fixture.backup, debtKind: "revolving", annualRate: null, creditLimit: "8000000" },
+            },
+          ],
+        };
+        await commitImport(tx, file, { userId: reader, groupId: null });
+        const [stored] = await tx.execute<{ annual_rate: string | null; credit_limit_cents: string }>(
+          dsql`select annual_rate::text, credit_limit_cents::text from debt_terms where account_id = ${fixture.backup}`,
+        );
+        assert(
+          rows.backup,
+          stored !== undefined && stored.annual_rate === null && stored.credit_limit_cents === "800000000",
+          `stored ${JSON.stringify(stored)}`,
+        );
+        throw new Error("forced rollback");
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof Error) || error.message !== "forced rollback") throw error;
+      });
+
+    const cupo = await getCardCupo(fixture.cupoOnly);
+    const overviewRow = (await listReconcileOverview(today)).find((row) => row.id === fixture.cupoOnly);
+    assert(
+      rows.toBill,
+      cupo !== null && overviewRow !== undefined && cupo.creditLimitCents === 800000000 &&
+        cupo.toBillCents === overviewRow.toBillCents && cupo.toBillCents !== 0,
+      `getCardCupo ${JSON.stringify(cupo)}, reconcile overview to-bill ${overviewRow?.toBillCents}`,
+    );
+
+    const hidden = await getCardCupo(fixture.hidden);
+    assert(rows.hidden, hidden === null, `getCardCupo of the stranger's card answered ${JSON.stringify(hidden)}`);
+  } finally {
+    delete process.env.HARNESS_USER_ID;
+    delete process.env.HARNESS_USER_EMAIL;
+
+    for (const [who, whoClaims] of [[reader, claims], [stranger, strangerClaims]] as const) {
+      await sql`select set_config('request.jwt.claims', ${whoClaims}, false)`;
+      await sql`delete from transactions where owner_user_id = ${who}`;
+      await sql`delete from categories where owner_user_id = ${who}`;
+      await sql`delete from accounts where owner_user_id = ${who}`;
+      await sql`delete from app_users where id = ${who}`;
+      await sql`delete from auth.users where id = ${who}`;
+    }
+    const [{ count }] = await sql<{ count: string }[]>`
+      with purged as (
+        delete from audit_log where actor_user_id in (${reader}, ${stranger}) or owner_user_id in (${reader}, ${stranger})
+        returning 1
+      )
+      select count(*)::text as count from purged`;
+    auditPurged = count;
+    await sql`select set_config('request.jwt.claims', '', false)`;
+  }
+
+  const [{ count: left }] = await sql<{ count: string }[]>`
+    select count(*)::text as count from accounts where name like ${`rls cupo % ${tag}`}`;
+  assert(tailLabel, left === "0", `rows named 'rls cupo %' = ${left}, its audit trail = ${auditPurged} purged`);
 }
 
 // Wrapped in an async IIFE (not top-level await) so the runner can transpile

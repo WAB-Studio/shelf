@@ -1,0 +1,2 @@
+ALTER TABLE "finances"."debt_terms" ALTER COLUMN "annual_rate" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "finances"."debt_terms" ADD CONSTRAINT "debt_terms_rate_unless_revolving" CHECK ("finances"."debt_terms"."annual_rate" is not null or "finances"."debt_terms"."debt_kind" = 'revolving');

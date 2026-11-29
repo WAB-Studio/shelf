@@ -182,7 +182,7 @@ export type CommitInput = {
   budgets?: CommitRow<RestoredBudget>[];
   goals?: CommitRow<RestoredGoal>[];
   goalContributions?: CommitRow<RestoredContribution>[];
-  debts?: CommitRow<DebtTermsInput>[];
+  debts?: CommitRow<RestoredDebtTerms>[];
   statements?: CommitRow<RestoredStatement>[];
 };
 
@@ -192,6 +192,9 @@ export type RestoredBudget = CreateBudgetInput & Restored;
 export type RestoredGoal = Omit<CreateGoalInput, "initialContribution"> & Restored;
 // The day it was set aside.
 export type RestoredContribution = { goalId: string; amount: string; contributedOn: string };
+// A backup's terms: a card that keeps its cupo alone has no rate (RF-321).
+export type RestoredDebtTerms = Omit<DebtTermsInput, "annualRate"> & { annualRate?: string | null };
+
 // A closed statement as the ledger holds it: its figures signed decimals (RF-129).
 export type RestoredStatement = {
   accountId: string;
@@ -1351,7 +1354,7 @@ async function archiveRestored(
 // An account's terms (RF-78), written over the ones it already carries: the account is the key.
 async function commitDebts(
   tx: Transaction,
-  rows: CommitRow<DebtTermsInput>[],
+  rows: CommitRow<RestoredDebtTerms>[],
   accountMap: Map<string, string>,
   placeholders: Set<string>,
 ): Promise<void> {
@@ -1362,7 +1365,7 @@ async function commitDebts(
     return {
       account_id: accountId,
       debt_kind: row.object.debtKind,
-      annual_rate: percentToFraction(row.object.annualRate),
+      annual_rate: row.object.annualRate == null ? null : percentToFraction(row.object.annualRate),
       minimum_payment_cents: cents(row.object.minimumPayment),
       minimum_payment_pct: row.object.minimumPaymentPct == null ? null : percentToFraction(row.object.minimumPaymentPct),
       credit_limit_cents: cents(row.object.creditLimit),

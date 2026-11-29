@@ -29,7 +29,7 @@ import {
   DateInput,
 } from "@/components/ui";
 import type { AccountRow } from "@/db/queries/accounts";
-import { BASE_CURRENCY, OFFERED_CURRENCIES } from "@/lib/currency";
+import { BASE_CURRENCY, minorUnitExponent, OFFERED_CURRENCIES } from "@/lib/currency";
 import { todayInBogota } from "@/lib/dates";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
@@ -38,9 +38,9 @@ import {
   ACCOUNT_PLACEMENTS,
   ACCOUNT_SUBTYPES,
   SUBTYPES_BY_KIND,
-  createAccountSchema,
+  openAccountSchema,
   updateAccountSchema,
-  type CreateAccountInput,
+  type OpenAccountInput,
   type UpdateAccountInput,
 } from "@/lib/validation/account";
 
@@ -87,6 +87,8 @@ type AccountFormValues = {
   settlementCurrency: (typeof OFFERED_CURRENCIES)[number];
   amount: string;
   balanceOn: string;
+  // A card's total cupo, typed on create (RF-322); null for every other class.
+  creditLimit: string | null;
 };
 
 export function AccountFormDialog({
@@ -158,7 +160,7 @@ function AccountForm({
   const form = useForm<AccountFormValues>({
     resolver: (isEdit
       ? zodResolver(updateAccountSchema)
-      : zodResolver(createAccountSchema)) as unknown as Resolver<AccountFormValues>,
+      : zodResolver(openAccountSchema)) as unknown as Resolver<AccountFormValues>,
     defaultValues: account
       ? {
           accountId: account.id,
@@ -182,6 +184,7 @@ function AccountForm({
             locale,
           ),
           balanceOn: account.initialBalanceOn,
+          creditLimit: null,
         }
       : {
           accountId: "",
@@ -199,6 +202,7 @@ function AccountForm({
           settlementCurrency: BASE_CURRENCY as (typeof OFFERED_CURRENCIES)[number],
           amount: "",
           balanceOn: todayInBogota(),
+          creditLimit: null,
         },
   });
 
@@ -223,6 +227,7 @@ function AccountForm({
   // account settles in; one that already holds pockets cannot become a pocket (RF-173).
   const placement = useWatch({ control: form.control, name: "placement" });
   const currency = useWatch({ control: form.control, name: "settlementCurrency" });
+  const subtype = useWatch({ control: form.control, name: "subtype" });
   const hasPockets = !!account && parentCandidates.some((row) => row.parentAccountId === account.id);
   const parentOptions = parentCandidates.filter(
     (row) =>
@@ -272,7 +277,7 @@ function AccountForm({
         expectedUpdatedAt: account?.updatedAt,
       });
     } else {
-      create.execute(values as CreateAccountInput);
+      create.execute(values as OpenAccountInput);
     }
   }
 
@@ -323,7 +328,11 @@ function AccountForm({
                 <SegmentedControl.Root
                   size="3"
                   value={field.value}
-                  onValueChange={field.onChange}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    // A cupo belongs to a card alone; the schema refuses it anywhere else.
+                    if (value !== "card") form.setValue("creditLimit", null);
+                  }}
                   aria-labelledby="account-subtype-label"
                 >
                   {subtypeOptions.map((subtype) => (
@@ -551,6 +560,30 @@ function AccountForm({
             </Field>
           )}
         />
+        {!isEdit && subtype === "card" && (
+          <Controller
+            name="creditLimit"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="account-credit-limit">{tKey("debts.creditLimitLabel")}</FieldLabel>
+                <FieldControl>
+                  <AmountField
+                    id="account-credit-limit"
+                    size="3"
+                    inputMode={minorUnitExponent(currency) > 0 ? "decimal" : "numeric"}
+                    value={field.value ?? ""}
+                    onChange={(event) => field.onChange(event.target.value || null)}
+                    onBlur={field.onBlur}
+                    disabled={isPending}
+                  />
+                </FieldControl>
+                <FieldDescription>{tKey("debts.cupoTotalHint")}</FieldDescription>
+                <FieldMessage error={fieldState.error} />
+              </Field>
+            )}
+          />
+        )}
         <Controller
           name="balanceOn"
           control={form.control}

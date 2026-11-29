@@ -169,6 +169,42 @@ export function StaleCountLine({ stale, onReconcile }: { stale: boolean; onRecon
 }
 
 /**
+ * «Falta el cupo» under a card with no cupo saved (RF-324): a button that opens «Cambiar cupo» for a caller who can
+ * write the card, gray text for one who only reads it. Nothing when the cupo is there.
+ */
+export function MissingCupoLine({
+  missing,
+  canWrite,
+  onOpen,
+}: {
+  missing: boolean;
+  canWrite: boolean;
+  onOpen: () => void;
+}) {
+  const t = useTranslations("accounts");
+  if (!missing) return null;
+
+  return (
+    <Flex>
+      {canWrite ? (
+        <Button type="button" variant="ghost" color="gray" size="1" tap onClick={onOpen}>
+          {t("cupoMissing")}
+        </Button>
+      ) : (
+        <Text size="1" color="gray">
+          {t("cupoMissing")}
+        </Text>
+      )}
+    </Flex>
+  );
+}
+
+/** A live card with no cupo saved; an archived one is left alone. */
+export function isCupoMissing(row: AccountRow, archived: boolean): boolean {
+  return !archived && row.kind === "liability" && row.subtype === "card" && row.creditLimitCents == null;
+}
+
+/**
  * The one gray line under an account's name, with what it has and nothing else (RF-240): its entity, the end of its
  * number, its holder when the name does not already say it, and the owner of another member's account. Nothing
  * for an account with none of them.
@@ -209,6 +245,7 @@ export function AccountsTable({
   names,
   onEdit,
   onReconcile,
+  onChangeLimit,
   onArchive,
   onRestore,
   onDelete,
@@ -227,6 +264,7 @@ export function AccountsTable({
   names: ReadonlyMap<string, string>;
   onEdit: (row: AccountRow) => void;
   onReconcile: (row: AccountRow) => void;
+  onChangeLimit: (row: AccountRow) => void;
   onArchive: (row: AccountRow) => void;
   onRestore: (row: AccountRow) => void;
   onDelete: (row: AccountRow) => void;
@@ -249,6 +287,11 @@ export function AccountsTable({
           <PaidByLine account={row} />
           <FreePartWarning account={row} />
           <PocketShortfall account={row} parentName={row.parentAccountId ? (names.get(row.parentAccountId) ?? null) : null} />
+          <MissingCupoLine
+            missing={isCupoMissing(row, archived)}
+            canWrite={row.canWrite}
+            onOpen={() => onChangeLimit(row)}
+          />
           <StaleCountLine stale={stale.has(row.id)} onReconcile={() => onReconcile(row)} />
         </Flex>
       ),

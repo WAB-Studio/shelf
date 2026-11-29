@@ -11,7 +11,7 @@ import { useActionErrorToast } from "@/lib/use-action-toast";
 
 const SCRIPTABLE_URL = "https://apps.apple.com/app/scriptable/id1405459188";
 
-// RF-215: the steps to put the Scriptable widget on an iPhone; step 3 mints the key that reads the summary alone.
+// RF-326: the steps to put the Scriptable widget on an iPhone; step 3 mints the key that reads the summary alone.
 export function IphoneWidget({ script, scriptUrl }: { script: string; scriptUrl: string }) {
   const t = useTranslations("webhooks");
   const tw = useTranslations("webhooks.widget");

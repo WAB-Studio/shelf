@@ -87,7 +87,7 @@ export function MapCanvas(props: MapCanvasProps) {
     const canvas = ref.current;
     if (!canvas) return;
     const { width, height } = canvas.getBoundingClientRect();
-    live.current.view = fitView(live.current.positions, live.current.props.nodes.map((node) => node.id), width, height);
+    live.current.view = fitView(live.current.props.nodes, live.current.positions, width, height);
     draw();
   };
   const zoom = (factor: number, cx: number, cy: number) => {
@@ -196,7 +196,7 @@ export function LocalMap({ label, nodes, edges, selectedId, rootName }: { label:
     const canvas = ref.current;
     if (!canvas) return;
     const { width, height } = canvas.getBoundingClientRect();
-    paint(canvas, { nodes, edges, positions, selectedId, groups: true, rootName, view: fitView(positions, nodes.map((node) => node.id), width, height, 70) });
+    paint(canvas, { nodes, edges, positions, selectedId, groups: true, rootName, view: fitView(nodes, positions, width, height, 40) });
   };
   useSized(ref, redraw);
   useEffect(redraw);

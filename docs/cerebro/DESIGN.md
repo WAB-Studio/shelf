@@ -49,13 +49,20 @@ ui»), B on its own (light, pills) and C (editorial).
     and count; bottom right «7 notas · 11 conexiones · 1 pendiente».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %.
-- **Lines.** 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to a pending link dashed amber.
-- **Islands** («Ver grupos», on by default): an ellipse behind each folder's points, filled with its colour at 13 % fading
-  to 5 % at the edge, a dashed border at 35 %, its name in capitals at the top. Off, the points keep their colours.
+- **Lines.** Soft curves (a quadratic with a slight bend), 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to
+  a pending link dashed amber.
+- **Islands** («Ver grupos», on by default): a rounded blob behind each folder's points, the smoothed hull of the points
+  and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
+  in capitals and the folder's count («DIARIO 2») sit on the blob near its top, at the first spot that hides no point
+  and no other label. Off, the points keep their colours. A note's title goes to the right of its point, else to the
+  left, below, above or diagonally, and is left out when none is free; the most linked notes' titles are bold.
+  (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
 - **«Solo vecinas»** keeps the selected note and its neighbours.
-- **Layout.** Points are placed by a force layout run in the browser: links pull, points push, each folder's points
-  pull to their island's centre; the result is kept per person so the map does not move between visits. Drag a point to
-  move it; zoom with the wheel and the + − buttons; «Centrar» fits the whole map.
+- **Layout.** Points are placed by a force layout run in the browser, folder by folder, with air as in Obsidian: long
+  links, points pushing each other well apart, and the islands packed with clear empty space between them so none
+  meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
+  to, and never drags a folder into another. The result is kept per person so the map does not move between visits.
+  Drag a point to move it; zoom with the wheel and the + − buttons; «Centrar» fits the whole map.
 
 ## Nota (desktop)
 
