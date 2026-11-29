@@ -202,7 +202,7 @@ export async function recordCardStatement(args: RecordCardStatementArgs): Promis
     // here, before the schema, which a rate-less row passes.
     if (rated === null && args.terms.annualRatePct == null) throw new ActionError("cardStatement.errors.rateNeeded");
     // A rate-less row takes the printed rate whatever the statement's age (RF-321); its other figures only from the newest.
-    const patch: CardTermsPatch = rated === null && !newest ? { annualRatePct: args.terms.annualRatePct } : args.terms;
+    const patch: CardTermsPatch = existingTerms !== null && rated === null && !newest ? { annualRatePct: args.terms.annualRatePct } : args.terms;
     const verdict = debtTermsSchema.safeParse({ accountId, ...(mergeTerms(existingTerms, patch) as object) });
     if (!verdict.success) {
       throw new ActionError(verdict.error.issues[0].message);
