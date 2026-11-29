@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { vaultCounts, vaultFiles } from "./vault";
+import { vaultFiles } from "./vault";
 
 test("a note in the root is `Título.md`, in a folder `Carpeta/Título.md`", () => {
   const files = vaultFiles([
@@ -44,7 +44,24 @@ test("accents are not case: Café and Cafe keep their own names", () => {
   assert.deepEqual(files.map((file) => file.path), ["Café.md", "Cafe.md"]);
 });
 
-test("counts: every note, and the folders that hold one, the root apart", () => {
-  assert.deepEqual(vaultCounts(["", "Equipos", "Equipos", "Compras/Teclado"]), { notes: 4, folders: 2 });
-  assert.deepEqual(vaultCounts([]), { notes: 0, folders: 0 });
+test("a decomposed and a composed accent collide", () => {
+  const files = vaultFiles([
+    { folder: "", title: "Cafe\u0301", body: "" },
+    { folder: "", title: "Caf\u00e9", body: "" },
+  ]);
+  assert.equal(files[1].path, "Caf\u00e9 (2).md");
+});
+
+test("Windows device names and trailing dots or spaces are escaped, in titles and folders", () => {
+  const files = vaultFiles([
+    { folder: "", title: "CON", body: "" },
+    { folder: "", title: "lpt1", body: "" },
+    { folder: "", title: "Nul.txt", body: "" },
+    { folder: "", title: "Fin.", body: "" },
+    { folder: "", title: "Fin ", body: "" },
+    { folder: "Aux/Console", title: "Común", body: "" },
+  ]);
+  assert.deepEqual(files.map((file) => file.path), [
+    "CON_.md", "lpt1_.md", "Nul.txt_.md", "Fin._.md", "Fin _.md", "Aux_/Console/Común.md",
+  ]);
 });

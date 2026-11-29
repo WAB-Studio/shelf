@@ -31,7 +31,7 @@
   },
   "export": {
     "title": "Exportar",
-    "counts": "{notes, plural, one {# nota} other {# notas}} en {folders, plural, one {# carpeta} other {# carpetas}}",
+    "counts": "{notes, plural, one {# nota} other {# notas}}{folders, plural, =0 {} one { en # carpeta} other { en # carpetas}}",
     "download": "Descargar .zip",
     "empty": "No hay notas que exportar. Crea una nota y vuelve."
   },

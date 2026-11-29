@@ -3,23 +3,27 @@ export type VaultFile = { path: string; data: Uint8Array };
 
 const encoder = new TextEncoder();
 
+// Windows refuses these as a name, with or without an extension, and a name ending in a dot or a space.
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+function safeSegment(segment: string): string {
+  return RESERVED.test(segment) || /[. ]$/.test(segment) ? `${segment}_` : segment;
+}
+
 /**
  * The files of an Obsidian vault, one per note, `Carpeta/Título.md`. The body is written as stored (RC-30).
- * The database refuses two titles equal ignoring case; if two arrive, the later gets ` (2)` so no file
+ * A segment Windows cannot name gets a trailing `_`. The database refuses two titles equal ignoring case and
+ * stores them in NFC, so a collision never happens; if one arrives, the later gets ` (2)` so no file
  * overwrites another on a case-insensitive disk.
  */
 export function vaultFiles(notes: readonly VaultNote[]): VaultFile[] {
   const taken = new Set<string>();
   return notes.map(({ folder, title, body }) => {
-    const dir = folder === "" ? "" : `${folder}/`;
-    let path = `${dir}${title}.md`;
-    for (let n = 2; taken.has(path.toLowerCase()); n += 1) path = `${dir}${title} (${n}).md`;
-    taken.add(path.toLowerCase());
+    const dir = folder === "" ? "" : `${folder.split("/").map(safeSegment).join("/")}/`;
+    const name = safeSegment(title);
+    let path = `${dir}${name}.md`;
+    for (let n = 2; taken.has(path.normalize("NFC").toLowerCase()); n += 1) path = `${dir}${name} (${n}).md`;
+    taken.add(path.normalize("NFC").toLowerCase());
     return { path, data: encoder.encode(body) };
   });
-}
-
-// What «Exportar» shows before the download: the notes, and the folders that hold at least one (the root is none).
-export function vaultCounts(folders: readonly string[]): { notes: number; folders: number } {
-  return { notes: folders.length, folders: new Set(folders.filter((folder) => folder !== "")).size };
 }

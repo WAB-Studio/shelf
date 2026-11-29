@@ -1,10 +1,9 @@
-import { isNull } from "drizzle-orm";
+import { count, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { ButtonLink, EmptyState, Stack, Text, Title } from "@/components/ui";
 import { notes } from "@/db/schema";
-import { vaultCounts } from "@/lib/export/vault";
 import { withCerebroDb } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,11 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ExportPage() {
-  const [t, folders] = await Promise.all([
+  const [t, [counts]] = await Promise.all([
     getTranslations("export"),
-    withCerebroDb((tx) => tx.select({ folder: notes.folder }).from(notes).where(isNull(notes.deletedAt))),
+    withCerebroDb((tx) =>
+      tx
+        .select({
+          notes: count(),
+          folders: sql<number>`count(distinct ${notes.folder}) filter (where ${notes.folder} <> '')`.mapWith(Number),
+        })
+        .from(notes)
+        .where(isNull(notes.deletedAt)),
+    ),
   ]);
-  const counts = vaultCounts(folders.map((row) => row.folder));
 
   if (counts.notes === 0) {
     return (
