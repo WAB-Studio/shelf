@@ -153,7 +153,12 @@ test.describe("a reader", () => {
 
   test("another member's card reads «Falta el cupo» as text, with no button", async ({ page }) => {
     await page.goto("/es/settings/accounts");
-    const readOnly = card(page, readerName);
+    // Another member's personal account has no «Acciones» menu, so the row is found by its name and its mark.
+    const readOnly = band(page)
+      .locator("div")
+      .filter({ hasText: readerName })
+      .filter({ has: page.getByText(accounts.cupoMissing, { exact: true }) })
+      .last();
     await expect(mark(readOnly)).toBeVisible();
     await expect(readOnly.getByRole("button", { name: accounts.cupoMissing, exact: true })).toHaveCount(0);
   });
