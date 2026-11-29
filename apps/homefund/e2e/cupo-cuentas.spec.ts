@@ -158,3 +158,43 @@ test.describe("a reader", () => {
     await expect(readOnly.getByRole("button", { name: accounts.cupoMissing, exact: true })).toHaveCount(0);
   });
 });
+
+test.describe("«Nueva cuenta» → Tarjeta asks the cupo", () => {
+  const createdName = `Nueva tarjeta ${stamp}`;
+
+  test.afterAll(async () => {
+    await asHarnessUser(async (tx) => {
+      const ids = tx`select id from accounts where name = ${createdName}`;
+      await tx`delete from debt_terms where account_id in ${ids}`;
+      await tx`delete from accounts where name = ${createdName}`;
+    });
+  });
+
+  async function fillCard(page: Page, cupo: string | null) {
+    await page.goto("/es/settings/accounts");
+    await page.getByRole("button", { name: accounts.add, exact: true }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: accounts.subtypeCard, exact: true }).click();
+    await dialog.getByRole("textbox", { name: accounts.nameLabel }).fill(createdName);
+    await dialog.getByRole("textbox", { name: accounts.openingOwedLabel }).fill("100000");
+    if (cupo !== null) await dialog.getByRole("textbox", { name: debts.creditLimitLabel }).fill(cupo);
+    await dialog.getByRole("button", { name: common.save, exact: true }).click();
+    return dialog;
+  }
+
+  test("an empty cupo is refused and no account is written", async ({ page }) => {
+    const dialog = await fillCard(page, null);
+    await expect(dialog.getByText(debts.errors.creditLimitRequired, { exact: true })).toBeVisible();
+    expect(await fixtureSql`select 1 from accounts where name = ${createdName}`).toHaveLength(0);
+  });
+
+  test("with a cupo the card opens and keeps it", async ({ page }) => {
+    const dialog = await fillCard(page, String(NEW_LIMIT));
+    await expect(dialog).toBeHidden();
+    const [saved] = await fixtureSql<{ limit: string }[]>`
+      select t.credit_limit_cents::text as "limit"
+      from accounts a join debt_terms t on t.account_id = a.id where a.name = ${createdName}`;
+    expect(saved.limit).toBe(String(NEW_LIMIT * 100));
+    await expect(mark(band(page))).toHaveCount(0);
+  });
+});
