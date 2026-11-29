@@ -25,7 +25,8 @@ export const debtTerms = finances.table(
       .references(() => accounts.id, { onDelete: "cascade" }),
     debtKind: text({ enum: ["revolving", "installment"] }).notNull(),
     // Effective annual fraction, e.g. 0.2800; the monthly conversion is effective, not linear (RF-79).
-    annualRate: numeric().notNull(),
+    // Null on a card that keeps its cupo and no rate (RF-321); an instalment loan always has one.
+    annualRate: numeric(),
     minimumPaymentCents: bigint({ mode: "number" }),
     // A fraction 0..1 of the balance; set instead of minimumPaymentCents, never alongside it.
     minimumPaymentPct: numeric(),
@@ -41,6 +42,10 @@ export const debtTerms = finances.table(
   (table) => [
     check("debt_terms_kind_valid", sql`${table.debtKind} in ('revolving', 'installment')`),
     check("debt_terms_annual_rate_non_negative", sql`${table.annualRate} >= 0`),
+    check(
+      "debt_terms_rate_unless_revolving",
+      sql`${table.annualRate} is not null or ${table.debtKind} = 'revolving'`,
+    ),
     // The minimum is a fixed amount XOR a percentage, or neither — never both.
     check(
       "debt_terms_minimum_amount_xor_pct",

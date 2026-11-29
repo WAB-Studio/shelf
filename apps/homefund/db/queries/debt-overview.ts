@@ -71,7 +71,9 @@ export type DebtOverviewRow = {
   // The stored terms, as the form that edits them opens on (RF-286). `annualRate` and `minimumPaymentPct` are the
   // ledger's fractions, as text.
   stored: {
+    // `annualRate` holds the placeholder "0" while `rateMissing` is true; read it only when it is false (RF-321).
     annualRate: string;
+    rateMissing: boolean;
     fixedMinimumCents: number | null;
     minimumPaymentPct: string | null;
     statementCutOffDay: number | null;
@@ -255,8 +257,8 @@ export async function getDebtOverviewWithPockets(): Promise<{
         -- The limit less the owed plus the credit: the limit plus the signed
         -- balance. A null limit leaves it null.
         dt.credit_limit_cents + b.settlement_cents as available_credit_cents,
-        round(greatest(0, -b.settlement_cents) * mr.monthly_rate)::bigint as monthly_interest_cents,
-        mr.monthly_rate as monthly_rate_pct,
+        coalesce(round(greatest(0, -b.settlement_cents) * mr.monthly_rate)::bigint, 0) as monthly_interest_cents,
+        coalesce(mr.monthly_rate, 0) as monthly_rate_pct,
         dt.annual_rate::text as annual_rate,
         ${totalDueSql({ balance: sql`b.settlement_cents`, statementClosing: sql`s.closing_balance_cents`, paid: sql`pp.paid` })} as total_due_cents,
         ${minimumPaid} as minimum_paid,
@@ -353,6 +355,7 @@ export async function getDebtOverviewWithPockets(): Promise<{
           nextDueDate: row.next_due_date,
           stored: {
             annualRate: row.annual_rate ?? "0",
+            rateMissing: row.annual_rate === null,
             fixedMinimumCents: row.fixed_minimum_cents === null ? null : Number(row.fixed_minimum_cents),
             minimumPaymentPct: row.minimum_pct,
             statementCutOffDay: row.cut_off_day,

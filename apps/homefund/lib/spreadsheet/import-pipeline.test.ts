@@ -814,6 +814,21 @@ test("a debt row is new for an account with no terms and an update for one that 
   assert.equal((known.object as { minimumPayment: string }).minimumPayment, "350000");
 });
 
+test("a card's backup row with a blank rate validates with no rate; a loan's blank rate is refused", async () => {
+  const rows = await sheetsOf(
+    await bookSheets({
+      debts: [
+        { account: "Checking", debtKind: "revolving", creditLimit: 8000000 },
+        { account: "Savings", debtKind: "installment", minimumPayment: 350000 },
+      ],
+    }),
+  );
+  const [card, loan] = rows("debts");
+  assert.deepEqual(card.errors, []);
+  assert.equal((card.object as { annualRate: unknown }).annualRate ?? undefined, undefined);
+  assert.deepEqual(loan.errors, [{ key: "debts.errors.rateRequired", column: "annualRate", value: null }]);
+});
+
 test("a statement keeps its signed figures; one already closed for that cut-off is an update, a cut-off before its start is refused", async () => {
   scope.existingRefs.statements = new Set([`${CHECKING.id}|2026-09-15`]);
   const rows = await sheetsOf(

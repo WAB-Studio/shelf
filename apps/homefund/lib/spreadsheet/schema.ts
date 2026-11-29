@@ -392,7 +392,8 @@ const monthDaySchema = z.number().int().min(1).max(31);
 export const debtRowSchema = z.object({
   account: referenceNameSchema,
   debtKind: z.enum(DEBT_KINDS),
-  annualRate: percentCellSchema,
+  // Blank on a card that keeps its cupo and no rate (RF-321); the authoritative schema refuses it on a loan.
+  annualRate: blankAsNone(percentCellSchema),
   minimumPayment: blankAsNone(z.string()),
   minimumPaymentPct: percentCellSchema.nullish(),
   creditLimit: blankAsNone(z.string()),

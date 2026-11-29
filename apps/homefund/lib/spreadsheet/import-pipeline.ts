@@ -34,7 +34,7 @@ import { ACCOUNT_PLACEMENTS, createAccountSchema } from "@/lib/validation/accoun
 import { createCategorySchema } from "@/lib/validation/category";
 import { createLabelSchema } from "@/lib/validation/label";
 import { createBudgetSchema } from "@/lib/validation/budget";
-import { debtTermsSchema } from "@/lib/validation/debt-terms";
+import { debtTermsSchema, rateSchema } from "@/lib/validation/debt-terms";
 import { createGoalSchema } from "@/lib/validation/savings-goal";
 import { createMemberSchema } from "@/lib/validation/member";
 import { createRecurringRuleSchema } from "@/lib/validation/recurring-rule";
@@ -107,6 +107,24 @@ const restoredContributionSchema = z.object({
   contributedOn: z.string().refine(isCivilDate),
 });
 
+// A backup's terms: the rate may be blank on a card that keeps its cupo alone (RF-321), never on a loan.
+const restoredDebtTermsSchema = z
+  .object({
+    ...debtTermsSchema.shape,
+    annualRate: rateSchema({
+      required: "debts.errors.rateRequired",
+      invalid: "debts.errors.rateInvalid",
+    }).nullish(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.annualRate == null && data.debtKind === "installment") {
+      ctx.addIssue({ code: "custom", message: "debts.errors.rateRequired", path: ["annualRate"] });
+    }
+    if (data.minimumPayment != null && data.minimumPaymentPct != null) {
+      ctx.addIssue({ code: "custom", message: "debts.errors.minimumBothSet", path: ["minimumPaymentPct"] });
+    }
+  });
+
 // A closed statement as the ledger holds it (RF-129): its figures signed, its days in order.
 const restoredStatementSchema = z
   .object({
@@ -138,7 +156,7 @@ const createSchemas = {
   budgets: createBudgetSchema.extend(restoredFields),
   goals: createGoalSchema.omit({ initialContribution: true }).extend(restoredFields),
   goalContributions: restoredContributionSchema,
-  debts: debtTermsSchema,
+  debts: restoredDebtTermsSchema,
   statements: restoredStatementSchema,
 } as const;
 
@@ -760,7 +778,7 @@ function resolveAndShape(
         object: {
           accountId: resolveInto(data.account, refs.accounts, "account"),
           debtKind: data.debtKind,
-          annualRate: data.annualRate,
+          annualRate: data.annualRate ?? null,
           minimumPayment: data.minimumPayment ?? null,
           minimumPaymentPct: data.minimumPaymentPct ?? null,
           creditLimit: data.creditLimit ?? null,

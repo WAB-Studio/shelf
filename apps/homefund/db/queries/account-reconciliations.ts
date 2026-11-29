@@ -484,6 +484,15 @@ function mapManyRefusal(error: unknown, args: ReconcileManyArgs): ManyRefusal {
   throw error;
 }
 
+// What purchases in another currency still waiting to be billed add to the card's debt, in its settlement currency
+// (RF-285, RF-325): the one expression the reconcile overview and the cupo read, so the two never differ.
+const toBillSql = sql<string>`coalesce((
+  select sum(case when t.from_account_id = accounts.id then t.counter_amount_cents else -t.counter_amount_cents end)
+  from transactions t
+  where (t.from_account_id = accounts.id or t.to_account_id = accounts.id)
+    and t.currency <> accounts.settlement_currency and t.counter_is_estimate
+), 0)::text`;
+
 export type ReconcileOverviewRow = {
   id: string;
   name: string;
@@ -537,12 +546,7 @@ export async function listReconcileOverview(
         creditLimitCents: sql<
           string | null
         >`(select dt.credit_limit_cents::text from debt_terms dt where dt.account_id = accounts.id)`,
-        toBillCents: sql<string>`coalesce((
-          select sum(case when t.from_account_id = accounts.id then t.counter_amount_cents else -t.counter_amount_cents end)
-          from transactions t
-          where (t.from_account_id = accounts.id or t.to_account_id = accounts.id)
-            and t.currency <> accounts.settlement_currency and t.counter_is_estimate
-        ), 0)::text`,
+        toBillCents: toBillSql,
       })
       .from(accounts)
       .where(
@@ -561,6 +565,43 @@ export async function listReconcileOverview(
       creditLimitCents: row.creditLimitCents === null ? null : Number(row.creditLimitCents),
       toBillCents: Number(row.toBillCents),
     }));
+  });
+}
+
+export type CardCupo = {
+  kind: "asset" | "liability";
+  subtype: string;
+  currency: CurrencyCode;
+  creditLimitCents: number | null;
+  toBillCents: number;
+};
+
+/**
+ * What the cupo needs of one account: its kind, its limit and the figure still to bill (RF-325). ONE round
+ * trip under the caller's policies. Null when the account is absent or hidden from them.
+ */
+export async function getCardCupo(accountId: string, outerTx?: Transaction): Promise<CardCupo | null> {
+  return withUserDbOrTx(outerTx, async (tx) => {
+    const [row] = await tx
+      .select({
+        kind: accounts.kind,
+        subtype: accounts.subtype,
+        currency: accounts.settlementCurrency,
+        creditLimitCents: sql<
+          string | null
+        >`(select dt.credit_limit_cents::text from debt_terms dt where dt.account_id = accounts.id)`,
+        toBillCents: toBillSql,
+      })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+
+    return row
+      ? {
+          ...row,
+          creditLimitCents: row.creditLimitCents === null ? null : Number(row.creditLimitCents),
+          toBillCents: Number(row.toBillCents),
+        }
+      : null;
   });
 }
 
