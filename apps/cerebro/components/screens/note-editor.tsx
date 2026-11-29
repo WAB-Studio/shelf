@@ -1,0 +1,197 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
+
+import { saveExisting, type Current } from "@/app/actions/notes";
+import { Bar, Button, Compare, MonoField, Panel, Row, Stack, Text, Unsaved, Version } from "@/components/ui";
+import { agoUnit } from "@/lib/notes/ago";
+import { failureOf, saveSchema, type NoteFailure } from "@/lib/notes/schema";
+import { MarkdownBody, type KnownEntries } from "./markdown-body";
+import { useProblems } from "./problems";
+
+type Props = {
+  note: { id: string; title: string; folder: string; body: string; version: number };
+  known: KnownEntries;
+  startEditing: boolean;
+  chip: ReactNode;
+  menu: ReactNode;
+  intro: ReactNode;
+  // The body as the server rendered it, shown until «Editar».
+  children: ReactNode;
+};
+
+// Where a line starts and ends in the text, to put the caret on the line a refusal names (RC-26).
+function lineRange(text: string, line: number): [number, number] {
+  const lines = text.split("\n");
+  const start = lines.slice(0, line - 1).reduce((sum, each) => sum + each.length + 1, 0);
+  return [start, start + (lines[line - 1]?.length ?? 0)];
+}
+
+// RC-29, RC-09: the body as a mono field with a preview, saved under the version it was edited from.
+export function NoteEditor({ note, known, startEditing, chip, menu, intro, children }: Props) {
+  const t = useTranslations("note");
+  const format = useFormatter();
+  const router = useRouter();
+  const problems = useProblems();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [editing, setEditing] = useState(startEditing);
+  const [preview, setPreview] = useState(false);
+  const [text, setText] = useState(note.body);
+  const [problem, setProblem] = useState<{ message: string; secret: boolean } | null>(null);
+  const [conflict, setConflict] = useState<Current | null>(null);
+  const [pending, startTransition] = useTransition();
+  const dirty = editing && text !== note.body;
+
+  function refuse(message: string, failure?: NoteFailure) {
+    const secret = failure?.kind !== undefined && failure.field === "body";
+    setProblem({ message, secret });
+    if (failure?.kind !== undefined && secret) {
+      setPreview(false);
+      const [start, end] = lineRange(text, failure.line);
+      requestAnimationFrame(() => {
+        field.current?.focus();
+        field.current?.setSelectionRange(start, end);
+      });
+    }
+  }
+
+  function save(from = note.version) {
+    if (pending) return;
+    const input = { id: note.id, baseVersion: from, title: note.title, folder: note.folder, body: text };
+    const parsed = saveSchema.safeParse(input);
+    if (!parsed.success) {
+      const failure = failureOf(parsed.error);
+      refuse(problems.failure(failure), failure);
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const result = await saveExisting(input);
+        if (result.ok) {
+          setProblem(null);
+          setConflict(null);
+          setEditing(false);
+          router.replace(`/notas/${note.id}`);
+          router.refresh();
+        } else if (result.reason === "conflict") {
+          setProblem(null);
+          setConflict(result.current);
+        } else {
+          refuse(problems.refusal(result), "failure" in result ? result.failure : undefined);
+        }
+      } catch {
+        refuse(problems.refusal({ ok: false, reason: "failed", otherId: null, detail: null }));
+      }
+    });
+  }
+
+  function cancel() {
+    if (dirty && !window.confirm(t("leave"))) return;
+    setText(note.body);
+    setProblem(null);
+    setConflict(null);
+    setEditing(false);
+    router.replace(`/notas/${note.id}`);
+  }
+
+  // The latest save and the leave guard, read by listeners that are registered once.
+  const latest = useRef({ save, dirty });
+  useEffect(() => {
+    latest.current = { save, dirty };
+  });
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        latest.current.save();
+      }
+    };
+    // Closing the tab and following any link inside the app both ask first.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (latest.current.dirty) event.preventDefault();
+    };
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest("a[href]");
+      if (!link || !latest.current.dirty || link.getAttribute("target") === "_blank") return;
+      if (!window.confirm(t("leave"))) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [editing, t]);
+
+  // «Usar la de ahora»: drops this edit and reads what is saved.
+  function takeTheirs() {
+    setConflict(null);
+    setEditing(false);
+    router.replace(`/notas/${note.id}`);
+    router.refresh();
+  }
+
+  if (!editing) {
+    return (
+      <>
+        <Bar start={chip}>
+          <Button variant="soft" onClick={() => setEditing(true)}>{t("edit")}</Button>
+          {menu}
+        </Bar>
+        {intro}
+        {children}
+      </>
+    );
+  }
+
+  const now = new Date();
+  return (
+    <>
+      <Bar start={chip}>
+        {dirty ? <Unsaved>{t("unsaved")}</Unsaved> : null}
+        {problem && !problem.secret ? <Text error>{problem.message}</Text> : null}
+        <Button disabled={pending} onClick={() => save()}>{t(pending ? "saving" : "save")}</Button>
+        <Button variant="soft" disabled={pending} onClick={cancel}>{t("cancel")}</Button>
+      </Bar>
+      {intro}
+      {conflict ? (
+        <Panel>
+          <Text>{t("conflict", { from: t(conflict.savedFrom === "claude" ? "fromClaude" : "fromWeb"), when: format.relativeTime(new Date(conflict.savedAt), { now, unit: agoUnit(new Date(conflict.savedAt), now) }) })}</Text>
+          <Compare>
+            <Version caption={t("mine")}>{text}</Version>
+            <Version caption={t("theirs")}>{conflict.body}</Version>
+          </Compare>
+          <Row>
+            <Button disabled={pending} onClick={() => save(conflict.version)}>{t("keepMine")}</Button>
+            <Button variant="soft" onClick={takeTheirs}>{t("useTheirs")}</Button>
+            <Button
+              variant="soft"
+              onClick={() => {
+                void navigator.clipboard?.writeText(text).catch(() => undefined);
+                takeTheirs();
+              }}
+            >
+              {t("copyMine")}
+            </Button>
+          </Row>
+        </Panel>
+      ) : null}
+      <Stack>
+        <Row>
+          <Button variant={preview ? "soft" : "solid"} onClick={() => setPreview(false)}>{t("text")}</Button>
+          <Button variant={preview ? "solid" : "soft"} onClick={() => setPreview(true)}>{t("preview")}</Button>
+        </Row>
+        {preview ? <MarkdownBody body={text} known={known} /> : <MonoField ref={field} label={t("body")} value={text} onChange={(event) => setText(event.target.value)} />}
+        {problem?.secret ? <Text error>{problem.message}</Text> : null}
+      </Stack>
+    </>
+  );
+}

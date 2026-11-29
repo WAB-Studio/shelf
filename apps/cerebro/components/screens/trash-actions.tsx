@@ -1,0 +1,55 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+
+import { purge, restore } from "@/app/actions/notes";
+import { Button, Form, Modal, Row, Text } from "@/components/ui";
+import { useProblems } from "./problems";
+
+// RC-08: «Restaurar» and «Eliminar para siempre», the second asking with the note's name.
+export function TrashActions({ id, title }: { id: string; title: string }) {
+  const t = useTranslations("trash");
+  const router = useRouter();
+  const problems = useProblems();
+  const [asking, setAsking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function run(action: typeof restore | typeof purge, then: () => void) {
+    if (pending) return;
+    startTransition(async () => {
+      try {
+        const result = await action(id);
+        if (result.ok) {
+          then();
+          router.refresh();
+        } else {
+          setMessage(result.reason === "title_taken" ? t("takenBy") : problems.refusal(result));
+        }
+      } catch {
+        setMessage(problems.refusal({ ok: false, reason: "failed", otherId: null, detail: null }));
+      }
+    });
+  }
+
+  return (
+    <>
+      <Row>
+        <Button variant="soft" disabled={pending} onClick={() => run(restore, () => setMessage(null))}>{t("restore")}</Button>
+        <Button variant="soft" color="red" disabled={pending} onClick={() => { setMessage(null); setAsking(true); }}>{t("purge")}</Button>
+      </Row>
+      {message && !asking ? <Text error>{message}</Text> : null}
+      <Modal open={asking} onClose={() => setAsking(false)} title={t("purgeTitle", { title })} description={t("purgeText")}>
+        <Form onSubmit={(event) => { event.preventDefault(); run(purge, () => setAsking(false)); }}>
+          {message ? <Text error>{message}</Text> : null}
+          <Row>
+            <Button type="submit" color="red" disabled={pending}>{t("purgeConfirm", { title })}</Button>
+            <Button type="button" variant="soft" onClick={() => setAsking(false)}>{t("cancel")}</Button>
+          </Row>
+        </Form>
+      </Modal>
+    </>
+  );
+}

@@ -136,6 +136,11 @@
   background: var(--cb-panel);
 }
 
+.noteRowCurrent {
+  border: 1px solid var(--cb-accent);
+  background: var(--cb-raised);
+}
+
 .noteTitle {
   color: var(--cb-ink);
   font-weight: 600;
