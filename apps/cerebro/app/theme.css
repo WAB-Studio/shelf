@@ -1,0 +1,35 @@
+/* docs/cerebro/DESIGN.md «Colour». The field, the panels and the ink; Radix's teal scale is pulled to #5EEAD4. */
+:root {
+  --cb-field: #0b0e13;
+  --cb-glow: #132030;
+  --cb-panel: rgba(19, 25, 34, 0.92);
+  --cb-panel-edge: #253042;
+  --cb-raised: #171d26;
+  --cb-ink: #e6e9ef;
+  --cb-body: #d3d8e2;
+  --cb-muted: #8b95a7; /* 6.3:1 on the field */
+  --cb-accent: #5eead4;
+  --cb-accent-ink: #0b0e13;
+  --cb-pending: #fbbf24;
+  --cb-pending-text: #fcd34d;
+}
+
+.radix-themes {
+  --accent-9: #5eead4;
+  --accent-10: #7ef0de;
+  --accent-11: #5eead4;
+  --accent-contrast: #0b0e13;
+  --color-background: #0b0e13;
+  --color-panel-solid: #171d26;
+  --default-font-family: var(--font-sans), system-ui, sans-serif;
+  --heading-font-family: var(--font-display), var(--font-sans), sans-serif;
+  --code-font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 45%, var(--cb-glow) 0%, var(--cb-field) 62%) var(--cb-field);
+  color: var(--cb-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

@@ -3,7 +3,7 @@ description: Start the local Supabase stack on the runner, migrate it and point 
 
 inputs:
   apps:
-    description: Space-separated apps that get an .env.local (homefund, timelog, wordbook).
+    description: Space-separated apps that get an .env.local (homefund, timelog, wordbook, cerebro).
     required: true
 
 runs:
@@ -26,7 +26,7 @@ runs:
         echo "images loaded in $((SECONDS - start))s"
 
     # `start` generates the ES256 key (signing_keys.json is gitignored), pulls
-    # what is missing, boots the stack and applies all three migration chains.
+    # what is missing, boots the stack and applies every app's migration chain.
     - name: Start the stack and migrate
       shell: bash
       run: |

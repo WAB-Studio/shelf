@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+export const DIARY_FOLDER = "Diario";
+
+export type DiaryEntryFailure = "entryEmpty" | "entryTooLong" | "entryInvalid";
+
+// One line (RC-12): the diary entry is a bullet, so a break would end it. Each message is the key the form shows.
+export const diaryEntrySchema = z
+  .string()
+  .trim()
+  .min(1, "entryEmpty")
+  .max(2000, "entryTooLong")
+  .regex(/^[^\r\n]+$/, "entryInvalid");
+
+// The entry as it is written, or the refusal the schema gives it.
+export function parseDiaryEntry(text: string): { line: string; error?: undefined } | { line?: undefined; error: DiaryEntryFailure } {
+  const parsed = diaryEntrySchema.safeParse(text);
+  return parsed.success ? { line: parsed.data } : { error: parsed.error.issues[0].message as DiaryEntryFailure };
+}
+
+const parts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Bogota",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// The civil day in Bogotá (the title of its note, RC-10) and the time of day (RC-12).
+export function bogotaNow(at: Date = new Date()): { date: string; time: string } {
+  const p = Object.fromEntries(parts.formatToParts(at).map((part) => [part.type, part.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+export const diaryLine = (time: string, text: string) => `- ${time} ${text}`;

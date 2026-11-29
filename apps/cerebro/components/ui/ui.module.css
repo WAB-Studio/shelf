@@ -1,0 +1,277 @@
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.content {
+  min-width: 0;
+  padding: 24px 20px 112px;
+}
+
+.center {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 20px;
+}
+
+.card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 23px;
+  background: var(--cb-panel);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--cb-ink);
+}
+
+.mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cb-accent);
+  box-shadow: 0 0 18px var(--cb-accent);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.meta {
+  margin: 0;
+  color: var(--cb-muted);
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  color: var(--cb-pending-text);
+}
+
+.empty {
+  max-width: 420px;
+  margin: 18vh auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.emptyPoint {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cb-muted);
+  opacity: 0.5;
+  box-shadow: 0 0 14px var(--cb-muted);
+}
+
+.chip {
+  --chip: var(--cb-muted);
+  padding: 6px 12px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 999px;
+  color: var(--chip);
+  font-size: 14px;
+}
+
+.chip[aria-current="true"] {
+  border-color: var(--cb-accent);
+  background: var(--cb-raised);
+}
+
+.group {
+  --group: var(--cb-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupLabel {
+  margin: 0;
+  color: var(--group);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.noteRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--cb-panel);
+}
+
+.noteRowCurrent {
+  border: 1px solid var(--cb-accent);
+  background: var(--cb-raised);
+}
+
+.noteTitle {
+  color: var(--cb-ink);
+  font-weight: 600;
+}
+
+.snippet {
+  margin: 0;
+  color: var(--cb-ink);
+  line-height: 1.5;
+}
+
+.tags {
+  margin: 0;
+  color: var(--cb-accent);
+  font-size: 13px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 68ch;
+}
+
+.line {
+  margin: 0;
+  line-height: 28px;
+}
+
+.dock {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 23px;
+  background: var(--cb-panel);
+  backdrop-filter: blur(12px);
+  /* Phone: the floating bottom bar. */
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  flex-direction: row;
+}
+
+.dockLink {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--cb-muted);
+}
+
+.dockLink:hover {
+  color: var(--cb-ink);
+  background: var(--cb-raised);
+}
+
+.dockLink[aria-current="page"] {
+  color: var(--cb-accent);
+  background: var(--cb-raised);
+}
+
+.dockLink:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: 2px;
+}
+
+/* «Exportar» is not on the phone's bar (DESIGN «Teléfono»). */
+.notOnPhone {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .notOnPhone {
+    display: grid;
+  }
+
+  .dock {
+    left: 16px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+  }
+
+  .content {
+    padding: 24px 24px 24px 96px;
+  }
+}
+
+.details {
+  padding: 14px 18px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 14px;
+  background: var(--cb-panel);
+}
+
+.summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.details[open] > .summary {
+  margin-bottom: 14px;
+}
+
+.code {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--cb-raised);
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--cb-panel);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
