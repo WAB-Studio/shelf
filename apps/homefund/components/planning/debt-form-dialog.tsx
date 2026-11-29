@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { createCardAction, saveCardTermsAction } from "@/app/actions/cards";
 import { createAccountAction } from "@/app/actions/accounts";
 import { saveDebtTermsAction } from "@/app/actions/debt-terms";
 import {
@@ -48,8 +49,11 @@ import {
   type CreateAccountInput,
 } from "@/lib/validation/account";
 import {
+  cardTermsSchema,
   debtTermsSchema,
   fractionToPercent,
+  requireCardLimit,
+  requireRateOnLoan,
   type DebtTermsInput,
 } from "@/lib/validation/debt-terms";
 
@@ -96,7 +100,9 @@ function requireLoanInstallment(
     ctx.addIssue({ code: "custom", message: "debts.errors.installmentRequired", path: ["minimumPayment"] });
   }
 }
-const createLoanSchema = createDebtSchema.superRefine(requireLoanInstallment);
+// A card is opened with its cupo and may go without a rate; a loan needs its cuota and its rate (RF-322, RF-321).
+const createCardFormSchema = createDebtSchema.superRefine(requireCardLimit);
+const createLoanSchema = createDebtSchema.superRefine(requireLoanInstallment).superRefine(requireRateOnLoan);
 const termsLoanSchema = debtTermsSchema.superRefine(
   // The terms half carries no subtype: only the loan form reaches it asking for a cuota.
   (data, ctx) => requireLoanInstallment({ subtype: data.debtKind === "installment" ? "loan" : "card", minimumPayment: data.minimumPayment }, ctx),
@@ -227,8 +233,8 @@ function DebtForm({
   const form = useForm<DebtFormValues>({
     // useForm reads the option on every render, so the resolver follows the mode.
     resolver: (isCreate
-      ? zodResolver(isLoan ? createLoanSchema : createDebtSchema)
-      : zodResolver(isLoan ? termsLoanSchema : debtTermsSchema)) as unknown as Resolver<DebtFormValues>,
+      ? zodResolver(isLoan ? createLoanSchema : createCardFormSchema)
+      : zodResolver(isLoan ? termsLoanSchema : cardTermsSchema)) as unknown as Resolver<DebtFormValues>,
     defaultValues: {
       accountId: account?.accountId ?? "",
       name: "",
@@ -242,7 +248,8 @@ function DebtForm({
       // «¿Desde cuándo la tienes?»: today unless the person says it began earlier.
       balanceOn: todayInBogota(),
       debtKind: isLoan ? "installment" : "revolving",
-      annualRate: stored ? fractionToPercent(stored.annualRate) : "",
+      // A cupo-only card stores a placeholder rate: it opens empty so saving never writes a made-up 0 %.
+      annualRate: stored && !stored.rateMissing ? fractionToPercent(stored.annualRate) : "",
       minimumMode: stored?.minimumPaymentPct != null ? "pct" : "fixed",
       minimumPayment:
         stored?.fixedMinimumCents != null ? amountToInput(stored.fixedMinimumCents, accountCurrency, locale) : null,
@@ -264,14 +271,23 @@ function DebtForm({
   });
   // Why the last submit failed: someone else's terms landed first, or ours did not.
   const [refusal, setRefusal] = useState<"errors.stale" | "termsNotSaved" | null>(null);
-  const saveTerms = useAction(saveDebtTermsAction, {
+  const saveLoanTerms = useAction(saveDebtTermsAction, {
     onError: (result) => {
       if (result.error.serverError === "errors.stale") setRefusal("errors.stale");
       else onActionError(result);
     },
   });
 
-  const isPending = createAccount.isPending || saveTerms.isPending;
+  const createCard = useAction(createCardAction, { onError: onActionError });
+  const saveCardTerms = useAction(saveCardTermsAction, {
+    onError: (result) => {
+      if (result.error.serverError === "errors.stale") setRefusal("errors.stale");
+      else onActionError(result);
+    },
+  });
+  const saveTerms = isLoan ? saveLoanTerms : saveCardTerms;
+
+  const isPending = createAccount.isPending || createCard.isPending || saveLoanTerms.isPending || saveCardTerms.isPending;
 
   // Drives which minimum input shows; the toggle nulls the other value so the
   // schema's amount-XOR-percentage check can never fail through this form.
@@ -286,7 +302,8 @@ function DebtForm({
     return {
       accountId,
       debtKind: isLoan ? "installment" : "revolving",
-      annualRate: values.annualRate,
+      // Blank is no rate on a card; a loan never reaches here without one.
+      annualRate: values.annualRate.trim() === "" ? undefined : values.annualRate,
       minimumPayment: values.minimumPayment,
       minimumPaymentPct: values.minimumPaymentPct,
       creditLimit: values.creditLimit,
@@ -317,7 +334,7 @@ function DebtForm({
       // Step one: the account. A liability's opening balance is submitted as a
       // positive string in the currency it settles in; the query signs it
       // negative from its kind.
-      const created = await createAccount.executeAsync({
+      const accountFields = {
         name: values.name,
         kind: "liability",
         subtype,
@@ -327,7 +344,11 @@ function DebtForm({
         settlementCurrency: values.settlementCurrency,
         amount: values.amount,
         balanceOn: values.balanceOn,
-      } satisfies CreateAccountInput);
+      } satisfies CreateAccountInput;
+      // A card lands with its cupo in the same write (RF-322).
+      const created = isLoan
+        ? await createAccount.executeAsync(accountFields)
+        : await createCard.executeAsync({ ...accountFields, creditLimit: values.creditLimit });
 
       const createdAccountId = created?.data?.accountId;
       if (!createdAccountId) return;
@@ -608,7 +629,6 @@ function DebtForm({
                   <FieldLabel htmlFor="debt-credit-limit">
                     <Flex as="span" align="center" gap="1">
                       {t("creditLimitLabel")}
-                      {optional}
                     </Flex>
                   </FieldLabel>
                   <FieldControl>
@@ -622,6 +642,7 @@ function DebtForm({
                       disabled={isPending}
                     />
                   </FieldControl>
+                  <FieldDescription>{t("cupoTotalHint")}</FieldDescription>
                   <FieldMessage error={fieldState.error} />
                 </Field>
               )}
@@ -717,7 +738,12 @@ function DebtForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="debt-rate">{t("annualRateLabel")}</FieldLabel>
+              <FieldLabel htmlFor="debt-rate">
+                <Flex as="span" align="center" gap="1">
+                  {t("annualRateLabel")}
+                  {!isLoan && optional}
+                </Flex>
+              </FieldLabel>
               <FieldControl>
                 <TextField.Root {...field} id="debt-rate" size="3" inputMode="decimal" disabled={isPending} />
               </FieldControl>
