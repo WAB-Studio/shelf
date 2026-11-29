@@ -25,7 +25,7 @@ ui»), B on its own (light, pills) and C (editorial).
 - **Accent: teal** `#5EEAD4`. The selected note, the current section, the primary button (text `#0B0E13` on it).
 - **A colour per folder**, written once in `components/ui/theme`: Equipos teal `#5EEAD4`, Personal blue `#7DB2FF`,
   Compras orange `#FDBA74`, Diario violet `#C4B5FD`, the root grey `#E5E7EB`. A folder past these five takes the next
-  of a fixed list of six more, by creation order; it never changes once given.
+  of a fixed list of six more, chosen by its name; it never changes. A subfolder wears its top folder's colour.
 - **Pending link** (RC-03): amber `#FBBF24` dashed ring and dashed line, label `#FCD34D` in italic.
 - Radix Themes: `appearance="dark"`, `accentColor="teal"` re-tuned to the scale above, `grayColor="slate"`,
   `radius="large"`.

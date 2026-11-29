@@ -31,11 +31,9 @@
   },
   "map": {
     "title": "Mapa",
-    "emptyTitle": "Tu Cerebro está vacío.",
     "empty": "Tu Cerebro está vacío. Crea una nota o conecta a Claude para que empiece a recordar.",
     "createNote": "Crear una nota",
-    "connectClaude": "Conectar a Claude",
-    "emptyPoint": "Un punto aún sin nota"
+    "connectClaude": "Conectar a Claude"
   },
   "pages": {
     "today": "Hoy",

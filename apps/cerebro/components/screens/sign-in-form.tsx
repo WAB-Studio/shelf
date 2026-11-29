@@ -7,15 +7,15 @@ import { sendSignInCode, verifySignInCode } from "@/app/actions/sign-in";
 import { Button, Field, Form, Stack, Text } from "@/components/ui";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
 
-type Failure = "emailInvalid" | "notAllowed" | "sendFailed" | "rateLimited" | "codeInvalid" | "linkInvalid";
+export type Failure = "emailInvalid" | "notAllowed" | "sendFailed" | "rateLimited" | "codeInvalid" | "linkInvalid";
 
 // RC-27: an address, then the six digits it was sent.
-export function SignInForm({ linkError }: { linkError: boolean }) {
+export function SignInForm({ initialFailure }: { initialFailure: Failure | null }) {
   const t = useTranslations("signIn");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(linkError ? "linkInvalid" : null);
+  const [failure, setFailure] = useState<Failure | null>(initialFailure);
   const [pending, startTransition] = useTransition();
 
   function askCode(event: React.FormEvent<HTMLFormElement>) {
@@ -25,9 +25,13 @@ export function SignInForm({ linkError }: { linkError: boolean }) {
       return;
     }
     startTransition(async () => {
-      const result = await sendSignInCode(email);
-      setFailure(result.ok ? null : result.error);
-      if (result.ok) setSent(true);
+      try {
+        const result = await sendSignInCode(email);
+        setFailure(result.ok ? null : result.error);
+        if (result.ok) setSent(true);
+      } catch {
+        setFailure("sendFailed");
+      }
     });
   }
 
@@ -38,8 +42,13 @@ export function SignInForm({ linkError }: { linkError: boolean }) {
       return;
     }
     startTransition(async () => {
-      const result = await verifySignInCode(email, code);
-      setFailure(result.error);
+      try {
+        // A success redirects and resolves to nothing.
+        const result = await verifySignInCode(email, code);
+        if (result) setFailure(result.error);
+      } catch {
+        setFailure("codeInvalid");
+      }
     });
   }
 

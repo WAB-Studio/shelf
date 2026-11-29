@@ -5,7 +5,7 @@ import { Button as RadixButton, TextField } from "@radix-ui/themes";
 import styles from "./ui.module.css";
 
 export { AppTheme } from "./app-theme";
-export { assignFolderColours, ROOT_COLOUR } from "./theme";
+export { folderColour, ROOT_COLOUR } from "./theme";
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -56,9 +56,9 @@ export function Text({ error, children }: { error?: boolean; children: ReactNode
 }
 
 // What a screen says when it has nothing: the dim point, the sentence, then its actions.
-export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
+export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <section className={styles.empty} aria-label={title}>
+    <section className={styles.empty}>
       <span className={styles.emptyPoint} aria-hidden="true" />
       {children}
     </section>

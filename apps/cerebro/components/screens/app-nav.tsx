@@ -20,7 +20,7 @@ export function AppNav() {
   return (
     <Dock label={t("label")}>
       {links.map((link) => (
-        <DockLink key={link.href} {...link} current={link.href === "/" ? path === "/" : path.startsWith(link.href)} />
+        <DockLink key={link.href} {...link} current={link.href === "/" ? path === "/" : path === link.href || path.startsWith(`${link.href}/`)} />
       ))}
     </Dock>
   );

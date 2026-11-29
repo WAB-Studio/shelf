@@ -15,7 +15,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <Centered>
       <Brand name={common("brand")} label={common("mark")} />
       <Title>{t("title")}</Title>
-      <SignInForm linkError={error !== undefined} />
+      <SignInForm initialFailure={error === undefined ? null : error === "notAllowed" ? "notAllowed" : "linkInvalid"} />
     </Centered>
   );
 }

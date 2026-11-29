@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MapPage() {
   const t = await getTranslations("map");
   return (
-    <EmptyState title={t("emptyTitle")}>
+    <EmptyState>
       <Text>{t("empty")}</Text>
       <Row>
         <ButtonLink solid href="/notas">{t("createNote")}</ButtonLink>

@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 
 import { isEmailAllowed } from "@/lib/auth";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
-import { supabaseConfig } from "@/lib/env";
+import { env, supabaseConfig } from "@/lib/env";
 
 export type SendCodeResult = { ok: true } | { ok: false; error: "emailInvalid" | "notAllowed" | "sendFailed" | "rateLimited" };
 
-export type VerifyCodeResult = { ok: false; error: "emailInvalid" | "codeInvalid" | "rateLimited" };
+export type VerifyCodeResult = { ok: false; error: "emailInvalid" | "notAllowed" | "codeInvalid" | "rateLimited" };
 
 // Asks for the sign-in code (RC-27). Sign-up stays closed: only a listed address is asked of Auth, and Auth creates no user.
 export async function sendSignInCode(email: string): Promise<SendCodeResult> {
@@ -18,7 +18,7 @@ export async function sendSignInCode(email: string): Promise<SendCodeResult> {
   if (!(await isEmailAllowed(parsed.data))) return { ok: false, error: "notAllowed" };
 
   const supabase = await createSupabaseServerClient(supabaseConfig);
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: false } });
+  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: false, emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/confirm` } });
   if (error) {
     console.error("sign-in code request failed", error);
     return { ok: false, error: error.status === 429 ? "rateLimited" : "sendFailed" };
@@ -32,6 +32,8 @@ export async function verifySignInCode(email: string, code: string): Promise<Ver
   const parsedCode = signInCodeSchema.safeParse(code);
   if (!parsedEmail.success) return { ok: false, error: "emailInvalid" };
   if (!parsedCode.success) return { ok: false, error: "codeInvalid" };
+  // A code asked of Auth for another app of the same project must not open this one.
+  if (!(await isEmailAllowed(parsedEmail.data))) return { ok: false, error: "notAllowed" };
 
   const supabase = await createSupabaseServerClient(supabaseConfig);
   const { error } = await supabase.auth.verifyOtp({ email: parsedEmail.data, token: parsedCode.data, type: "email" });
