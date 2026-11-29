@@ -44,10 +44,10 @@ AS $$
       'g') with ordinality as m(g, ord)
 $$;
 --> statement-breakpoint
--- A stored generated column keeps what the old function computed; rewriting each row recomputes it. The version
+-- A stored generated column keeps what the old function computed; rewriting each body that holds a backtick or a tilde (the only ones that can change) recomputes it. The version
 -- trigger is off for it: this is no save, so no note gains a version.
 ALTER TABLE cerebro.notes DISABLE TRIGGER notes_keep_version;
 --> statement-breakpoint
-UPDATE cerebro.notes SET body = body;
+UPDATE cerebro.notes SET body = body WHERE body ~ '[`~]';
 --> statement-breakpoint
 ALTER TABLE cerebro.notes ENABLE TRIGGER notes_keep_version;

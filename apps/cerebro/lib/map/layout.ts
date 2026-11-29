@@ -4,10 +4,13 @@ import { z } from "zod";
 export type Point = { x: number; y: number };
 export type Positions = Record<string, Point>;
 
-export const pointSchema = z.object({ x: z.number(), y: z.number() });
+const pointSchema = z.object({ x: z.number(), y: z.number() });
 // A place saved by the current algorithm carries its version; one saved before has none and is laid out again.
-export const LAYOUT_VERSION = 2;
-export const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION) });
+const LAYOUT_VERSION = 2;
+/** Reads a saved place: `{ x, y }` when the current layout wrote it, a failure otherwise. */
+export const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION) }).transform(({ x, y }) => ({ x, y }));
+/** The places as they are written down, each with the layout version. */
+export const stampPositions = (positions: Positions) => Object.fromEntries(Object.entries(positions).map(([id, at]) => [id, { ...at, v: LAYOUT_VERSION }]));
 // The saved layout: note id to its place. One schema for the browser and the server action.
 export const positionsSchema = z.record(z.uuid(), pointSchema).refine((positions) => Object.keys(positions).length <= 2500);
 
@@ -41,6 +44,11 @@ function mulberry32(seed: number) {
   };
 }
 
+const GOLDEN = 2.39996;
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+// The k-th point of a sunflower spiral about `start`, `step` apart.
+const spiral = (start: Point, step: number, k: number): Point => ({ x: start.x + step * Math.sqrt(k) * Math.cos(k * GOLDEN), y: start.y + step * Math.sqrt(k) * Math.sin(k * GOLDEN) });
+
 const mean = (points: Point[]): Point => ({ x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length });
 
 function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
@@ -50,7 +58,7 @@ function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
 }
 
 /** The smallest axis-aligned ellipse about the box centre that holds every point, grown by `padding`. */
-function fit(points: Point[], padding: number) {
+function islandOf(points: Point[], padding = ISLAND_PADDING) {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -180,9 +188,13 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
       if (beside.length) [base, jitter] = [mean(place(beside)), LINK_LENGTH];
       else if (anchored.length && elsewhere.length) {
         // The saved point of the folder that lies furthest toward the notes it links to.
-        const [dx, dy] = [mean(place(elsewhere)).x - centre.x, mean(place(elsewhere)).y - centre.y];
+        const goal = mean(place(elsewhere));
+        const [dx, dy] = [goal.x - centre.x, goal.y - centre.y];
         const length = Math.hypot(dx, dy) || 1;
-        const edge = anchored.reduce((best, j) => ((x[j] - centre.x) * dx + (y[j] - centre.y) * dy > (x[best] - centre.x) * dx + (y[best] - centre.y) * dy ? j : best));
+        const edge = anchored.reduce((best, j) => {
+          const along = (x[j] - centre.x) * dx + (y[j] - centre.y) * dy;
+          return along > best.along ? { j, along } : best;
+        }, { j: anchored[0], along: -Infinity }).j;
         base = { x: x[edge] + (dx / length) * LINK_LENGTH * 0.6, y: y[edge] + (dy / length) * LINK_LENGTH * 0.6 };
         jitter = LINK_LENGTH * 0.5;
       }
@@ -191,7 +203,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     }
     const grew = anchored.length < ids.length;
     if (grew) relax(x, y, ids, fixed, inFolder.get(folder) ?? [], centre, random, iterations);
-    const island = fit(place(ids), ISLAND_PADDING);
+    const island = islandOf(place(ids));
     clusters.push({ ids, x: island.cx, y: island.cy, r: Math.max(island.rx, island.ry), anchored: anchored.length > 0, grew });
   }
 
@@ -200,7 +212,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     cluster.y += dy;
     for (const i of cluster.ids) [x[i], y[i]] = [x[i] + dx, y[i] + dy];
   };
-  const meets = (a: Cluster, b: Cluster) => Math.hypot(b.x - a.x, b.y - a.y) < a.r + b.r + ISLAND_GAP;
+  const meets = (a: Point & { r: number }, b: Point & { r: number }) => distance(a, b) < a.r + b.r + ISLAND_GAP;
 
   // Largest first, each walked out along a spiral, from the notes it links to, to the first free spot. The step
   // grows with the cluster, so two hundred folders stay cheap.
@@ -215,11 +227,8 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     const step = Math.max(20, cluster.r / 2);
     // Folders linked to nothing start where the last one left off, less a few steps, so the walk does not retrace the full ring.
     let k = linked.length ? 1 : Math.max(1, Math.floor(((reached - 3 * step) / step) ** 2));
-    let spot = k === 1 ? start : { x: start.x + step * Math.sqrt(k) * Math.cos(k * 2.39996), y: start.y + step * Math.sqrt(k) * Math.sin(k * 2.39996) };
-    while (placed.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < cluster.r + other.r + ISLAND_GAP)) {
-      k++;
-      spot = { x: start.x + step * Math.sqrt(k) * Math.cos(k * 2.39996), y: start.y + step * Math.sqrt(k) * Math.sin(k * 2.39996) };
-    }
+    let spot = k === 1 ? start : spiral(start, step, k);
+    while (placed.some((other) => meets({ ...spot, r: cluster.r }, other))) spot = spiral(start, step, ++k);
     if (!linked.length) reached = Math.hypot(spot.x, spot.y);
     move(cluster, spot.x - cluster.x, spot.y - cluster.y);
     placed.push(cluster);
@@ -233,8 +242,9 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
       for (const b of placed.slice(ia + 1)) {
         if (!meets(a, b)) continue;
         moved = true;
-        const angle = Math.hypot(b.x - a.x, b.y - a.y) < 0.01 ? unit(String(ia), 4) * Math.PI * 2 : Math.atan2(b.y - a.y, b.x - a.x);
-        const gap = a.r + b.r + ISLAND_GAP - Math.hypot(b.x - a.x, b.y - a.y);
+        const apart = distance(a, b);
+        const angle = apart < 0.01 ? unit(String(ia), 4) * Math.PI * 2 : Math.atan2(b.y - a.y, b.x - a.x);
+        const gap = a.r + b.r + ISLAND_GAP - apart;
         const [dx, dy] = [Math.cos(angle) * gap, Math.sin(angle) * gap];
         const share = a.grew === b.grew ? 0.5 : a.grew ? 1 : 0;
         move(a, -dx * share, -dy * share);
@@ -252,7 +262,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     x[i] = base.x + (unit(nodes[i].id, 1) - 0.5) * LINK_LENGTH;
     y[i] = base.y + (unit(nodes[i].id, 2) - 0.5) * LINK_LENGTH;
   }
-  const grounds = [...members.values()].map((ids) => fit(place(ids), ISLAND_PADDING));
+  const grounds = [...members.values()].map((ids) => islandOf(place(ids)));
   for (let pass = 0; pass < 20; pass++) {
     let moved = false;
     for (const i of pending) {
@@ -269,7 +279,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
       }
       for (const j of pending) {
         if (j >= i) break;
-        const d = Math.hypot(x[i] - x[j], y[i] - y[j]);
+        const d = distance({ x: x[i], y: y[i] }, { x: x[j], y: y[j] });
         if (d >= PENDING_SPACE) continue;
         moved = true;
         const angle = d < 0.01 ? unit(nodes[i].id, 5) * Math.PI * 2 : Math.atan2(y[i] - y[j], x[i] - x[j]);
@@ -292,5 +302,5 @@ export function islands(nodes: { id: string; folder: string | null }[], position
     const at = positions[node.id];
     if (node.folder !== null && at) append(byFolder, node.folder, at);
   }
-  return [...byFolder].map(([folder, points]) => ({ folder, ...fit(points, padding) }));
+  return [...byFolder].map(([folder, points]) => ({ folder, ...islandOf(points, padding) }));
 }

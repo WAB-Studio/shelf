@@ -31,7 +31,7 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
   // Only a live note's place saved by the current layout survives (older ones are laid out again); the map may hold notes since deleted.
   for (const note of read?.notes ?? []) {
     const point = savedPointSchema.safeParse(raw[note.id]);
-    if (point.success) positions[note.id] = { x: point.data.x, y: point.data.y };
+    if (point.success) positions[note.id] = point.data;
   }
   return {
     rows: (read?.notes ?? []).map((note) => ({

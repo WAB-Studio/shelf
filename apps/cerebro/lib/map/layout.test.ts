@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Island, islands, LAYOUT_VERSION, layout, positionsSchema, savedPointSchema } from "./layout";
+import { type Island, islands, layout, positionsSchema, savedPointSchema, stampPositions } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -143,9 +143,10 @@ test("two hundred folders are laid out apart and fast", () => {
 });
 
 test("only a place saved by the current layout is trusted", () => {
-  assert.ok(savedPointSchema.safeParse({ x: 1, y: 2, v: LAYOUT_VERSION }).success);
+  const stamped = stampPositions({ a: { x: 1, y: 2 } }).a;
+  assert.deepEqual(savedPointSchema.parse(stamped), { x: 1, y: 2 });
   assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2 }).success);
-  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2, v: LAYOUT_VERSION - 1 }).success);
+  assert.ok(!savedPointSchema.safeParse({ ...stamped, v: stamped.v - 1 }).success);
 });
 
 test("the saved positions schema takes note ids and finite numbers only", () => {

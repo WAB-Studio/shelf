@@ -2,7 +2,7 @@
 
 import { sql, type SQL } from "drizzle-orm";
 
-import { LAYOUT_VERSION, positionsSchema, type Positions } from "@/lib/map/layout";
+import { positionsSchema, stampPositions, type Positions } from "@/lib/map/layout";
 import { withCerebroDb } from "@/lib/session";
 
 export type SaveLayoutResult = { ok: true } | { ok: false };
@@ -17,8 +17,7 @@ const live = (positions: SQL) => sql`(
 export async function saveLayout(positions: Positions): Promise<SaveLayoutResult> {
   const parsed = positionsSchema.safeParse(positions);
   if (!parsed.success) return { ok: false };
-  // Each place carries the layout version, so a later algorithm can tell what it may keep.
-  const stamped = Object.fromEntries(Object.entries(parsed.data).map(([id, at]) => [id, { ...at, v: LAYOUT_VERSION }]));
+  const stamped = stampPositions(parsed.data);
   try {
     await withCerebroDb((tx) =>
       tx.execute(sql`
