@@ -57,7 +57,7 @@ async function bodyOfVersion(id: string, version: number): Promise<string | null
 
 const stateOf = (note: NoteState) => ({ id: note.id, title: note.title, folder: note.folder, version: note.version, savedAt: iso(note.savedAt), savedFrom: note.savedFrom });
 
-// RC-25: what a write replaced, in the first page; `read_note` pages the rest.
+// RC-37: what a write replaced, in the first page; `read_note` pages the rest.
 async function replaced(id: string, version: number) {
   const body = await bodyOfVersion(id, version);
   return body === null ? null : pageOf(body, 0);

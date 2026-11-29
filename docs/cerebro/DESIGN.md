@@ -24,8 +24,9 @@ ui»), B on its own (light, pills) and C (editorial).
   `#253042`. **Raised** `#171D26`. **Ink** `#E6E9EF`, **body** `#D3D8E2`, **muted** `#8B95A7` (6.3:1 on the field).
 - **Accent: teal** `#5EEAD4`. The selected note, the current section, the primary button (text `#0B0E13` on it).
 - **A colour per folder**, written once in `components/ui/theme`: Equipos teal `#5EEAD4`, Personal blue `#7DB2FF`,
-  Compras orange `#FDBA74`, Diario violet `#C4B5FD`, the root grey `#E5E7EB`. A folder past these five takes the next
-  of a fixed list of six more, chosen by its name; it never changes. A subfolder wears its top folder's colour.
+  Compras orange `#FDBA74`, Diario violet `#C4B5FD`, Ideas pink `#F9A8D4`, Proyectos green `#86EFAC`, Finanzas yellow
+  `#FDE047`, Trabajo cyan `#67E8F9`, the root grey `#E5E7EB`. Any other folder takes one of a fixed list of six more,
+  chosen by its name; it never changes. A subfolder wears its top folder's colour.
 - **Pending link** (RC-03): amber `#FBBF24` dashed ring and dashed line, label `#FCD34D` in italic.
 - Radix Themes: `appearance="dark"`, `accentColor="teal"` re-tuned to the scale above, `grayColor="slate"`,
   `radius="large"`.
@@ -94,7 +95,14 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Other screens
 
-- **Hoy:** today's diary note, with «Agregar al diario…» at its foot; Enter adds the line. Empty: «Nada todavía hoy.»
+- **Reading screens** (Hoy, Notas): one column up to 1040 wide beside the dock; the title (Space Grotesk 34) with its line
+  under it («domingo, 29 de noviembre · 6 entradas», «18 notas») and a rule, the actions at its right.
+- **Hoy:** today's diary note as a timeline: the hour in teal mono in its own column, the words beside it with their
+  links drawn as in a note. At its foot the field «Agregar al diario…» on the panel ground with `Enter` at its end; Enter
+  adds the line. Empty: «Nada todavía hoy.»
+- **Notas:** one search field with its glass (Enter searches), the folders as chips with their colour's dot, then each
+  folder's label with its count over its notes as cards across the width: a bar of the folder's colour at the left, the
+  title, «hace…», two lines of the note's opening without its Markdown.
 - **Historial:** versions (when, from where, size), the chosen one rendered beside, «Restaurar esta».
 - **Papelera:** each note with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
 - **Claude:** «Claude lee y escribe tus notas con estas conexiones.», the keys (name, created, last used, «Revocar»), a

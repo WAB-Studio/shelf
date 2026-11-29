@@ -21,7 +21,7 @@ test("every tool has a Spanish title and a description, and read_index says when
   assert.match(descriptionOf("read_index"), /al empezar una conversación/);
 });
 
-test("annotations follow RC-25 and none is open-world", () => {
+test("annotations follow RC-37 and none is open-world", () => {
   for (const name of ["read_index", "search_notes", "read_note", "list_backlinks"] as const) assert.equal(tools[name].annotations.readOnlyHint, true, name);
   for (const name of ["write_note", "edit_note"] as const) {
     assert.equal(tools[name].annotations.readOnlyHint, false);

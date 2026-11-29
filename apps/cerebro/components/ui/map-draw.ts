@@ -39,15 +39,49 @@ export const radiusOf = (node: MapNode, compact: boolean) => (compact ? 10 + 4 *
 /** A point's radius on screen, never under 3 px. */
 export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact">) => Math.max(radiusOf(node, scene.compact) * scene.view.k, 3);
 
-/** The view that shows every point and island with a small margin; a map of one to three notes is not blown up. */
-export function fitView(nodes: MapNode[], positions: Positions, width: number, height: number, margin = 40): View {
+export type Insets = { top: number; right: number; bottom: number; left: number };
+
+// The panels over the map: the search on top, the dock at the left, the toggles and the bar at the bottom.
+export const mapInsets = (width: number): Insets =>
+  width < 700 ? { top: 150, right: 20, bottom: 112, left: 20 } : { top: 88, right: 48, bottom: 88, left: 104 };
+
+// An island's capital label, in screen pixels: it does not scale with the map, so the fit makes room for it.
+const islandLabelWidth = (folder: string, count: number) => (folder.length + String(count).length + 1) * 10 + 16;
+
+/** The view that shows every point, island and island label inside the panels; a map of one to three notes is not blown up. */
+export function fitView(nodes: MapNode[], positions: Positions, width: number, height: number, inset: number | Insets = 40): View {
+  const pad = typeof inset === "number" ? { top: inset, right: inset, bottom: inset, left: inset } : inset;
   const points = nodes.flatMap((node) => (positions[node.id] ? [positions[node.id]] : []));
   if (points.length === 0 || width === 0) return { x: width / 2, y: height / 2, k: 1 };
-  const spans = [...points.map(({ x, y }) => [x, x, y, y]), ...blobs(nodes, positions).flatMap((b) => b.outlines.flat().map(({ x, y }) => [x, x, y, y]))];
-  const [x0, x1, y0, y1] = [Math.min(...spans.map((b) => b[0])), Math.max(...spans.map((b) => b[1])), Math.min(...spans.map((b) => b[2])), Math.max(...spans.map((b) => b[3]))];
+  const islands = blobs(nodes, positions);
+  const outline = [...points, ...islands.flatMap((b) => b.outlines.flat())];
+  const box = (k: number) => {
+    const xs = outline.map((p) => p.x);
+    const ys = outline.map((p) => p.y);
+    const y1 = Math.max(...ys);
+    let [x0, x1, y0] = [Math.min(...xs), Math.max(...xs), Math.min(...ys)];
+    // Each label sits centred near its island's top; at scale k it reaches half its width either side.
+    for (const island of islands) {
+      const ring = island.outlines.flat();
+      const ix = ring.map((p) => p.x);
+      const centre = (Math.min(...ix) + Math.max(...ix)) / 2;
+      const half = islandLabelWidth(island.folder, island.count) / 2 / k;
+      x0 = Math.min(x0, centre - half);
+      x1 = Math.max(x1, centre + half);
+      y0 = Math.min(y0, Math.min(...ring.map((p) => p.y)) - 10 / k);
+    }
+    return { x0, x1, y0, y1 };
+  };
   const cap = nodes.length <= 3 ? 1.2 : 2;
-  const k = Math.min(cap, Math.max(0.1, Math.min((width - margin * 2) / Math.max(x1 - x0, 1), (height - margin * 2) / Math.max(y1 - y0, 1))));
-  return { k, x: width / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k };
+  const roomX = Math.max(width - pad.left - pad.right, 40);
+  const roomY = Math.max(height - pad.top - pad.bottom, 40);
+  const scale = (b: { x0: number; x1: number; y0: number; y1: number }) =>
+    Math.min(cap, Math.max(0.1, Math.min(roomX / Math.max(b.x1 - b.x0, 1), roomY / Math.max(b.y1 - b.y0, 1))));
+  // The labels' reach depends on the scale and the scale on the reach: two rounds settle it.
+  let k = scale(box(1));
+  const b = box(k);
+  k = scale(b);
+  return { k, x: pad.left + roomX / 2 - ((b.x0 + b.x1) / 2) * k, y: pad.top + roomY / 2 - ((b.y0 + b.y1) / 2) * k };
 }
 
 /** The id of the point under a screen position, or null. */
@@ -146,8 +180,9 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
   }
   // A box as the map units the island is shaped in: a line along its middle.
   const extra = new Map<string, Point[]>();
+  // On a phone the map is drawn small and a title's box would string the island into beads: it hugs its points only.
   const shape = (folder: string | null, box: Box) => {
-    if (folder === null) return;
+    if (folder === null || scene.compact) return;
     const spots = extra.get(folder) ?? [];
     extra.set(folder, spots);
     for (let x = box.x0; x < box.x1 + 20; x += 20) spots.push({ x: (Math.min(x, box.x1) - view.x) / view.k, y: ((box.y0 + box.y1) / 2 - view.y) / view.k });

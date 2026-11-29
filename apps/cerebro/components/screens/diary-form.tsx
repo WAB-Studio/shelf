@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { appendDiary } from "@/app/actions/diary";
-import { Field, Form, Text } from "@/components/ui";
+import { Composer, Form, Text } from "@/components/ui";
 import { type DiaryEntryFailure, parseDiaryEntry } from "@/lib/notes/diary";
 
 // RC-12: Enter adds the line to today's note.
@@ -36,7 +36,7 @@ export function DiaryForm() {
 
   return (
     <Form onSubmit={add}>
-      <Field label={t("add")} value={text} onChange={(event) => setText(event.target.value)} aria-busy={pending} />
+      <Composer label={t("add")} hint={t("hint")} value={text} onChange={(event) => setText(event.target.value)} aria-busy={pending} />
       {failure ? <Text error>{t(failure)}</Text> : null}
     </Form>
   );
