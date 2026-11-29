@@ -9,7 +9,7 @@ const form = (fields: Record<string, string>) => new URLSearchParams(fields) as 
 
 const fields = {
   grant_type: "authorization_code",
-  code: "hfc_x",
+  code: "code_x",
   code_verifier: "v".repeat(43),
   client_id: CLIENT,
   redirect_uri: "https://claude.ai/api/mcp/auth_callback",
@@ -30,7 +30,7 @@ test("a good exchange answers the bearer, uncached, with no refresh token", asyn
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), { access_token: "whk_abc", token_type: "Bearer" });
-  assert.deepEqual(calls, [{ code: "hfc_x", verifier: fields.code_verifier, clientId: CLIENT, redirectUri: fields.redirect_uri }]);
+  assert.deepEqual(calls, [{ code: "code_x", verifier: fields.code_verifier, clientId: CLIENT, redirectUri: fields.redirect_uri }]);
 });
 
 // Wrong verifier, expired, reused, another client or another redirect all come back from the exchange as null.

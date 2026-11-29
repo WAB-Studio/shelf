@@ -1,4 +1,4 @@
-import { cors } from "@/lib/http/cors";
+import { cors } from "./cors";
 
 const CORS = cors("GET");
 
@@ -22,13 +22,13 @@ export function authorizationServerResponse(issuer: string): Response {
 }
 
 // RFC 9728 §3: where the 401 from /mcp points, and the server that signs people in for it.
-export function resourceMetadataResponse(issuer: string): Response {
+export function resourceMetadataResponse(issuer: string, resourceName: string): Response {
   return new Response(
     JSON.stringify({
       resource: `${issuer}/mcp`,
       authorization_servers: [issuer],
       bearer_methods_supported: ["header"],
-      resource_name: "HomeFund",
+      resource_name: resourceName,
     }),
     { headers },
   );

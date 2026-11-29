@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // The request the consent screen carries (RF-168). `resource`, when the client names one, has to be `/mcp` of
-// a host this app serves, with or without a trailing slash: a code is issued for one audience and no other.
+// a host the app serves, with or without a trailing slash: a code is issued for one audience and no other.
 // `scope` is not read, so a parse drops it.
 export function authorizationRequestSchema(origins: string[]) {
   const resources = origins.map((origin) => `${origin.replace(/\/+$/, "")}/mcp`);
