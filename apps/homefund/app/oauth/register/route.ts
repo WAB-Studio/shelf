@@ -1,5 +1,5 @@
 import { registerClient } from "@/lib/oauth/grants";
-import { registrationPreflight, registrationResponse } from "@/lib/oauth/register";
+import { registrationPreflight, registrationResponse } from "@repo/mcp-oauth/register";
 import { callerAddress, claimRegistration, tooMany } from "@/lib/oauth/throttle";
 
 export const runtime = "nodejs";
