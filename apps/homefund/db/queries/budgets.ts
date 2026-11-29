@@ -171,6 +171,67 @@ export async function listBudgetsWithStatus(
 }
 
 /**
+ * The monthly budgets' limits and this month's expense inside their scopes, per currency, in ONE
+ * read (RF-326). A split counts once however many budgets claim it: the budget's category (its
+ * subcategories included), account and label narrowing are the listing's own, and a budget measures
+ * only the movements booked in the currency it derives. A currency no monthly budget derives is absent.
+ */
+export async function sumMonthlyBudgets(
+  today: string = todayInBogota(),
+): Promise<Map<string, { limitCents: number; spentCents: number }>> {
+  const month = periodRange("monthly", today);
+
+  return withUserDb(async (tx) => {
+    const rows = await tx.execute<{ currency: string; limit_cents: string; spent_cents: string }>(sql`
+      with monthly as (
+        select b.category_id, b.account_id, b.label_id, b.limit_cents, cur.code as currency
+        from budgets b
+        left join accounts a on a.id = b.account_id
+        left join groups g on g.id = b.group_id
+        left join app_users u on u.id = b.owner_user_id
+        cross join lateral (select coalesce(
+          a.settlement_currency, g.currency, u.settlement_currency, ${BASE_CURRENCY}
+        ) as code) cur
+        where b.archived_at is null and b.period = 'monthly'
+      ),
+      limits as (
+        select currency, sum(limit_cents) as limit_cents from monthly group by currency
+      ),
+      spent as (
+        select t.currency, sum(s.amount_cents) as spent_cents
+        from transaction_splits s
+        join transactions t on t.id = s.transaction_id
+        join categories sc on sc.id = s.category_id
+        where t.kind = 'expense'
+          and t.occurred_at >= ${month.start}::date
+          and t.occurred_at < ${month.endExclusive}::date
+          and exists (
+            select 1 from monthly m
+            where m.currency = t.currency
+              and (sc.id = m.category_id or sc.parent_id = m.category_id)
+              and (m.account_id is null
+                or t.from_account_id = m.account_id or t.to_account_id = m.account_id)
+              and (m.label_id is null or exists (
+                select 1 from transaction_labels tl
+                where tl.transaction_id = t.id and tl.label_id = m.label_id))
+          )
+        group by t.currency
+      )
+      select l.currency, l.limit_cents, coalesce(sp.spent_cents, 0) as spent_cents
+      from limits l
+      left join spent sp on sp.currency = l.currency
+    `);
+
+    return new Map(
+      rows.map((row) => [
+        row.currency,
+        { limitCents: Number(row.limit_cents), spentCents: Number(row.spent_cents) },
+      ]),
+    );
+  });
+}
+
+/**
  * The currency a budget's limit is written and read in, in ONE round trip
  * (RF-121). The same chain the listing derives, asked of one budget: the
  * account it names, then the scope it belongs to — the fund's currency for a

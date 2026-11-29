@@ -19336,7 +19336,7 @@ async function thirdPartyCreditSuite(): Promise<void> {
   );
 }
 
-// RF-215: the iPhone widget's key opens the summary and nothing else, and no other key opens the summary. The
+// RF-326: the iPhone widget's key opens the summary and nothing else, and no other key opens the summary. The
 // summary is the key owner's figures alone, in one fan-out of three transactions.
 async function widgetSuite(): Promise<void> {
   console.log("");
@@ -19433,7 +19433,7 @@ async function widgetSuite(): Promise<void> {
   const response = await ask(widgetKey.token);
   const summary = (await response.json()) as Partial<Awaited<ReturnType<typeof getWidgetSummary>>>;
   assert(
-    next("RF-215: /api/widget answers the key owner's money in hand (bank and cash with pockets, no card, no «Me debe» of a credit), month (spent, budgeted, what is left and the day's share), Bandeja and the credits somebody else pays, in integer cents, private for five minutes"),
+    next("RF-326: /api/widget answers the key owner's money in hand (bank and cash with pockets, no card, no «Me debe» of a credit), month (spent, budgeted, what is left and the day's share), Bandeja and the credits somebody else pays, in integer cents, private for five minutes"),
     response.status === 200 &&
       response.headers.get("cache-control") === "private, max-age=300" &&
       summary.currency === "COP" &&
@@ -19458,7 +19458,7 @@ async function widgetSuite(): Promise<void> {
     rpc(claudeKey.token, "tools/list"),
   ]);
   assert(
-    next("RF-215: /api/widget refuses no key, an unknown one, Claude's and a webhook's with 401; /mcp refuses the widget's key and still serves Claude's"),
+    next("RF-326: /api/widget refuses no key, an unknown one, Claude's and a webhook's with 401; /mcp refuses the widget's key and still serves Claude's"),
     [none, unknown, claude, webhook].every((one) => one.status === 401) &&
       mcpWithWidget.status === 401 && mcpWithOwnKey.status === 200,
     `none ${none.status}, unknown ${unknown.status}, claude ${claude.status}, webhook ${webhook.status}, /mcp with widget ${mcpWithWidget.status}, with claude ${mcpWithOwnKey.status}`,
@@ -19470,7 +19470,7 @@ async function widgetSuite(): Promise<void> {
     resolveWebhookCredential(webhookKey.token, "widget"),
   ]);
   assert(
-    next("RF-215: the resolver gives a widget key to the widget door alone, never to the webhook"),
+    next("RF-326: the resolver gives a widget key to the widget door alone, never to the webhook"),
     viaWidget === null && viaClaude === null && viaWebhook === null,
     `widget key as ingest ${JSON.stringify(viaWidget)}, claude key as widget ${JSON.stringify(viaClaude)}, webhook key as widget ${JSON.stringify(viaWebhook)}`,
   );
@@ -19478,7 +19478,7 @@ async function widgetSuite(): Promise<void> {
   await asUser(owner, () => revokeWebhookCredential({ id: widgetKey.id }));
   const revoked = await ask(widgetKey.token);
   assert(
-    next("RF-215: a revoked widget key is a 401 at once"),
+    next("RF-326: a revoked widget key is a 401 at once"),
     revoked.status === 401 && revoked.headers.get("cache-control") === "no-store",
     `revoked key answered ${revoked.status}`,
   );
@@ -19491,7 +19491,7 @@ async function widgetSuite(): Promise<void> {
   await asUser(owner, () => getWidgetSummary());
   const trips = roundTrips() - before;
   assert(
-    next("RF-215: the widget summary costs three transactions fanned out, the light reads sharing one"),
+    next("RF-326: the widget summary costs three transactions fanned out, the light reads sharing one"),
     trips <= unit * 3 + 3,
     `${trips} round trips for the summary, ${unit} for a single read`,
   );
@@ -19506,9 +19506,34 @@ async function widgetSuite(): Promise<void> {
   track("transactions", toReceivable);
   const afterOwed = await asUser(owner, () => getWidgetSummary());
   assert(
-    next("RF-215: the widget's disponible leaves out the «Me debe» account of a credit somebody else pays, even holding a balance"),
+    next("RF-326: the widget's disponible leaves out the «Me debe» account of a credit somebody else pays, even holding a balance"),
     afterOwed.disponible.cents === 1_270_000,
     `disponible ${afterOwed.disponible.cents}, expected 1270000`,
+  );
+
+  // An expense outside every monthly budget's scope stays out of the month's figure, and a second budget over the
+  // same category does not count its expense twice.
+  const { categoryId: unbudgeted } = await asUser(owner, () =>
+    createCategory({
+      scope: { ownerUserId: owner.id }, name: `Harness rf351 ocio ${tag}`, kind: "expense", parentId: null, color: CATEGORY_COLORS[0],
+    }),
+  );
+  track("categories", unbudgeted);
+  const { transactionId: outside } = await asUser(owner, () =>
+    createTransaction({
+      fromAccountId: bank, toAccountId: null, amountCents: 70_000, occurredAt: today, description: `Harness rf351 ${tag}`,
+      externalRef: `rf351-${tag}`, splits: [{ categoryId: unbudgeted, amountCents: 70_000 }], labelIds: [],
+    } as never),
+  );
+  track("transactions", outside);
+  await fixtureSql`
+    insert into budgets (owner_user_id, category_id, period, limit_cents, threshold_pct)
+    values (${owner.id}, ${categoryId}, 'monthly', 100000, 80)`;
+  const scoped = await asUser(owner, () => getWidgetSummary());
+  assert(
+    next("RF-326: the widget's month counts only the expense inside the monthly budgets' scopes, once each, against their limits"),
+    scoped.mes.spentCents === 30_000 && scoped.mes.budgetedCents === 600_000 && scoped.mes.remainingCents === 570_000,
+    `mes ${JSON.stringify(scoped.mes)}, expected spent 30000 of 600000`,
   );
 }
 
