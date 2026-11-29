@@ -10,6 +10,7 @@ import type {
   CommitScope,
   RestoredBudget,
   RestoredContribution,
+  RestoredDebtTerms,
   RestoredGoal,
   RestoredStatement,
 } from "@/db/queries/import-commit";
@@ -26,7 +27,6 @@ import type { CreateCategoryInput } from "@/lib/validation/category";
 import type { CreateLabelInput } from "@/lib/validation/label";
 import type { CreateMemberInput } from "@/lib/validation/member";
 import type { CreateRecurringRuleInput } from "@/lib/validation/recurring-rule";
-import type { DebtTermsInput } from "@/lib/validation/debt-terms";
 import type { CreateTransactionInput } from "@/lib/validation/transaction";
 
 // The upload guards raise these; the shared pipeline owns the rest (RF-48).
@@ -147,7 +147,7 @@ export const commitImportAction = authActionClient
       budgets: rowsFor<RestoredBudget>(result, "budgets"),
       goals: rowsFor<RestoredGoal>(result, "goals"),
       goalContributions: rowsFor<RestoredContribution>(result, "goalContributions"),
-      debts: rowsFor<DebtTermsInput>(result, "debts"),
+      debts: rowsFor<RestoredDebtTerms>(result, "debts"),
       statements: rowsFor<RestoredStatement>(result, "statements"),
     };
 

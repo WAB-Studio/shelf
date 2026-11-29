@@ -198,15 +198,18 @@ export async function recordCardStatement(args: RecordCardStatementArgs): Promis
   // A cupo-only row (RF-321) has terms but no rate: for this plan it is a card with no terms yet.
   const rated = existingTerms !== null && existingTerms.annualRate !== null ? existingTerms : null;
   if (printed || rated === null) {
-    // The rate is the one field a card cannot be opened without; its absence reads as «say the rate». Tested here,
-    // never by the schema, which admits a card without one.
+    // A card with no rate is opened by the statement's rate alone; its absence reads as «say the rate». Tested
+    // here, before the schema, which a rate-less row passes.
     if (rated === null && args.terms.annualRatePct == null) throw new ActionError("cardStatement.errors.rateNeeded");
-    const verdict = debtTermsSchema.safeParse({ accountId, ...(mergeTerms(existingTerms, args.terms) as object) });
+    // A rate-less row takes the printed rate whatever the statement's age (RF-321); its other figures only from the newest.
+    const patch: CardTermsPatch = rated === null && !newest ? { annualRatePct: args.terms.annualRatePct } : args.terms;
+    const verdict = debtTermsSchema.safeParse({ accountId, ...(mergeTerms(existingTerms, patch) as object) });
     if (!verdict.success) {
       throw new ActionError(verdict.error.issues[0].message);
     }
     nextTerms = verdict.data;
-    if (rated === null) termsPlan = { action: "created", changes: [] };
+    if (existingTerms === null) termsPlan = { action: "created", changes: [] };
+    else if (rated === null) termsPlan = { action: "updated", changes: termsChanges(existingTerms, nextTerms) };
     else if (!newest) termsPlan = { action: "kept", changes: termsChanges(rated, nextTerms) };
     else {
       const changes = termsChanges(rated, nextTerms);

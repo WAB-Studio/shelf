@@ -169,7 +169,7 @@ const debtTermsFields = {
 
 // The minimum is a fixed amount XOR a percentage, or neither — never both, which
 // mirrors the `debt_terms_minimum_amount_xor_pct` check.
-function requireMinimumNotBoth(
+export function requireMinimumNotBoth(
   data: { minimumPayment?: string | null; minimumPaymentPct?: string | null },
   ctx: z.RefinementCtx,
 ) {
