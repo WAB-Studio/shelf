@@ -35,6 +35,24 @@
     "createNote": "Crear una nota",
     "connectClaude": "Conectar a Claude"
   },
+  "notes": {
+    "newNote": "Nueva nota",
+    "search": "Buscar en las notas",
+    "searchButton": "Buscar",
+    "folders": "Carpetas",
+    "tags": "Etiquetas",
+    "allFolders": "Todas",
+    "noFolder": "Sin carpeta",
+    "noneYet": "Todavía no hay notas.",
+    "noMatch": "Nada con \"{query}\". Busca otra palabra o crea la nota.",
+    "noneHere": "Ninguna nota con esos filtros."
+  },
+  "today": {
+    "empty": "Nada todavía hoy.",
+    "add": "Agregar al diario…",
+    "entryInvalid": "Escribe una sola línea.",
+    "entryRefused": "Cerebro no guardó esa línea. Prueba otra vez."
+  },
   "notFound": {
     "title": "No hay nada aquí",
     "text": "Esta página no existe.",

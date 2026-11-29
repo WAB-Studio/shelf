@@ -321,6 +321,46 @@ test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted 
   assert.deepEqual(await found(beto, "cucuta"), []);
 });
 
+test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-13, RC-15)", async () => {
+  const carla = await person();
+  try {
+    await save(carla, { title: "Raíz", body: "tema #viaje" });
+    await save(carla, { title: "Uno", folder: "Personal", body: "tema #viaje" });
+    await save(carla, { title: "Dos", folder: "Personal/Salud", body: "tema" });
+    await save(carla, { title: "Tres", folder: "PersonalOtra", body: "tema" });
+    const titles = (narrow: { folder: string; tag: string }) =>
+      asPerson(carla, (tx) =>
+        tx
+          .execute<{ title: string }>(
+            sql`select k.title from cerebro.notes k
+                 where k.deleted_at is null
+                   and (${narrow.folder} = '' or k.folder = ${narrow.folder} or starts_with(k.folder, ${narrow.folder} || '/'))
+                   and (${narrow.tag} = '' or ${narrow.tag} = any(k.tags))
+                 order by k.title`,
+          )
+          .then((rows) => rows.map((r) => r.title)),
+      );
+    assert.deepEqual(await titles({ folder: "Personal", tag: "" }), ["Dos", "Uno"]);
+    assert.deepEqual(await titles({ folder: "", tag: "viaje" }), ["Raíz", "Uno"]);
+    assert.deepEqual(await titles({ folder: "Personal", tag: "viaje" }), ["Uno"]);
+
+    for (let i = 0; i < 22; i++) await save(carla, { title: `Muchas ${i}`, body: "palabra repetida" });
+    const hits = await asPerson(carla, (tx) =>
+      tx
+        .execute<{ snippet: string }>(
+          sql`with q as (select websearch_to_tsquery('simple', cerebro.fold('PALABRA')) as query)
+              select ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, StartSel=«, StopSel=»') as snippet
+                from cerebro.notes k, q where k.deleted_at is null and k.search @@ q.query limit 20`,
+        )
+        .then((rows) => [...rows]),
+    );
+    assert.equal(hits.length, 20);
+    assert.match(hits[0].snippet, /«palabra»/);
+  } finally {
+    await db`delete from auth.users where id = ${carla.id}`;
+  }
+});
+
 test("an append from two connections at once lands both lines and creates the note once (RC-12)", async () => {
   const title = "2026-11-28";
   const [one, two] = await Promise.all([append(ana, title, "- 09:00 uno", "Diario"), append(ana, title, "- 09:01 dos", "Diario")]);
