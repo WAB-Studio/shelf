@@ -1,19 +1,27 @@
 import { z } from "zod";
 
+// A folder holds up to three levels of 120 characters and two slashes (`notes_folder_shape`).
+const folderSchema = z.string().trim().max(362);
+
+// The characters `cerebro.tags_of` collects after the `#`, bounded by a note's body.
+const tagSchema = z
+  .string()
+  .trim()
+  .transform((tag) => tag.replace(/^#/, "").toLowerCase())
+  .pipe(z.string().regex(/^[\p{L}\p{N}_/-]*$/u).max(100_000));
+
+const querySchema = z.string().trim().max(200);
+
 // The one shape of a search or an index request: the page's URL parameters and the MCP tools both parse with it (RC-13, RC-15).
-export const noteFilterSchema = z.object({
-  q: z.string().trim().max(200).default(""),
-  folder: z.string().trim().max(360).default(""),
-  tag: z.string().trim().max(120).transform((tag) => tag.replace(/^#/, "").toLowerCase()).default(""),
-});
+export type NoteFilter = { q: string; folder: string; tag: string };
 
-export type NoteFilter = z.infer<typeof noteFilterSchema>;
-
-// A URL parameter may repeat; the first one counts. A refused value is an empty filter, never an error page.
+// A URL parameter may repeat; the first one counts. A field that does not parse is dropped alone, never the whole filter.
 export function parseNoteFilter(params: Record<string, string | string[] | undefined>): NoteFilter {
-  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-  const parsed = noteFilterSchema.safeParse({ q: first(params.q), folder: first(params.folder), tag: first(params.tag) });
-  return parsed.success ? parsed.data : noteFilterSchema.parse({});
+  const field = (schema: z.ZodType<string>, value: string | string[] | undefined) => {
+    const parsed = schema.safeParse(Array.isArray(value) ? value[0] : (value ?? ""));
+    return parsed.success ? parsed.data : "";
+  };
+  return { q: field(querySchema, params.q), folder: field(folderSchema, params.folder), tag: field(tagSchema, params.tag) };
 }
 
 export const SEARCH_LIMIT = 20;

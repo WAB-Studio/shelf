@@ -1,17 +1,16 @@
-const format = new Intl.RelativeTimeFormat("es", { numeric: "always" });
-
-// Each unit and how many seconds it holds; the first one a gap reaches wins.
+// Each unit and how many seconds it holds; the first one a gap reaches wins. A year is twelve 30-day months, so
+// 360 days already reads as a year, as the formatter's rounding would have it.
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 31_536_000],
+  ["year", 31_104_000],
   ["month", 2_592_000],
   ["day", 86_400],
   ["hour", 3_600],
   ["minute", 60],
 ];
 
-// «hace 3 horas»: the largest unit that is at least one; under a minute it says «hace 0 minutos».
-export function ago(from: Date, now: Date = new Date()): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 1000));
-  const [unit, size] = UNITS.find(([, size]) => seconds >= size) ?? ["minute", 60];
-  return format.format(-Math.floor(seconds / size), unit);
+// The unit «hace…» speaks in: the largest that is at least one, a minute at the least. The words come from
+// next-intl's `relativeTime(from, { now, unit })`.
+export function agoUnit(from: Date, now: Date = new Date()): Intl.RelativeTimeFormatUnit {
+  const seconds = (now.getTime() - from.getTime()) / 1000;
+  return UNITS.find(([, size]) => seconds >= size)?.[0] ?? "minute";
 }

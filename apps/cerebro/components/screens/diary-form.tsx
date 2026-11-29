@@ -5,19 +5,22 @@ import { useTranslations } from "next-intl";
 
 import { appendDiary } from "@/app/actions/diary";
 import { Field, Form, Text } from "@/components/ui";
-import { diaryEntrySchema } from "@/lib/notes/diary";
+import { type DiaryEntryFailure, parseDiaryEntry } from "@/lib/notes/diary";
 
 // RC-12: Enter adds the line to today's note.
 export function DiaryForm() {
   const t = useTranslations("today");
   const [text, setText] = useState("");
-  const [failure, setFailure] = useState<"entryInvalid" | "entryRefused" | null>(null);
+  const [failure, setFailure] = useState<DiaryEntryFailure | "entryRefused" | null>(null);
   const [pending, startTransition] = useTransition();
 
   function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!diaryEntrySchema.safeParse(text).success) {
-      setFailure("entryInvalid");
+    // The field stays enabled so it keeps focus; a second Enter waits for the first.
+    if (pending) return;
+    const entry = parseDiaryEntry(text);
+    if (entry.error) {
+      setFailure(entry.error);
       return;
     }
     startTransition(async () => {
@@ -33,7 +36,7 @@ export function DiaryForm() {
 
   return (
     <Form onSubmit={add}>
-      <Field label={t("add")} value={text} onChange={(event) => setText(event.target.value)} disabled={pending} />
+      <Field label={t("add")} value={text} onChange={(event) => setText(event.target.value)} aria-busy={pending} />
       {failure ? <Text error>{t(failure)}</Text> : null}
     </Form>
   );

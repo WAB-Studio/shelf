@@ -50,7 +50,9 @@
   "today": {
     "empty": "Nada todavía hoy.",
     "add": "Agregar al diario…",
-    "entryInvalid": "Escribe una sola línea.",
+    "entryEmpty": "Escribe algo para agregar.",
+    "entryTooLong": "La línea es demasiado larga: máximo 2000 caracteres.",
+    "entryInvalid": "Escribe una sola línea, sin saltos.",
     "entryRefused": "Cerebro no guardó esa línea. Prueba otra vez."
   },
   "notFound": {

@@ -12,6 +12,15 @@ test("a missing or repeated parameter is an empty filter or its first value", ()
   assert.equal(parseNoteFilter({ q: ["uno", "dos"] }).q, "uno");
 });
 
-test("a value over its length is no filter at all", () => {
-  assert.deepEqual(parseNoteFilter({ q: "x".repeat(201), folder: "Personal" }), { q: "", folder: "", tag: "" });
+test("a bad field drops alone", () => {
+  assert.deepEqual(parseNoteFilter({ q: "x".repeat(201), folder: "Personal", tag: "a b" }), { q: "", folder: "Personal", tag: "" });
+});
+
+test("the deepest folder a note can have still filters", () => {
+  const folder = ["a".repeat(120), "b".repeat(120), "c".repeat(120)].join("/");
+  assert.equal(parseNoteFilter({ folder }).folder, folder);
+});
+
+test("an accented tag, which tags_of collects, filters", () => {
+  assert.equal(parseNoteFilter({ tag: "#Diseño/UX" }).tag, "diseño/ux");
 });

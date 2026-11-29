@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Button, ButtonLink, Chip, Chips, EmptyState, Field, Form, folderColour, NoteGroup, NoteRow, Row, Stack, Text, Title } from "@/components/ui";
-import { ago } from "@/lib/notes/ago";
+import { Button, ButtonLink, Chip, Chips, EmptyState, Field, Form, folderColour, Hidden, NoteGroup, NoteRow, Row, Stack, Text, Title } from "@/components/ui";
+import { agoUnit } from "@/lib/notes/ago";
 import { parseNoteFilter, type NoteFilter } from "@/lib/notes/params";
 import { readFacets, readIndex, searchNotes, type IndexEntry } from "@/lib/notes/queries";
 
@@ -23,24 +23,25 @@ function href(filter: NoteFilter, change: Partial<NoteFilter>): string {
 // RC-28: search, the filters, then the notes by folder, newest first inside each.
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filter = parseNoteFilter(await searchParams);
-  const [nav, t, facets, notes] = await Promise.all([
+  const [nav, t, format, facets, notes] = await Promise.all([
     getTranslations("nav"),
     getTranslations("notes"),
+    getFormatter(),
     readFacets(),
     filter.q ? searchNotes(filter) : readIndex(filter),
   ]);
 
   const searching = filter.q !== "";
-  const meta = (note: IndexEntry) => ago(note.savedAt);
-  const snippetOf = (note: IndexEntry) => ("snippet" in note ? String(note.snippet) : undefined);
-  const row = (note: IndexEntry, withFolder: boolean) => (
+  const now = new Date();
+  const saved = (note: IndexEntry) => format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) });
+  const row = (note: IndexEntry & { snippet?: string }, withFolder: boolean) => (
     <NoteRow
       key={note.id}
       href={`/notas/${note.id}`}
       title={note.title}
-      meta={withFolder && note.folder ? `${note.folder} · ${meta(note)}` : meta(note)}
+      meta={withFolder && note.folder ? `${note.folder} · ${saved(note)}` : saved(note)}
       tags={note.tags}
-      snippet={snippetOf(note)}
+      snippet={note.snippet}
     />
   );
 
@@ -76,8 +77,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       </Row>
       <Form action="/notas" method="get">
         <Field type="search" name="q" label={t("search")} defaultValue={filter.q} />
-        {filter.folder ? <input type="hidden" name="folder" value={filter.folder} /> : null}
-        {filter.tag ? <input type="hidden" name="tag" value={filter.tag} /> : null}
+        <Hidden values={{ folder: filter.folder, tag: filter.tag }} />
         <Button type="submit">{t("searchButton")}</Button>
       </Form>
       {facets.folders.length > 0 ? (

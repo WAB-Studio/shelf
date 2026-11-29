@@ -80,6 +80,11 @@ export function Form(props: ComponentProps<"form">) {
   return <form {...props} className={styles.stack} />;
 }
 
+// The values a GET form carries along unseen; an empty one is left out of the address.
+export function Hidden({ values }: { values: Record<string, string> }) {
+  return Object.entries(values).map(([name, value]) => (value ? <input key={name} type="hidden" name={name} value={value} /> : null));
+}
+
 // An input with its label always visible above it.
 export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style"> & { label: string }) {
   return (

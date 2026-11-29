@@ -10,6 +10,9 @@ import postgres from "postgres";
 
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
+import { SEARCH_LIMIT } from "../lib/notes/params";
+import { narrowing, searchSelect } from "../lib/notes/sql";
+
 // Four: the concurrency probes hold two transactions open at once.
 const db = postgres(process.env.DATABASE_URL!, { prepare: false, max: 4, onnotice: () => {} });
 const orm = drizzle(db);
@@ -331,13 +334,7 @@ test("the index narrows to a folder with its subfolders and to a tag, and search
     const titles = (narrow: { folder: string; tag: string }) =>
       asPerson(carla, (tx) =>
         tx
-          .execute<{ title: string }>(
-            sql`select k.title from cerebro.notes k
-                 where k.deleted_at is null
-                   and (${narrow.folder} = '' or k.folder = ${narrow.folder} or starts_with(k.folder, ${narrow.folder} || '/'))
-                   and (${narrow.tag} = '' or ${narrow.tag} = any(k.tags))
-                 order by k.title`,
-          )
+          .execute<{ title: string }>(sql`select k.title from cerebro.notes k where k.deleted_at is null ${narrowing(narrow)} order by k.title`)
           .then((rows) => rows.map((r) => r.title)),
       );
     assert.deepEqual(await titles({ folder: "Personal", tag: "" }), ["Dos", "Uno"]);
@@ -347,16 +344,7 @@ test("the index narrows to a folder with its subfolders and to a tag, and search
     for (let i = 0; i < 22; i++) await save(carla, { title: `Muchas ${i}`, body: "palabra repetida" });
     const snippets = (query: string) =>
       asPerson(carla, (tx) =>
-        tx
-          .execute<{ snippet: string }>(
-            sql`with q as (select websearch_to_tsquery('simple', cerebro.fold(${query})) as query)
-                select (select case when char_length(h.f) > 0 and char_length(cerebro.fold(k.body)) = char_length(k.body) and strpos(cerebro.fold(k.body), h.f) > 0
-                                    then substr(k.body, strpos(cerebro.fold(k.body), h.f), char_length(h.f))
-                                    else left(k.body, 160) end
-                          from (select replace(replace(ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h) as snippet
-                  from cerebro.notes k, q where k.deleted_at is null and k.search @@ q.query limit 20`,
-          )
-          .then((rows) => rows.map((r) => r.snippet)),
+        tx.execute<{ snippet: string }>(searchSelect(query, narrowing({ folder: "", tag: "" }), SEARCH_LIMIT)).then((rows) => rows.map((r) => r.snippet)),
       );
     const hits = await snippets("PALABRA");
     assert.equal(hits.length, 20);

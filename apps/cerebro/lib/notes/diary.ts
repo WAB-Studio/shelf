@@ -2,8 +2,21 @@ import { z } from "zod";
 
 export const DIARY_FOLDER = "Diario";
 
-// One line (RC-12): the diary entry is a bullet, so a break would end it.
-export const diaryEntrySchema = z.string().trim().min(1).max(2000).regex(/^[^\r\n]+$/);
+export type DiaryEntryFailure = "entryEmpty" | "entryTooLong" | "entryInvalid";
+
+// One line (RC-12): the diary entry is a bullet, so a break would end it. Each message is the key the form shows.
+export const diaryEntrySchema = z
+  .string()
+  .trim()
+  .min(1, "entryEmpty")
+  .max(2000, "entryTooLong")
+  .regex(/^[^\r\n]+$/, "entryInvalid");
+
+// The entry as it is written, or the refusal the schema gives it.
+export function parseDiaryEntry(text: string): { line: string; error?: undefined } | { line?: undefined; error: DiaryEntryFailure } {
+  const parsed = diaryEntrySchema.safeParse(text);
+  return parsed.success ? { line: parsed.data } : { error: parsed.error.issues[0].message as DiaryEntryFailure };
+}
 
 const parts = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Bogota",

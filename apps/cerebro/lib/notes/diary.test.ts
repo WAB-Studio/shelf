@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bogotaNow, diaryEntrySchema, diaryLine } from "./diary";
+import { bogotaNow, diaryEntrySchema, diaryLine, parseDiaryEntry } from "./diary";
 
 test("Bogotá's day and time, UTC-5 all year", () => {
   assert.deepEqual(bogotaNow(new Date("2026-11-28T15:07:00Z")), { date: "2026-11-28", time: "10:07" });
@@ -23,4 +23,11 @@ test("an entry is one trimmed line", () => {
 
 test("the line is a bullet with its time", () => {
   assert.equal(diaryLine("10:07", "café"), "- 10:07 café");
+});
+
+test("an empty, a too long and a broken entry each say why", () => {
+  assert.equal(parseDiaryEntry("   ").error, "entryEmpty");
+  assert.equal(parseDiaryEntry("x".repeat(2001)).error, "entryTooLong");
+  assert.equal(parseDiaryEntry("uno\ndos").error, "entryInvalid");
+  assert.equal(parseDiaryEntry(" ok ").line, "ok");
 });
