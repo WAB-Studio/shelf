@@ -98,7 +98,7 @@ function mergeTerms(existing: DebtTerms | null, patch: CardTermsPatch): unknown 
   const stored = existing
     ? {
         debtKind: existing.debtKind,
-        annualRate: fractionToPercent(existing.annualRate),
+        annualRate: existing.annualRate === null ? undefined : fractionToPercent(existing.annualRate),
         minimumPayment: existing.minimumPaymentCents === null ? null : centsToDecimal(existing.minimumPaymentCents),
         minimumPaymentPct: existing.minimumPaymentPct === null ? null : fractionToPercent(existing.minimumPaymentPct),
         creditLimit: existing.creditLimitCents === null ? null : centsToDecimal(existing.creditLimitCents),
@@ -131,7 +131,11 @@ function termsChanges(existing: DebtTerms, next: DebtTermsInput): string[] {
   const minimumCents = next.minimumPayment == null ? null : Number(next.minimumPayment);
   const pairs: [string, boolean][] = [
     ["debtKind", existing.debtKind !== next.debtKind],
-    ["annualRate", Number(existing.annualRate) !== Number(percentToFraction(next.annualRate))],
+    [
+      "annualRate",
+      (existing.annualRate === null ? null : Number(existing.annualRate)) !==
+        (next.annualRate == null ? null : Number(percentToFraction(next.annualRate))),
+    ],
     ["minimumPayment", minimumCents !== (existing.minimumPaymentCents === null ? null : Number(centsToDecimal(existing.minimumPaymentCents)))],
     [
       "minimumPaymentPct",
@@ -191,18 +195,21 @@ export async function recordCardStatement(args: RecordCardStatementArgs): Promis
   let termsPlan: CardStatementPlan["terms"] = { action: "none", changes: [] };
   let nextTerms: DebtTermsInput | null = null;
   const printed = Object.values(args.terms).some((value) => value != null);
-  if (printed || existingTerms === null) {
+  // A cupo-only row (RF-321) has terms but no rate: for this plan it is a card with no terms yet.
+  const rated = existingTerms !== null && existingTerms.annualRate !== null ? existingTerms : null;
+  if (printed || rated === null) {
+    // The rate is the one field a card cannot be opened without; its absence reads as «say the rate». Tested here,
+    // never by the schema, which admits a card without one.
+    if (rated === null && args.terms.annualRatePct == null) throw new ActionError("cardStatement.errors.rateNeeded");
     const verdict = debtTermsSchema.safeParse({ accountId, ...(mergeTerms(existingTerms, args.terms) as object) });
     if (!verdict.success) {
-      const message = verdict.error.issues[0].message;
-      // The rate is the one field a card cannot be opened without; its absence reads as «say the rate».
-      throw new ActionError(existingTerms === null && args.terms.annualRatePct == null ? "cardStatement.errors.rateNeeded" : message);
+      throw new ActionError(verdict.error.issues[0].message);
     }
     nextTerms = verdict.data;
-    if (existingTerms === null) termsPlan = { action: "created", changes: [] };
-    else if (!newest) termsPlan = { action: "kept", changes: termsChanges(existingTerms, nextTerms) };
+    if (rated === null) termsPlan = { action: "created", changes: [] };
+    else if (!newest) termsPlan = { action: "kept", changes: termsChanges(rated, nextTerms) };
     else {
-      const changes = termsChanges(existingTerms, nextTerms);
+      const changes = termsChanges(rated, nextTerms);
       termsPlan = { action: changes.length === 0 ? "same" : "updated", changes };
     }
   }

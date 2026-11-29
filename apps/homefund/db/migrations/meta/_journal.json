@@ -785,6 +785,13 @@
       "when": 1795372670616,
       "tag": "0115_a_delivery_knows_where_it_arrived",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1795931979006,
+      "tag": "0116_a_card_keeps_its_cupo_without_a_rate",
+      "breakpoints": true
     }
   ]
 }
