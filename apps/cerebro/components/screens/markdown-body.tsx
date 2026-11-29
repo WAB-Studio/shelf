@@ -36,10 +36,11 @@ const components: Components = {
 };
 
 // RC-29: a note's body rendered, its `[[links]]` leading to their notes or to creating them.
-export function MarkdownBody({ body, known }: { body: string; known: KnownEntries }) {
+// `inline` drops the reading column's measure and margins, for one line of the diary.
+export function MarkdownBody({ body, known, inline }: { body: string; known: KnownEntries; inline?: boolean }) {
   const notes: KnownNotes = new Map(known);
   return (
-    <Prose>
+    <Prose inline={inline}>
       <Markdown remarkPlugins={[remarkGfm, [remarkWikiLinks, { known: notes }]]} components={components}>
         {body}
       </Markdown>

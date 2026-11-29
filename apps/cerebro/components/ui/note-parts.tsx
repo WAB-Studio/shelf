@@ -79,8 +79,8 @@ export function Version({ caption, children }: { caption: string; children: stri
 }
 
 // The rendered Markdown's column; the elements below are what react-markdown maps onto.
-export function Prose({ children }: { children: ReactNode }) {
-  return <div className={styles.prose}>{children}</div>;
+export function Prose({ inline, children }: { inline?: boolean; children: ReactNode }) {
+  return <div className={inline ? styles.inline : styles.prose}>{children}</div>;
 }
 
 export function Heading({ level, children }: { level: 1 | 2 | 3 | 4 | 5 | 6; children?: ReactNode }) {

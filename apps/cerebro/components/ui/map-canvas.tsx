@@ -5,7 +5,7 @@ import { Minus, Plus, Scan } from "lucide-react";
 
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import { layout, type Point, type Positions } from "@/lib/map/layout";
-import { drawScene, fitView, hitTest, type Scene, type View } from "./map-draw";
+import { drawScene, fitView, hitTest, mapInsets, type Scene, type View } from "./map-draw";
 import styles from "./map.module.css";
 
 const PHONE = 700;
@@ -87,7 +87,7 @@ export function MapCanvas(props: MapCanvasProps) {
     const canvas = ref.current;
     if (!canvas) return;
     const { width, height } = canvas.getBoundingClientRect();
-    live.current.view = fitView(live.current.props.nodes, live.current.positions, width, height);
+    live.current.view = fitView(live.current.props.nodes, live.current.positions, width, height, mapInsets(width));
     draw();
   };
   const zoom = (factor: number, cx: number, cy: number) => {

@@ -277,3 +277,13 @@
   font-style: italic;
   text-decoration: underline dotted;
 }
+
+.prose a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A line of the diary: its words without a paragraph's margin. */
+.inline p {
+  margin: 0;
+}

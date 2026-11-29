@@ -6,6 +6,10 @@ const NAMED = new Map([
   ["Personal", "#7DB2FF"],
   ["Compras", "#FDBA74"],
   ["Diario", "#C4B5FD"],
+  ["Ideas", "#F9A8D4"],
+  ["Proyectos", "#86EFAC"],
+  ["Finanzas", "#FDE047"],
+  ["Trabajo", "#67E8F9"],
 ]);
 
 const EXTRA = ["#F9A8D4", "#86EFAC", "#FDE047", "#67E8F9", "#FCA5A5", "#A5B4FC"] as const;
