@@ -19823,7 +19823,7 @@ async function mcpDebtsSuite(): Promise<void> {
   );
 
   const second = await tool("create_account", {
-    name: `Harness rf227 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01",
+    name: `Harness rf227 tarjeta ${tag}`, kind: "liability", subtype: "card", openingBalanceCents: 0, balanceOn: "2026-01-01", creditLimitCents: 5_000_000_00,
   });
   const cardId = (second.value as { accountId: string }).accountId;
   track("accounts", cardId);
@@ -22268,11 +22268,12 @@ async function cardStatementSuite(): Promise<void> {
   const planned = (await tool("record_card_statement", { ...first, dryRun: true })).value as Plan;
   const afterPlan = await detail();
   assert(
-    next("RF-259: record_card_statement with dryRun plans a new card (terms created, statement recorded, both deferrals inserted, the purchase booked a day before matched and the other one new) and writes nothing"),
-    planned.dryRun === true && planned.terms.action === "created" && planned.statement.action === "recorded" &&
+    next("RF-259: record_card_statement with dryRun plans a card that holds only its cupo (terms updated with the rate and the days, statement recorded, both deferrals inserted, the purchase booked a day before matched and the other one new) and writes nothing"),
+    planned.dryRun === true && planned.terms.action === "updated" && planned.terms.changes.join() === "annualRate,statementCutOffDay,paymentDueDay" && planned.statement.action === "recorded" &&
       planned.deferrals.map((one) => one.action).join() === "inserted,inserted" && planned.deferrals.every((one) => one.chargesInterest) &&
       planned.purchases.newCount === 1 && planned.purchases.new[0]?.index === 1 && planned.purchases.booked[0]?.transactionId === bookedId &&
-      afterPlan.terms === null && afterPlan.statements.length === 0 && afterPlan.cardDeferrals.length === 0,
+      afterPlan.terms?.annualRate === null && afterPlan.terms.statementCutOffDay === null && afterPlan.terms.paymentDueDay === null &&
+      afterPlan.terms.creditLimitCents === 1_100_000_000 && afterPlan.statements.length === 0 && afterPlan.cardDeferrals.length === 0,
     JSON.stringify({ planned, afterPlan }),
   );
 
@@ -23288,9 +23289,9 @@ async function cardCupoSuite(): Promise<void> {
   const loan = (await tool("create_account", { name: name("credito"), kind: "liability", subtype: "loan", openingBalanceCents: 100_000_00, balanceOn: "2026-01-01" })).value as { accountId: string };
   track("accounts", loan.accountId);
   const onLoan = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: loan.accountId, creditLimit: "1000000" })));
-  const withCents = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: rated, creditLimit: "1000.50" })));
+  const withCents = await refusal(() => asUser(owner, () => saveCardLimit({ accountId: rated, creditLimit: "1000.5055" })));
   assert(
-    next("RF-322: saveCardLimit refuses a loan with cupoOnlyCard and a cupo with cents on a peso card with creditLimitInvalid"),
+    next("RF-322: saveCardLimit refuses a loan with cupoOnlyCard and a cupo with four decimals on a peso card with creditLimitInvalid"),
     onLoan === "debts.errors.cupoOnlyCard" && withCents === "debts.errors.creditLimitInvalid",
     JSON.stringify({ onLoan, withCents }),
   );
@@ -23371,11 +23372,14 @@ async function cardCupoSuite(): Promise<void> {
   );
 
   // reconcile_card_from_limit: the cupo less the bank's available less what is waiting to be billed, today, dry first.
+  const dollarCategory = randomUUID();
+  await fixtureSql`insert into categories (id, owner_user_id, name, kind, color) values (${dollarCategory}, ${owner.id}, ${name("compras")}, 'expense', ${CATEGORY_COLORS[0]})`;
+  track("categories", dollarCategory);
   const squared = idOf(await open("cuadrar", { openingBalanceCents: 1_200_000_00, creditLimitCents: 8_000_000_00 }));
   await asUser(owner, () =>
     createTransaction({
       fromAccountId: squared, toAccountId: null, amountCents: 25_00, currency: "USD", counterAmountCents: 100_000_00, counterIsEstimate: true,
-      occurredAt: todayInBogota(), description: name("compra en dolares"), externalRef: null, splits: [], labelIds: [],
+      occurredAt: todayInBogota(), description: name("compra en dolares"), externalRef: null, splits: [{ categoryId: dollarCategory, amountCents: 25_00 }], labelIds: [],
     }),
   );
   type Square = { owedCents: number; gapCents: number; derivedCents: number; toBillCents: number; creditLimitCents: number; storedCreditLimitCents: number | null; id?: string };

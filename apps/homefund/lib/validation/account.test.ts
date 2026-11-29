@@ -128,8 +128,9 @@ test("a cupo on anything but a card is refused with cupoOnlyCard", () => {
   assert.equal(openAccountSchema.safeParse(createBase).success, true);
 });
 
-test("the cupo is read in the currency the card settles in", () => {
-  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000.50" }).success, false);
+test("the cupo is read in the currency the card settles in, two decimals for every currency (RF-126)", () => {
+  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000.5055" }).success, false);
+  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000.50" }).success, true);
   assert.equal(
     openAccountSchema.safeParse({ ...cardBase, settlementCurrency: "USD", creditLimit: "5000.50" }).success,
     true,

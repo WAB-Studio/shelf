@@ -578,13 +578,13 @@ test.describe("the laptop band", () => {
     expect(named(cardName)).toBeDefined();
     expect(digitsIn(named(cardName)![3])).toBe(pesos(MINIMUM_PAYMENT_CENTS));
 
-    // Each cupo is its own limit less what it owes, and the debt with no limit
-    // reads absent rather than spent (RF-117).
+    // Each cupo is its own limit less what it owes, and a card with no limit
+    // says «Falta el cupo» rather than reading spent (RF-117, RF-324).
     expect(digitsIn(named(cardName)![1])).toBe(pesos(CREDIT_LIMIT_CENTS - CARD_OWED_CENTS));
     expect(digitsIn(named(secondName)![1])).toBe(
       pesos(SECOND_LIMIT_CENTS - SECOND_OWED_CENTS),
     );
-    expect(named(bareName)![1].trim()).toBe(NO_VALUE);
+    expect(named(bareName)![1].trim()).toBe(debts.cupoMissing);
 
     // Each row's interest is the effective twelfth-root step of its rate, never
     // the linear rate/12 (RF-79), a peso either side for the `numeric` rounding.

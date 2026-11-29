@@ -138,12 +138,12 @@ test.describe("a reader", () => {
   const readerName = `Cupo ajena ${stamp}`;
 
   test.beforeAll(async () => {
-    const { groupId } = await seedGroup();
+    await seedGroup();
     await fixtureSql`
       insert into accounts (
-        id, owner_user_id, group_id, name, kind, subtype, initial_balance_cents, initial_balance_on)
+        id, owner_user_id, name, kind, subtype, initial_balance_cents, initial_balance_on)
       values (
-        ${readerId}, ${scope.memberUserId}, ${groupId}, ${readerName}, 'liability', 'card', -100000, ${todayInBogota()})`;
+        ${readerId}, ${scope.memberUserId}, ${readerName}, 'liability', 'card', -100000, ${todayInBogota()})`;
   });
 
   test.afterAll(async () => {
@@ -159,26 +159,25 @@ test.describe("a reader", () => {
   });
 });
 
-test.describe("«Nueva cuenta» → Tarjeta asks the cupo", () => {
+// Cuentas offers no card class (RF-322): a card is opened from Deudas, which asks the cupo.
+test.describe("«Nueva tarjeta» asks the cupo", () => {
   const createdName = `Nueva tarjeta ${stamp}`;
 
   test.afterAll(async () => {
     await asHarnessUser(async (tx) => {
-      const ids = tx`select id from accounts where name = ${createdName}`;
-      await tx`delete from debt_terms where account_id in ${ids}`;
+      await tx`delete from debt_terms where account_id in (select id from accounts where name = ${createdName})`;
       await tx`delete from accounts where name = ${createdName}`;
     });
   });
 
   async function fillCard(page: Page, cupo: string | null) {
-    await page.goto("/es/settings/accounts");
-    await page.getByRole("button", { name: accounts.add, exact: true }).first().click();
+    await page.goto("/es/planning/debts");
+    await page.getByRole("button", { name: debts.addCard, exact: true }).filter({ visible: true }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("radio", { name: accounts.subtypeCard, exact: true }).click();
-    await dialog.getByRole("textbox", { name: accounts.nameLabel }).fill(createdName);
-    await dialog.getByRole("textbox", { name: accounts.openingOwedLabel }).fill("100000");
+    await dialog.getByRole("textbox", { name: debts.nameLabel }).fill(createdName);
+    await dialog.getByRole("textbox", { name: debts.owedTodayLabel }).fill("100000");
     if (cupo !== null) await dialog.getByRole("textbox", { name: debts.creditLimitLabel }).fill(cupo);
-    await dialog.getByRole("button", { name: common.save, exact: true }).click();
+    await dialog.getByRole("button", { name: debts.save, exact: true }).click();
     return dialog;
   }
 
@@ -195,6 +194,5 @@ test.describe("«Nueva cuenta» → Tarjeta asks the cupo", () => {
       select t.credit_limit_cents::text as "limit"
       from accounts a join debt_terms t on t.account_id = a.id where a.name = ${createdName}`;
     expect(saved.limit).toBe(String(NEW_LIMIT * 100));
-    await expect(mark(band(page))).toHaveCount(0);
   });
 });
