@@ -116,8 +116,9 @@ AS $$
     ) d
 $$;
 --> statement-breakpoint
--- The first line holding 13 to 19 digits (spaces and dashes allowed) that pass Luhn, or null (RC-26). Every window of
--- that length in a digit run is tried, so a short group in front of a card does not hide it.
+-- The first line holding a card number, or null (RC-26): split each run of digits on single spaces or dashes into
+-- groups, and refuse a span of whole consecutive groups of 13 to 19 digits in all that passes Luhn; a bare run is
+-- tested only as itself, so a 20-digit serial is never refused and a short group before a card hides nothing.
 CREATE FUNCTION cerebro.card_line(p_text text)
 RETURNS integer
 LANGUAGE sql
@@ -126,11 +127,14 @@ SET search_path = ''
 AS $$
   select min(l.n)::integer
     from regexp_split_to_table(p_text, E'\n') with ordinality as l(line, n)
-   cross join lateral regexp_matches(l.line, '[0-9](?:[ -]?[0-9])*', 'g') as m(g)
-   cross join lateral (select regexp_replace(m.g[1], '[^0-9]', '', 'g') as d) r
-   cross join lateral generate_series(13, 19) as w(len)
-   cross join lateral generate_series(1, char_length(r.d) - w.len + 1) as s(pos)
-   where cerebro.luhn_valid(substr(r.d, s.pos, w.len))
+   cross join lateral regexp_matches(l.line, '[0-9]+(?:[ -][0-9]+)*', 'g') as m(g)
+   cross join lateral (
+     select array_agg(q.x order by q.o) as groups from regexp_split_to_table(m.g[1], '[ -]') with ordinality as q(x, o)
+   ) r
+   cross join lateral generate_series(1, cardinality(r.groups)) as a(i)
+   cross join lateral generate_series(a.i, cardinality(r.groups)) as b(j)
+   cross join lateral (select array_to_string(r.groups[a.i:b.j], '') as digits) d
+   where char_length(d.digits) between 13 and 19 and cerebro.luhn_valid(d.digits)
 $$;
 --> statement-breakpoint
 -- What a save refuses before it touches a row. The Zod schema refuses the same on the form (RC-26); this is the
