@@ -4,7 +4,7 @@ import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { ownerColumns } from "@/db/queries/owner-columns";
 import { insertRow } from "@/db/insert-row";
-import { accounts, groupMembers } from "@/db/schema";
+import { accounts, debtTerms, groupMembers } from "@/db/schema";
 import type { Account } from "@/db/schema";
 import type { Transaction } from "@/db/session";
 import { withUserDb, withUserDbOrTx } from "@/db/session";
@@ -32,6 +32,8 @@ export type AccountRow = {
   holderMemberId?: string | null;
   holderName?: string | null;
   settlementCurrency: CurrencyCode;
+  // A card's total cupo (RF-322), null when it has none or the account is no card; absent on the rows `cash.ts` builds.
+  creditLimitCents?: number | null;
   initialBalanceCents: number;
   initialBalanceOn: string;
   // One balance per currency the account holds, its settlement currency first
@@ -143,6 +145,9 @@ export async function listAccounts(
         holderMemberId: accounts.holderMemberId,
         holderName: groupMembers.name,
         settlementCurrency: accounts.settlementCurrency,
+        creditLimitCents: sql<
+          string | null
+        >`(select dt.credit_limit_cents::text from debt_terms dt where dt.account_id = accounts.id)`,
         initialBalanceCents: accounts.initialBalanceCents,
         initialBalanceOn: accounts.initialBalanceOn,
         // The view derives every balance from movements, never a stored column,
@@ -187,6 +192,7 @@ export async function listAccounts(
     // number, in the minor unit of the currency beside it.
     const listed: AccountRow[] = rows.map((row) => ({
       ...row,
+      creditLimitCents: row.creditLimitCents === null ? null : Number(row.creditLimitCents),
       internalOwesCents: row.internalOwesCents === null ? null : Number(row.internalOwesCents),
       thirdParty: row.thirdParty
         ? { personName: row.thirdParty.personName, personOwesCents: Number(row.thirdParty.personOwesCents) }
@@ -243,13 +249,26 @@ export type CreateAccountArgs = {
   settlementCurrency: CurrencyCode;
   amountMinor: number;
   balanceOn: string;
+  // A card's total cupo in minor units (RF-322); written with the account in one transaction.
+  creditLimitCents?: number | null;
 };
 
 export async function createAccount(
   args: CreateAccountArgs,
 ): Promise<{ accountId: string }> {
   return refuseForeignHolder(() =>
-    withUserDb((tx) => (args.parentAccountId ? insertPocket(tx, args) : insertAccount(tx, args))),
+    withUserDb(async (tx) => {
+      if (args.parentAccountId) return insertPocket(tx, args);
+      const created = await insertAccount(tx, args);
+      if (args.creditLimitCents != null) {
+        await insertRow(tx, debtTerms, {
+          accountId: created.accountId,
+          debtKind: "revolving",
+          creditLimitCents: args.creditLimitCents,
+        });
+      }
+      return created;
+    }),
   );
 }
 
