@@ -6,7 +6,7 @@ export type Positions = Record<string, Point>;
 
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 // A place saved by the current algorithm carries its version; one saved before has none and is laid out again.
-const LAYOUT_VERSION = 2;
+const LAYOUT_VERSION = 3;
 /** Reads a saved place: `{ x, y }` when the current layout wrote it, a failure otherwise. */
 export const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION) }).transform(({ x, y }) => ({ x, y }));
 /** The places as they are written down, each with the layout version. */
@@ -25,12 +25,15 @@ export type LayoutInput = {
 
 export type Island = { folder: string; cx: number; cy: number; rx: number; ry: number };
 
-const LINK_LENGTH = 70;
-const PUSH_RADIUS = 100;
+const LINK_LENGTH = 130;
+const PUSH_RADIUS = 190;
 const CELL = 100003;
-const PULL = 0.15;
-const ISLAND_PADDING = 96;
-const ISLAND_GAP = 36;
+const PULL = 0.1;
+const ISLAND_PADDING = 76;
+const ISLAND_GAP = 90;
+// A note's title sits to the right of its point, so an island reaches this far past its points.
+const LABEL_REACH = 190;
+export const BLOB_PADDING = 46;
 const PENDING_SPACE = 36;
 
 function mulberry32(seed: number) {
@@ -57,8 +60,9 @@ function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
   else map.set(key, [value]);
 }
 
-/** The smallest axis-aligned ellipse about the box centre that holds every point, grown by `padding`. */
-function islandOf(points: Point[], padding = ISLAND_PADDING) {
+/** The smallest axis-aligned ellipse about the box centre that holds every point and the title beside it, grown by `padding`. */
+function islandOf(notes: Point[], padding = ISLAND_PADDING) {
+  const points = [...notes, ...notes.map((p) => ({ x: p.x + LABEL_REACH, y: p.y }))];
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -98,7 +102,7 @@ function relax(x: Float64Array, y: Float64Array, members: number[], still: boole
               vy = random() - 0.5;
               d = Math.hypot(vx, vy) || 1;
             }
-            const push = ((PUSH_RADIUS - d) / PUSH_RADIUS) * 14 * alpha;
+            const push = ((PUSH_RADIUS - d) / PUSH_RADIUS) * 18 * alpha;
             dx[k] += (vx / d) * push;
             dy[k] += (vy / d) * push;
           }
@@ -177,7 +181,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
   for (const folder of [...members.keys()].sort()) {
     const ids = members.get(folder)!;
     const anchored = ids.filter((i) => fixed[i]);
-    const spread = 30 * Math.sqrt(ids.length) + 20;
+    const spread = 70 * Math.sqrt(ids.length) + 30;
     const centre = anchored.length ? mean(place(anchored)) : { x: 0, y: 0 };
     for (const i of ids) {
       if (fixed[i]) continue;
@@ -303,4 +307,49 @@ export function islands(nodes: { id: string; folder: string | null }[], position
     if (node.folder !== null && at) append(byFolder, node.folder, at);
   }
   return [...byFolder].map(([folder, points]) => ({ folder, ...islandOf(points, padding) }));
+}
+
+const hullOf = (points: Point[]): Point[] => {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (sorted.length < 3) return sorted;
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: Point[]) => {
+    const chain: Point[] = [];
+    for (const p of list) {
+      while (chain.length >= 2 && cross(chain[chain.length - 2], chain[chain.length - 1], p) <= 0) chain.pop();
+      chain.push(p);
+    }
+    chain.pop();
+    return chain;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+};
+
+export type Blob = { folder: string; count: number; outline: Point[] };
+
+/**
+ * A folder's island as a rounded blob: the hull of its points and the titles beside them, padded and smoothed, so
+ * the shape follows the group instead of boxing it (RC-33). It lies inside `islands()`' ellipse.
+ */
+export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, reachOf: (id: string) => number = () => LABEL_REACH, padding = BLOB_PADDING): Blob[] {
+  // Each point and the end of the title beside it; `reachOf` says how far that title runs, never past `LABEL_REACH`.
+  const byFolder = new Map<string, { count: number; spots: Point[] }>();
+  for (const node of nodes) {
+    const at = positions[node.id];
+    if (node.folder === null || !at) continue;
+    const group = byFolder.get(node.folder) ?? { count: 0, spots: [] };
+    byFolder.set(node.folder, group);
+    group.count++;
+    group.spots.push(at, { x: at.x + Math.min(reachOf(node.id), LABEL_REACH), y: at.y });
+  }
+  return [...byFolder].map(([folder, { count, spots }]) => {
+    const round = hullOf(hullOf(spots).flatMap((p) => Array.from({ length: 16 }, (_, k) => ({ x: p.x + padding * Math.cos((k * Math.PI) / 8), y: p.y + padding * Math.sin((k * Math.PI) / 8) }))));
+    // Three rounds of corner cutting turn the polygon into a soft curve.
+    let outline = round;
+    for (let pass = 0; pass < 3; pass++) outline = outline.flatMap((p, i) => {
+      const q = outline[(i + 1) % outline.length];
+      return [{ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y }, { x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y }];
+    });
+    return { folder, count, outline };
+  });
 }

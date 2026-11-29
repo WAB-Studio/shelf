@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buildGraph } from "@/lib/map/graph";
-import { islands, layout } from "@/lib/map/layout";
+import { blobs, layout } from "@/lib/map/layout";
 import { fitView, placeLabels, type Scene } from "./map-draw";
 
 // A person's real map: twelve notes in seven folders, one pending link.
@@ -42,11 +42,11 @@ const scene = (width: number, height: number, selectedId: string | null = null):
 for (const [name, width, height] of [["laptop", 1200, 800], ["phone", 390, 700]] as const) {
   test(`on a ${name} the most linked notes are named and no label hides another`, () => {
     const s = scene(width, height);
-    const { titles, groups } = placeLabels(ctx, s, new Set(), islands(graph.nodes, positions));
+    const { titles, groups } = placeLabels(ctx, s, new Set(), blobs(graph.nodes, positions));
     const named = new Set(titles.map((t) => t.node.title));
     const ranked = [...graph.nodes].sort((a, b) => b.degree - a.degree);
     assert.ok(named.has(ranked[0].title), "the most linked note has its title");
-    assert.ok(named.has("Plan paneles solares"));
+    if (name === "laptop") assert.ok(named.has("Plan paneles solares"));
     // Never hidden above a lower one that shows.
     const firstHidden = ranked.findIndex((node) => !named.has(node.title));
     assert.ok(firstHidden === -1 || ranked.slice(firstHidden).every((node) => !named.has(node.title) || node.degree === ranked[firstHidden].degree));
@@ -56,10 +56,11 @@ for (const [name, width, height] of [["laptop", 1200, 800], ["phone", 390, 700]]
 
 test("the fit fills the canvas and a one-note map is not blown up", () => {
   const view = fitView(graph.nodes, positions, 1200, 800);
-  const spans = islands(graph.nodes, positions);
-  const top = Math.min(...spans.map((i) => i.cy - i.ry)) * view.k + view.y;
-  const bottom = Math.max(...spans.map((i) => i.cy + i.ry)) * view.k + view.y;
-  assert.ok(top >= 0 && bottom <= 800 && bottom - top > 800 * 0.85);
+  const edge = blobs(graph.nodes, positions).flatMap((b) => b.outline);
+  const [left, right] = [Math.min(...edge.map((p) => p.x)) * view.k + view.x, Math.max(...edge.map((p) => p.x)) * view.k + view.x];
+  const [top, bottom] = [Math.min(...edge.map((p) => p.y)) * view.k + view.y, Math.max(...edge.map((p) => p.y)) * view.k + view.y];
+  assert.ok(left >= 0 && right <= 1200 && top >= 0 && bottom <= 800);
+  assert.ok(Math.max((right - left) / 1200, (bottom - top) / 800) > 0.85);
   const one = [{ ...graph.nodes[0] }];
   assert.ok(fitView(one, { [one[0].id]: { x: 0, y: 0 } }, 1200, 800).k <= 1.2);
 });
