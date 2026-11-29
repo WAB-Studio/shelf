@@ -94,7 +94,7 @@ const avalKeys = {
 };
 
 const minimumSchema = anyCurrencyAmountSchema(minimumKeys);
-const creditLimitSchema = anyCurrencyAmountSchema(creditLimitKeys);
+export const creditLimitSchema = anyCurrencyAmountSchema(creditLimitKeys);
 const avalSchema = anyCurrencyAmountSchema(avalKeys);
 
 const checkMinimum = minorAmountSchema(minimumKeys);
@@ -145,10 +145,13 @@ const dayOfMonthSchema = (key: string) =>
 const debtTermsFields = {
   accountId: z.uuid({ error: "debts.errors.accountInvalid" }),
   debtKind: z.enum(DEBT_KINDS, { error: "debts.errors.kindInvalid" }),
-  annualRate: rateSchema({
-    required: "debts.errors.rateRequired",
-    invalid: "debts.errors.rateInvalid",
-  }),
+  // Blank or absent is no rate: a card may hold none (RF-321). A loan still needs one, which the refinement below says.
+  annualRate: z
+    .string()
+    .superRefine((value, ctx) => {
+      if (value.trim().length > 0 && !/^\d+([.,]\d+)?$/.test(value.trim())) ctx.addIssue("debts.errors.rateInvalid");
+    })
+    .optional(),
   minimumPayment: minimumSchema.nullish(),
   minimumPaymentPct: percentSchema({
     required: "debts.errors.minimumPctRequired",
@@ -169,7 +172,7 @@ const debtTermsFields = {
 
 // The minimum is a fixed amount XOR a percentage, or neither — never both, which
 // mirrors the `debt_terms_minimum_amount_xor_pct` check.
-function requireMinimumNotBoth(
+export function requireMinimumNotBoth(
   data: { minimumPayment?: string | null; minimumPaymentPct?: string | null },
   ctx: z.RefinementCtx,
 ) {
@@ -182,13 +185,46 @@ function requireMinimumNotBoth(
   }
 }
 
+// An instalment loan is worked from its rate (RF-79); only a card may go without one (RF-321).
+export function requireRateOnLoan(
+  data: { debtKind: (typeof DEBT_KINDS)[number]; annualRate?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (data.debtKind === "installment" && (data.annualRate ?? "").trim().length === 0) {
+    ctx.addIssue({ code: "custom", message: "debts.errors.rateRequired", path: ["annualRate"] });
+  }
+}
+
+// A card's cupo is the one figure «Cuadrar» reads (RF-322): blank or absent is refused.
+export function requireCardLimit(data: { creditLimit?: string | null }, ctx: z.RefinementCtx) {
+  if ((data.creditLimit ?? "").trim().length === 0) {
+    ctx.addIssue({ code: "custom", message: "debts.errors.creditLimitRequired", path: ["creditLimit"] });
+  }
+}
+
 // One upsert path per account (RF-78, RF-80): the account key decides insert or
 // in-place rewrite in the query.
 export const debtTermsSchema = z
   .object(debtTermsFields)
-  .superRefine(requireMinimumNotBoth);
+  .superRefine(requireMinimumNotBoth)
+  .superRefine(requireRateOnLoan);
 
 export type DebtTermsInput = z.infer<typeof debtTermsSchema>;
+
+// The card's own form: the terms plus the cupo it cannot go without (RF-322).
+export const cardTermsSchema = debtTermsSchema.superRefine((data, ctx) => {
+  if (data.debtKind === "revolving") requireCardLimit(data, ctx);
+});
+
+// «Cambiar cupo» saves the cupo and nothing else (RF-322). `expectedLimitCents` is the cupo the form opened on, null for
+// a card that had none; left out, the save overwrites.
+export const cardLimitSchema = z.object({
+  accountId: z.uuid({ error: "debts.errors.accountInvalid" }),
+  creditLimit: creditLimitSchema,
+  expectedLimitCents: z.number().int().nonnegative().nullable().optional(),
+});
+
+export type CardLimitInput = z.infer<typeof cardLimitSchema>;
 
 // A stored fraction as the percentage a person typed it, with the decimal comma the Spanish
 // interface writes: 0.285 reads «28,5». No conversion to a monthly step ever passes through here.

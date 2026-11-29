@@ -35,7 +35,7 @@ import { resolveLabelIds, resolvePersonId } from "@/lib/mcp/label-tools";
 import { parseForm } from "@/lib/mcp/parse-form";
 import { todayInBogota } from "@/lib/dates";
 import { centsToDecimal } from "@/lib/money";
-import { ACCOUNT_KINDS, ACCOUNT_PLACEMENTS, ACCOUNT_SUBTYPES, createAccountSchema, updateAccountSchema } from "@/lib/validation/account";
+import { ACCOUNT_KINDS, ACCOUNT_PLACEMENTS, ACCOUNT_SUBTYPES, openAccountSchema, updateAccountSchema } from "@/lib/validation/account";
 import { createCategoryInputSchema, updateCategorySchema } from "@/lib/validation/category";
 import {
   createTransactionSchema,
@@ -440,15 +440,28 @@ export function registerLedgerTools(server: McpServer, run: Run, t: Say): void {
         lastFour: z.string().optional().describe(d("lastFour")),
         parentAccountId: z.string().nullable().default(null).describe(d("parentAccountId")),
         holderMemberId: z.string().nullable().default(null).describe(d("holderMemberId")),
+        creditLimitCents: z.number().int().nullish().describe(d("cardCreditLimitCents")),
       }),
       annotations: ADD,
     },
     (input: Record<string, string | number | null | undefined>, ctx) =>
       run(ctx, async (owner) => {
-        const { openingBalanceCents, ...rest } = input as { openingBalanceCents: number; subtype: string; name: string };
+        const { openingBalanceCents, creditLimitCents, ...rest } = input as {
+          openingBalanceCents: number;
+          creditLimitCents?: number | null;
+          subtype: string;
+          name: string;
+        };
         // What another person owes the person is a person's «Ya te debía», a forPerson expense or a fromPerson income, never an account (RF-319).
         if (personOwesAccount(rest.subtype, rest.name)) throw new ActionError("mcp.errors.personOwesIsNotAnAccount");
-        return openAccount(parseForm(createAccountSchema, { ...rest, amount: centsToDecimal(openingBalanceCents) }), owner);
+        return openAccount(
+          parseForm(openAccountSchema, {
+            ...rest,
+            amount: centsToDecimal(openingBalanceCents),
+            creditLimit: creditLimitCents == null ? null : centsToDecimal(creditLimitCents),
+          }),
+          owner,
+        );
       }),
   );
 

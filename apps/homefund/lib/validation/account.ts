@@ -3,6 +3,7 @@ import { z } from "zod";
 import { currencySchema, type CurrencyCode } from "@/lib/currency";
 import { isCivilDate, todayInBogota } from "@/lib/dates";
 import { maxAmountMinor, parseAmount } from "@/lib/money";
+import { creditLimitSchema, refineDebtTermsAmounts, requireCardLimit } from "@/lib/validation/debt-terms";
 import { POSTGRES_TIMESTAMPTZ_TEXT } from "@/lib/validation/transaction";
 
 // The list the screens and both sides of validation read for an account's kind (RF-09).
@@ -158,27 +159,54 @@ function requireHolderInFund(
   }
 }
 
+const newAccountFields = {
+  name: accountNameSchema,
+  kind: z.enum(ACCOUNT_KINDS, { error: "accounts.errors.kindInvalid" }),
+  subtype: z.enum(ACCOUNT_SUBTYPES, { error: "accounts.errors.subtypeInvalid" }),
+  // The owner or group is resolved from the session, so only the placement travels.
+  placement: z.enum(ACCOUNT_PLACEMENTS, { error: "accounts.errors.placementInvalid" }),
+  institution: accountInstitutionSchema,
+  lastFour: accountLastFourSchema.optional(),
+  parentAccountId: accountParentSchema,
+  holderMemberId: accountHolderSchema,
+  settlementCurrency: accountCurrencySchema,
+  amount: accountAmountSchema,
+  balanceOn: accountBalanceOnSchema,
+};
+
+// What the spreadsheet import reads (RF-51): a card arrives with no cupo and gets it later.
 export const createAccountSchema = z
-  .object({
-    name: accountNameSchema,
-    kind: z.enum(ACCOUNT_KINDS, { error: "accounts.errors.kindInvalid" }),
-    subtype: z.enum(ACCOUNT_SUBTYPES, { error: "accounts.errors.subtypeInvalid" }),
-    // The owner or group is resolved from the session, so only the placement travels.
-    placement: z.enum(ACCOUNT_PLACEMENTS, { error: "accounts.errors.placementInvalid" }),
-    institution: accountInstitutionSchema,
-    lastFour: accountLastFourSchema.optional(),
-    parentAccountId: accountParentSchema,
-    holderMemberId: accountHolderSchema,
-    settlementCurrency: accountCurrencySchema,
-    amount: accountAmountSchema,
-    balanceOn: accountBalanceOnSchema,
-  })
+  .object(newAccountFields)
   .superRefine(requireSubtypeUnderKind)
   .superRefine(requirePocketIsAsset)
   .superRefine(requireHolderInFund)
   .superRefine(requireAmountInCurrency);
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
+
+// A cupo belongs to a card alone, and a card is opened with one (RF-322).
+function requireCupoOnCard(
+  data: { kind: (typeof ACCOUNT_KINDS)[number]; subtype: (typeof ACCOUNT_SUBTYPES)[number]; creditLimit?: string | null },
+  ctx: z.RefinementCtx,
+) {
+  if (data.kind === "liability" && data.subtype === "card") {
+    requireCardLimit(data, ctx);
+  } else if (data.creditLimit != null) {
+    ctx.addIssue({ code: "custom", message: "debts.errors.cupoOnlyCard", path: ["creditLimit"] });
+  }
+}
+
+// The account form and `/mcp` open an account with this; a card carries its cupo in the same payload (RF-322).
+export const openAccountSchema = z
+  .object({ ...newAccountFields, creditLimit: creditLimitSchema.nullish() })
+  .superRefine(requireSubtypeUnderKind)
+  .superRefine(requirePocketIsAsset)
+  .superRefine(requireHolderInFund)
+  .superRefine(requireAmountInCurrency)
+  .superRefine(requireCupoOnCard)
+  .superRefine((data, ctx) => refineDebtTermsAmounts(data.settlementCurrency)(data, ctx));
+
+export type OpenAccountInput = z.infer<typeof openAccountSchema>;
 
 // `kind` and the placement are immutable after creation; only `is_shared` toggles
 // whether the group may write a group account. The placement rides along only so the

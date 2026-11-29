@@ -7,6 +7,7 @@ import {
   ACCOUNT_SUBTYPES,
   SUBTYPES_BY_KIND,
   createAccountSchema,
+  openAccountSchema,
   updateAccountSchema,
 } from "./account";
 
@@ -109,4 +110,33 @@ test("update accepts a holder on a group account", () => {
     holderMemberId: "22222222-2222-4222-8222-222222222222",
   });
   assert.equal(result.success, true);
+});
+
+const cardBase = { ...createBase, kind: "liability", subtype: "card" };
+
+test("opening a card without its cupo is refused with one creditLimitRequired issue", () => {
+  assert.deepEqual(issues(openAccountSchema, cardBase), [
+    { message: "debts.errors.creditLimitRequired", path: ["creditLimit"] },
+  ]);
+  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000" }).success, true);
+});
+
+test("a cupo on anything but a card is refused with cupoOnlyCard", () => {
+  assert.deepEqual(issues(openAccountSchema, { ...createBase, creditLimit: "5000000" }), [
+    { message: "debts.errors.cupoOnlyCard", path: ["creditLimit"] },
+  ]);
+  assert.equal(openAccountSchema.safeParse(createBase).success, true);
+});
+
+test("the cupo is read in the currency the card settles in, two decimals for every currency (RF-126)", () => {
+  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000.5055" }).success, false);
+  assert.equal(openAccountSchema.safeParse({ ...cardBase, creditLimit: "5000000.50" }).success, true);
+  assert.equal(
+    openAccountSchema.safeParse({ ...cardBase, settlementCurrency: "USD", creditLimit: "5000.50" }).success,
+    true,
+  );
+});
+
+test("the spreadsheet's schema still opens a card with no cupo", () => {
+  assert.equal(createAccountSchema.safeParse(cardBase).success, true);
 });
