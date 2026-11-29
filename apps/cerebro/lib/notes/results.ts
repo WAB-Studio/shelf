@@ -6,7 +6,7 @@ export type NoteState = { id: string; version: number; title: string; folder: st
 export type Refusal = "title_taken" | "title_changed" | "body_too_long" | "secret_refused" | "note_not_found" | "note_trashed" | "note_not_in_trash" | "invalid" | "failed";
 
 export type WriteResult =
-  | { ok: true; status: "created" | "saved" | "renamed" | "trashed" | "restored" | "purged"; note: NoteState; changed: number | null }
+  | { ok: true; status: "created" | "saved" | "renamed" | "trashed" | "restored" | "purged" | "appended" | "replaced" | "no_match" | "many_matches"; note: NoteState; changed: number | null }
   // RC-09: the current version, so the person or Claude can read it and decide.
   | { ok: false; reason: "conflict"; current: NoteState }
   // RC-08: the note that holds the title, when the database named it.
