@@ -8,7 +8,7 @@ import { approveAuthorizationAction, denyAuthorizationAction } from "@/app/actio
 import { AppMark, Button, Card, Flex, Heading, Text } from "@/components/ui";
 import { returnHost } from "@repo/mcp-oauth/return-host";
 import { useActionErrorToast } from "@/lib/use-action-toast";
-import type { AuthorizationRequest } from "@/lib/validation/oauth";
+import type { AuthorizationRequest } from "@repo/mcp-oauth/authorize";
 
 const MAY = ["accounts", "review", "import", "write", "delete"] as const;
 const NEVER = ["keys", "people", "unconfirmed"] as const;

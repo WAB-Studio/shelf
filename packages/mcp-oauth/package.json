@@ -6,6 +6,7 @@
     "check:unit": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "exports": {
+    "./authorize": "./src/authorize.ts",
     "./clients": "./src/clients.ts",
     "./cors": "./src/cors.ts",
     "./discovery": "./src/discovery.ts",

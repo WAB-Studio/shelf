@@ -11,7 +11,7 @@ import { env } from "@/lib/env";
 import { servedOrigins } from "@/lib/oauth/hosts";
 import { findClient } from "@/lib/oauth/grants";
 import { redirectAllowed } from "@repo/mcp-oauth/clients";
-import { authorizationRequestSchema } from "@/lib/validation/oauth";
+import { authorizationRequestSchema } from "@repo/mcp-oauth/authorize";
 
 export async function generateMetadata(props: PageProps<"/[locale]/oauth/authorize">): Promise<Metadata> {
   const { locale } = await props.params;
