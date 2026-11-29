@@ -147,7 +147,8 @@ export async function listAccounts(
         settlementCurrency: accounts.settlementCurrency,
         creditLimitCents: sql<
           string | null
-        >`(select dt.credit_limit_cents::text from debt_terms dt where dt.account_id = accounts.id)`,
+        >`(select dt.credit_limit_cents::text from debt_terms dt
+          where dt.account_id = accounts.id and accounts.kind = 'liability' and accounts.subtype = 'card')`,
         initialBalanceCents: accounts.initialBalanceCents,
         initialBalanceOn: accounts.initialBalanceOn,
         // The view derives every balance from movements, never a stored column,

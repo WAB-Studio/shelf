@@ -5,7 +5,8 @@ import { eq, sql } from "drizzle-orm";
 import { insertRow } from "@/db/insert-row";
 import { debtTerms } from "@/db/schema";
 import type { DebtTerms } from "@/db/schema";
-import { withUserDb } from "@/db/session";
+import { withUserDb, withUserDbOrTx } from "@/db/session";
+import type { Transaction } from "@/db/session";
 
 // The debt profile of one liability account (RF-78), or null when it carries none.
 // Scope is the policy's job: `withUserDb` shows only the caller's readable rows.
@@ -85,7 +86,7 @@ export async function upsertDebtTerms(
           // admits any save that sends no other cupo. Any others are kept.
           where: !args.keepOthers
             ? undefined
-            : sql`(${debtTerms.annualRate} is null
+            : sql`(${debtTerms.annualRate} is null and excluded.debt_kind = ${debtTerms.debtKind}
                   and ${debtTerms.minimumPaymentCents} is null and ${debtTerms.minimumPaymentPct} is null
                   and ${debtTerms.statementCutOffDay} is null and ${debtTerms.paymentDueDay} is null
                   and ${debtTerms.avalCents} is null
@@ -107,20 +108,22 @@ export async function upsertDebtTerms(
   });
 }
 
-
 // A card's cupo alone (RF-322): the row is made with only its kind and cupo, or the stored row's cupo is the one column
 // rewritten. `expected` is the cupo the form opened on, null for none; any other stored cupo, or a row that came
 // or went meanwhile, answers "stale" and writes nothing. Left out, the cupo is overwritten. `before` is the cupo it
 // replaced, read from the same statement's snapshot.
-export async function upsertCardLimit({
-  accountId,
-  creditLimitCents,
-  expected,
-}: {
-  accountId: string;
-  creditLimitCents: number;
-  expected?: number | null;
-}): Promise<{ accountId: string; before: number | null } | "stale"> {
+export async function upsertCardLimit(
+  {
+    accountId,
+    creditLimitCents,
+    expected,
+  }: {
+    accountId: string;
+    creditLimitCents: number;
+    expected?: number | null;
+  },
+  outerTx?: Transaction,
+): Promise<{ accountId: string; before: number | null } | "stale"> {
   const stored = sql`(select dt.credit_limit_cents from debt_terms dt where dt.account_id = ${accountId}::uuid)`;
   const guard =
     expected === undefined
@@ -129,12 +132,20 @@ export async function upsertCardLimit({
         ? sql`${stored} is null`
         : sql`${stored} = ${expected}::bigint`;
 
-  return withUserDb(async (tx) => {
+  // The insert's own guard reads the statement's snapshot; a save that lands between that read and the row lock is
+  // caught here, against the row the update actually holds.
+  const conflictGuard =
+    expected === undefined
+      ? sql`true`
+      : sql`debt_terms.credit_limit_cents is not distinct from ${expected}::bigint`;
+
+  return withUserDbOrTx(outerTx, async (tx) => {
     const rows = await tx.execute<{ account_id: string; before: string | null }>(sql`
       insert into debt_terms (account_id, debt_kind, credit_limit_cents)
       select ${accountId}::uuid, 'revolving', ${creditLimitCents}::bigint
       where ${guard}
       on conflict (account_id) do update set credit_limit_cents = excluded.credit_limit_cents
+      where ${conflictGuard}
       returning account_id, (${stored})::text as before`);
 
     const [row] = rows;

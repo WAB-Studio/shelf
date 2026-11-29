@@ -6,6 +6,7 @@ import { getCardCupo } from "@/db/queries/account-reconciliations";
 import { upsertCardLimit, upsertDebtTerms } from "@/db/queries/debt-terms";
 import { recordLoanInstalment, type LoanInstalmentResult } from "@/db/queries/loan-instalment";
 import { getSettlementCurrencies } from "@/db/queries/transactions";
+import { withUserDb } from "@/db/session";
 import { assertRefined, requireMinor } from "@/lib/action-amounts";
 import { BASE_CURRENCY } from "@/lib/currency";
 import { pgErrorCode, pgErrorMentions } from "@/lib/db-error";
@@ -66,11 +67,13 @@ export async function saveDebtTerms(
   }: DebtTermsInput,
   { replace = false }: { replace?: boolean } = {},
 ): Promise<{ accountId: string }> {
-  const settlement = await getSettlementCurrencies({
-    fromAccountId: accountId,
-    toAccountId: null,
-  });
-  const currency = settlement.from ?? BASE_CURRENCY;
+  const account = await getCardCupo(accountId);
+  const currency = account?.currency ?? BASE_CURRENCY;
+  // The kind rides the payload, so it is read against the account: a card is revolving and a loan is not, which is
+  // what keeps a loan's rate (RF-321) and a card's cupo (RF-322) from being skipped by naming the other kind.
+  if (account?.kind === "liability" && (debtKind === "revolving") !== (account.subtype === "card")) {
+    throw new ActionError("debts.errors.kindInvalid");
+  }
 
   const amounts = { minimumPayment, creditLimit, aval };
   const verdict = z
@@ -114,27 +117,30 @@ export async function saveCardLimit({
   creditLimit,
   expectedLimitCents,
 }: CardLimitInput): Promise<{ accountId: string; creditLimitCents: number; before: number | null }> {
-  const account = await getCardCupo(accountId);
-  if (account === null) throw new ActionError("errors.notFound");
-  if (account.kind !== "liability" || account.subtype !== "card") throw new ActionError("debts.errors.cupoOnlyCard");
+  // The read and the write share one transaction, so the account the amount was judged against is the one written.
+  return withUserDb(async (tx) => {
+    const account = await getCardCupo(accountId, tx);
+    if (account === null) throw new ActionError("errors.notFound");
+    if (account.kind !== "liability" || account.subtype !== "card") throw new ActionError("debts.errors.cupoOnlyCard");
 
-  const amounts = { creditLimit };
-  const verdict = z
-    .custom<typeof amounts>()
-    .superRefine(refineDebtTermsAmounts(account.currency))
-    .safeParse(amounts);
-  if (!verdict.success) throw new ActionError(verdict.error.issues[0].message);
+    const amounts = { creditLimit };
+    const verdict = z
+      .custom<typeof amounts>()
+      .superRefine(refineDebtTermsAmounts(account.currency))
+      .safeParse(amounts);
+    if (!verdict.success) throw new ActionError(verdict.error.issues[0].message);
 
-  const creditLimitCents = requireMinor(creditLimit);
-  let saved: Awaited<ReturnType<typeof upsertCardLimit>>;
-  try {
-    saved = await upsertCardLimit({ accountId, creditLimitCents, expected: expectedLimitCents });
-  } catch (error) {
-    mapDebtTermsError(error);
-  }
+    const creditLimitCents = requireMinor(creditLimit);
+    let saved: Awaited<ReturnType<typeof upsertCardLimit>>;
+    try {
+      saved = await upsertCardLimit({ accountId, creditLimitCents, expected: expectedLimitCents }, tx);
+    } catch (error) {
+      mapDebtTermsError(error);
+    }
 
-  if (saved === "stale") throw new ActionError("errors.stale");
-  return { accountId: saved.accountId, creditLimitCents, before: saved.before };
+    if (saved === "stale") throw new ActionError("errors.stale");
+    return { accountId: saved.accountId, creditLimitCents, before: saved.before };
+  });
 }
 
 // The query's own kinds guard, both halves of it, raised before anything is written.
