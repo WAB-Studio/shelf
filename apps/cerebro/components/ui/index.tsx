@@ -66,12 +66,14 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
+export { LocalMap, MapCanvas } from "./map-canvas";
+export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LegendChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapStats, MapTop, Toggle } from "./map-parts";
 
-// A link that looks like a button: `solid` is the teal primary, otherwise the quiet one. `download` is a plain
-// anchor, so the router never prefetches a file.
-export function ButtonLink({ href, solid, download, children }: { href: string; solid?: boolean; download?: boolean; children: ReactNode }) {
+// A link that looks like a button: `solid` is the teal primary, otherwise the quiet one; `pending` is the amber of a
+// missing note. `download` is a plain anchor, so the router never prefetches a file.
+export function ButtonLink({ href, solid, pending, download, children }: { href: string; solid?: boolean; pending?: boolean; download?: boolean; children: ReactNode }) {
   return (
-    <RadixButton asChild variant={solid ? "solid" : "soft"}>
+    <RadixButton asChild variant={solid || pending ? "solid" : "soft"} color={pending ? "amber" : undefined}>
       {download ? <a href={href} download>{children}</a> : <Link href={href}>{children}</Link>}
     </RadixButton>
   );
