@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { cors } from "@/lib/http/cors";
+import { cors } from "./cors";
 
 const CORS = cors("POST");
 

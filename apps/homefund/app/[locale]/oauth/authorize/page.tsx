@@ -10,7 +10,7 @@ import { routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
 import { servedOrigins } from "@/lib/oauth/hosts";
 import { findClient } from "@/lib/oauth/grants";
-import { redirectAllowed } from "@/lib/oauth/clients";
+import { redirectAllowed } from "@repo/mcp-oauth/clients";
 import { authorizationRequestSchema } from "@/lib/validation/oauth";
 
 export async function generateMetadata(props: PageProps<"/[locale]/oauth/authorize">): Promise<Metadata> {

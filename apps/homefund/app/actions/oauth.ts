@@ -8,7 +8,7 @@ import { ISSUER } from "@/lib/mcp/server";
 import { servedOrigin, servedOrigins } from "@/lib/oauth/hosts";
 import { ActionError } from "@/lib/errors";
 import { findClient, issueCode } from "@/lib/oauth/grants";
-import { redirectAllowed } from "@/lib/oauth/clients";
+import { redirectAllowed } from "@repo/mcp-oauth/clients";
 import { authActionClient } from "@/lib/safe-action";
 import { authorizationRequestSchema, redirectBack } from "@/lib/validation/oauth";
 

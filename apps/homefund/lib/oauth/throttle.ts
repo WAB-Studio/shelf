@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db/client";
-import { cors } from "@/lib/http/cors";
+import { cors } from "@repo/mcp-oauth/cors";
 import { sha256Hex } from "@/lib/hash";
 
 // RF-168: registration is open to anyone, so each caller address gets this many in a window.

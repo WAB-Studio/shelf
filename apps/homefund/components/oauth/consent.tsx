@@ -6,7 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 
 import { approveAuthorizationAction, denyAuthorizationAction } from "@/app/actions/oauth";
 import { AppMark, Button, Card, Flex, Heading, Text } from "@/components/ui";
-import { returnHost } from "@/lib/oauth/return-host";
+import { returnHost } from "@repo/mcp-oauth/return-host";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import type { AuthorizationRequest } from "@/lib/validation/oauth";
 
