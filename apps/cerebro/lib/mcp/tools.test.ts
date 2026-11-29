@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ANSWER_LIMIT, failureText, fitting, occurrences, pageOf, PAGE_SIZE, renderAnswer } from "./shape";
+import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, PAGE_SIZE, renderAnswer } from "./shape";
+import { parseNoteFilterStrict } from "@/lib/notes/params";
 import { descriptionOf, titleOf, tools, type ToolName } from "./tools";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 
@@ -63,8 +64,9 @@ test("a list is cut to its budget and says it was", () => {
 });
 
 test("an answer over 60 000 characters is replaced by a sentence that says so", () => {
-  assert.equal(renderAnswer({ a: 1 }), '{"a":1}');
-  const text = renderAnswer({ body: "x".repeat(ANSWER_LIMIT) });
+  assert.deepEqual(renderAnswer({ a: 1 }), { text: '{"a":1}', over: false });
+  const { text, over } = renderAnswer({ body: "x".repeat(ANSWER_LIMIT) });
+  assert.equal(over, true);
   assert.ok(text.length < 200);
   assert.match(text, /60 000/);
 });
@@ -85,4 +87,38 @@ test("a secret's refusal names the line and the kind and never the value", () =>
 
   const card = newNoteSchema.safeParse({ title: "x", folder: "", body: "mi tarjeta 4111 1111 1111 1111" });
   assert.doesNotMatch(failureText(failureOf(card.error!)), /4111/);
+});
+
+test("the index groups by folder, root first, newest first inside", () => {
+  const entries = [
+    { folder: "B", savedAt: "2026-01-01", id: 1 },
+    { folder: "", savedAt: "2026-01-01", id: 2 },
+    { folder: "B", savedAt: "2026-02-01", id: 3 },
+    { folder: "A", savedAt: "2026-01-01", id: 4 },
+  ];
+  assert.deepEqual(groupIndex(entries, 10_000).items.map((entry) => entry.id), [2, 4, 3, 1]);
+});
+
+test("a cut index names the folders it left out and the ones it shortened", () => {
+  const entries = [
+    ...Array.from({ length: 3 }, (_, index) => ({ folder: "A", savedAt: `2026-01-0${index + 1}`, pad: "x".repeat(50) })),
+    { folder: "B", savedAt: "2026-01-01", pad: "x".repeat(50) },
+  ];
+  const one = JSON.stringify(entries[0]).length + 1;
+  const shortened = groupIndex(entries, one * 2 + 2);
+  assert.deepEqual([shortened.cut, shortened.omittedFolders, shortened.shortenedFolders], [true, ["B"], ["A"]]);
+  const omitted = groupIndex(entries, one * 3 + 2);
+  assert.deepEqual([omitted.omittedFolders, omitted.shortenedFolders], [["B"], []]);
+});
+
+test("a filter that does not parse is refused by field, not read as everything", () => {
+  assert.deepEqual(parseNoteFilterStrict({ folder: "x".repeat(400) }), { invalid: "folder" });
+  assert.deepEqual(parseNoteFilterStrict({ tag: "con espacios!" }), { invalid: "tag" });
+  assert.deepEqual(parseNoteFilterStrict({ q: " hola ", folder: "A", tag: "#Foo" }), { q: "hola", folder: "A", tag: "foo" });
+});
+
+test("a database failure is logged by code, constraint and routine, never its message", () => {
+  const error = new Error("select 1 where x = 'hunter'", { cause: { code: "23514", constraint_name: "notes_body_length", routine: "ExecConstraints", detail: "hunter" } });
+  assert.equal(dbFacts(error), "code=23514 constraint_name=notes_body_length routine=ExecConstraints");
+  assert.equal(dbFacts(new Error("boom")), "");
 });

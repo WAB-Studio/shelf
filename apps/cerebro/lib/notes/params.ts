@@ -25,3 +25,12 @@ export function parseNoteFilter(params: Record<string, string | string[] | undef
 }
 
 export const SEARCH_LIMIT = 20;
+
+/** The tools' filter: a field that does not parse is refused by name, never dropped to «everything». */
+export function parseNoteFilterStrict(params: { q?: string; folder?: string; tag?: string }): NoteFilter | { invalid: "folder" | "tag" } {
+  const folder = folderSchema.safeParse(params.folder ?? "");
+  if (!folder.success) return { invalid: "folder" };
+  const tag = tagSchema.safeParse(params.tag ?? "");
+  if (!tag.success) return { invalid: "tag" };
+  return { q: params.q?.trim() ?? "", folder: folder.data, tag: tag.data };
+}
