@@ -13,7 +13,7 @@ import { currentMonthRange, todayInBogota } from "@/lib/dates";
 import { widgetCredit, type WidgetCredit } from "@/lib/widget/credit-item";
 import { monthLeft, type MonthLeft } from "@/lib/widget/month-left";
 
-// What the iPhone widget draws (RF-351): one currency, three figures, all integer cents. The widget is
+// What the iPhone widget draws (RF-326): one currency, three figures, all integer cents. The widget is
 // small, so the fund's other currencies stay on the dashboard.
 export type WidgetSummary = {
   currency: CurrencyCode;

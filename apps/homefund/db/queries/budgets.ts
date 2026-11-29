@@ -172,7 +172,7 @@ export async function listBudgetsWithStatus(
 
 /**
  * This month's expense that falls inside at least one monthly budget's scope, per currency, in ONE
- * read (RF-351). A split counts once however many budgets claim it: the budget's category (its
+ * read (RF-326). A split counts once however many budgets claim it: the budget's category (its
  * subcategories included), account and label narrowing are the listing's own, and a budget measures
  * only the movements booked in the currency it derives.
  */

@@ -1762,7 +1762,7 @@ async function emailIngestSuite(): Promise<void> {
   );
 }
 
-// RF-351: over the wire, the widget's key opens /api/widget alone, and no other key opens it.
+// RF-326: over the wire, the widget's key opens /api/widget alone, and no other key opens it.
 async function widgetKeySuite(): Promise<void> {
   const userId = httpUserId;
   if (!userId) throw new Error("widgetKeySuite ran before the session was read");
