@@ -139,7 +139,7 @@ $$;
 --> statement-breakpoint
 -- What a save refuses before it touches a row. The Zod schema refuses the same on the form (RC-26); this is the
 -- last line. A message is a code, a detail says where, never what.
-CREATE FUNCTION cerebro.check_save(p_title text, p_body text, p_from text)
+CREATE FUNCTION cerebro.check_save(p_title text, p_body text, p_from text, p_folder text DEFAULT '')
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = ''
@@ -156,6 +156,10 @@ begin
   v_line := cerebro.card_line(p_title);
   if v_line is not null then
     raise exception 'secret_refused' using detail = format('title line %s: card_number', v_line);
+  end if;
+  v_line := cerebro.card_line(p_folder);
+  if v_line is not null then
+    raise exception 'secret_refused' using detail = format('folder line %s: card_number', v_line);
   end if;
   v_line := cerebro.card_line(p_body);
   if v_line is not null then
@@ -402,7 +406,7 @@ declare
   v_note cerebro.notes;
 begin
   p_title := normalize(p_title, NFC);
-  perform cerebro.check_save(p_title, p_body, p_from);
+  perform cerebro.check_save(p_title, p_body, p_from, p_folder);
   if p_id is null then
     insert into cerebro.notes (owner_user_id, title, folder, body, saved_from)
     values (v_owner, p_title, coalesce(p_folder, ''), coalesce(p_body, ''), p_from)
@@ -448,7 +452,7 @@ begin
   if p_line is null or btrim(p_line) = '' then
     raise exception 'empty_line';
   end if;
-  perform cerebro.check_save(p_title, p_line, p_from);
+  perform cerebro.check_save(p_title, p_line, p_from, p_folder);
   loop
     select * into v_note from cerebro.notes k
      where k.owner_user_id = v_owner and lower(k.title) = lower(p_title) and k.deleted_at is null
