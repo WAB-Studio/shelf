@@ -186,7 +186,7 @@ export function requireMinimumNotBoth(
 }
 
 // An instalment loan is worked from its rate (RF-79); only a card may go without one (RF-321).
-function requireRateOnLoan(
+export function requireRateOnLoan(
   data: { debtKind: (typeof DEBT_KINDS)[number]; annualRate?: string },
   ctx: z.RefinementCtx,
 ) {
