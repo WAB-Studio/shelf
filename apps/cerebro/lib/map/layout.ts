@@ -29,7 +29,7 @@ const LINK_LENGTH = 70;
 const PUSH_RADIUS = 100;
 const CELL = 100003;
 const PULL = 0.15;
-const ISLAND_PADDING = 70;
+const ISLAND_PADDING = 96;
 const ISLAND_GAP = 36;
 const PENDING_SPACE = 36;
 

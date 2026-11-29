@@ -38,14 +38,14 @@ export const radiusOf = (node: MapNode, compact: boolean) => (compact ? 10 + 4 *
 /** A point's radius on screen, never under 3 px. */
 export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact">) => Math.max(radiusOf(node, scene.compact) * scene.view.k, 3);
 
-/** The view that shows every point with a margin. */
-export function fitView(positions: Positions, ids: string[], width: number, height: number, margin = 120): View {
-  const points = ids.flatMap((id) => (positions[id] ? [positions[id]] : []));
+/** The view that shows every point and island with a small margin; a map of one to three notes is not blown up. */
+export function fitView(nodes: MapNode[], positions: Positions, width: number, height: number, margin = 40): View {
+  const points = nodes.flatMap((node) => (positions[node.id] ? [positions[node.id]] : []));
   if (points.length === 0 || width === 0) return { x: width / 2, y: height / 2, k: 1 };
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const k = Math.min(2, Math.max(0.1, Math.min((width - margin * 2) / Math.max(x1 - x0, 1), (height - margin * 2) / Math.max(y1 - y0, 1))));
+  const spans = [...points.map(({ x, y }) => [x, x, y, y]), ...islands(nodes, positions).map((i) => [i.cx - i.rx, i.cx + i.rx, i.cy - i.ry, i.cy + i.ry])];
+  const [x0, x1, y0, y1] = [Math.min(...spans.map((b) => b[0])), Math.max(...spans.map((b) => b[1])), Math.min(...spans.map((b) => b[2])), Math.max(...spans.map((b) => b[3]))];
+  const cap = nodes.length <= 3 ? 1.2 : 2;
+  const k = Math.min(cap, Math.max(0.1, Math.min((width - margin * 2) / Math.max(x1 - x0, 1), (height - margin * 2) / Math.max(y1 - y0, 1))));
   return { k, x: width / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k };
 }
 
@@ -88,7 +88,8 @@ class Taken {
 }
 
 // An island's name tries the top of its ellipse first, then round it, and takes the first spot that hides no point or label.
-const LABEL_ANGLES = [-90, -60, -120, -30, -150, 30, 150, 60, 120, 90];
+const LABEL_ANGLES = [-90, ...Array.from({ length: 9 }, (_, i) => (i + 1) * 20).flatMap((d) => [-90 + d, -90 - d]), 90];
+const TITLES_ZOOMED_OUT = 12;
 const GROUP_SPACING = "1.7px";
 const MARGIN = 80;
 
@@ -126,7 +127,7 @@ function rankedNodes(nodes: MapNode[], selectedId: string | null, near: Set<stri
  * Decides every label before anything is drawn: island names on their own island's edge, then note titles by
  * priority, each under its point or over it, or none when both spots are taken. Points are obstacles to every label.
  */
-function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<string>, grounds: Island[]) {
+export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<string>, grounds: Island[]) {
   const { view, positions, selectedId } = scene;
   const { sx, sy } = toScreen(view);
   const onScreen = (x: number, y: number) => x > -MARGIN && x < scene.width + MARGIN && y > -MARGIN / 2 && y < scene.height + MARGIN / 2;
@@ -138,6 +139,39 @@ function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<stri
     taken.add({ x0: sx(at.x) - r, y0: sy(at.y) - r, x1: sx(at.x) + r, y1: sy(at.y) + r });
   }
 
+  // Titles first, by priority: a note's name matters more than an island's, which moves round its edge instead.
+  const titles: { node: MapNode; x: number; y: number; size: number }[] = [];
+  let hiding = false;
+  let seen = 0;
+  for (const node of rankedNodes(scene.nodes, selectedId, near)) {
+    if (!positions[node.id]) continue;
+    const important = node.id === selectedId || near.has(node.id);
+    // Zoomed out, only the most connected notes are named.
+    if (!important && (hiding || (view.k < 0.5 && ++seen > TITLES_ZOOMED_OUT))) continue;
+    const [x, y] = [sx(positions[node.id].x), sy(positions[node.id].y)];
+    if (!onScreen(x, y)) continue;
+    const selected = node.id === selectedId;
+    const fontSize = selected ? 15 : scene.compact ? 12 : 13;
+    const half = widthOf(ctx, labelFont(node, selected, fontSize, scene), node.title) / 2 + 2;
+    const r = screenRadius(node, scene);
+    const [w, h] = [half * 2, fontSize + 2];
+    // Below, above, right, left, then the four diagonals.
+    const spots: Box[] = [
+      { x0: x - half, y0: y + r + 7, x1: x + half, y1: y + r + 7 + h },
+      { x0: x - half, y0: y - r - 7 - h, x1: x + half, y1: y - r - 7 },
+      { x0: x + r + 6, y0: y - h / 2, x1: x + r + 6 + w, y1: y + h / 2 },
+      { x0: x - r - 6 - w, y0: y - h / 2, x1: x - r - 6, y1: y + h / 2 },
+      ...[1, -1].flatMap((side) => [1, -1].map((down) => ({ x0: x + side * (r + 4) - (side < 0 ? w : 0), y0: down > 0 ? y + r + 2 : y - r - 2 - h, x1: x + side * (r + 4) + (side > 0 ? w : 0), y1: down > 0 ? y + r + 2 + h : y - r - 2 })))
+    ];
+    const box = spots.find((candidate) => taken.free(candidate)) ?? (selected ? spots[0] : null);
+    if (!box) {
+      hiding = true;
+      continue;
+    }
+    taken.add(box);
+    titles.push({ node, x: (box.x0 + box.x1) / 2, y: box.y0 + 1, size: fontSize });
+  }
+
   const groups: { folder: string; text: string; x: number; y: number }[] = [];
   const size = scene.compact ? 10 : 12;
   ctx.letterSpacing = GROUP_SPACING;
@@ -145,35 +179,20 @@ function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<stri
     const text = (island.folder === "" ? scene.rootName : island.folder).toUpperCase();
     const w = widthOf(ctx, groupFont(scene), text);
     const [cx, cy, rx, ry] = [sx(island.cx), sy(island.cy), island.rx * view.k, island.ry * view.k];
-    const spots = LABEL_ANGLES.map((deg) => {
-      const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-      // Pulled inside the edge, so the name never sits on the dashed line.
-      const x = cx + rx * cos - cos * Math.abs(cos) * (w / 2 + 6);
-      const y = cy + ry * sin - sin * (size / 2 + 8);
-      return { x, y, box: { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 } };
-    });
+    // Inside the edge first, so the name never sits on the dashed line; outside it when the inside is full.
+    const spots = [1, -1].flatMap((side) =>
+      LABEL_ANGLES.map((deg) => {
+        const [cos, sin] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+        const x = cx + rx * cos - side * cos * Math.abs(cos) * (w / 2 + 6);
+        const y = cy + ry * sin - side * sin * (size / 2 + 8);
+        return { x, y, box: { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 } };
+      }),
+    );
     const spot = spots.find((candidate) => taken.free(candidate.box)) ?? spots[0];
     taken.add(spot.box);
     groups.push({ folder: island.folder, text, x: spot.x, y: spot.y });
   }
   ctx.letterSpacing = "0px";
-
-  const titles: { node: MapNode; x: number; y: number; size: number }[] = [];
-  for (const node of rankedNodes(scene.nodes, selectedId, near)) {
-    if (!positions[node.id] || !(view.k >= 0.5 || near.has(node.id))) continue;
-    const [x, y] = [sx(positions[node.id].x), sy(positions[node.id].y)];
-    if (!onScreen(x, y)) continue;
-    const selected = node.id === selectedId;
-    const fontSize = selected ? 15 : scene.compact ? 12 : 13;
-    const half = widthOf(ctx, labelFont(node, selected, fontSize, scene), node.title) / 2 + 2;
-    const r = screenRadius(node, scene);
-    const below: Box = { x0: x - half, y0: y + r + 7, x1: x + half, y1: y + r + 9 + fontSize };
-    const above: Box = { x0: x - half, y0: y - r - 9 - fontSize, x1: x + half, y1: y - r - 7 };
-    const box = [below, above].find((candidate) => taken.free(candidate)) ?? (selected ? below : null);
-    if (!box) continue;
-    taken.add(box);
-    titles.push({ node, x, y: box.y0 + 1, size: fontSize });
-  }
   return { groups, titles };
 }
 
