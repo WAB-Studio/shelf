@@ -19495,6 +19495,21 @@ async function widgetSuite(): Promise<void> {
     trips <= unit * 3 + 3,
     `${trips} round trips for the summary, ${unit} for a single read`,
   );
+
+  // A balance moved into the «Me debe» account of the credit leaves the bank poorer and the money in hand with it.
+  const { transactionId: toReceivable } = await asUser(owner, () =>
+    createTransaction({
+      fromAccountId: bank, toAccountId: linked.receivableAccountId, amountCents: 50_000, occurredAt: today,
+      description: `Harness rf215 por cobrar ${tag}`, externalRef: `rf215-owed-${tag}`, splits: [], labelIds: [],
+    } as never),
+  );
+  track("transactions", toReceivable);
+  const afterOwed = await asUser(owner, () => getWidgetSummary());
+  assert(
+    next("RF-215: the widget's disponible leaves out the «Me debe» account of a credit somebody else pays, even holding a balance"),
+    afterOwed.disponible.cents === 1_270_000,
+    `disponible ${afterOwed.disponible.cents}, expected 1270000`,
+  );
 }
 
 // RF-210: a proposal arrives with the category the person's own movements of that counterparty agree on, taught by
