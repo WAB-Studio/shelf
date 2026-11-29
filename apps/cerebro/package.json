@@ -8,11 +8,13 @@
   "scripts": {
     "dev": "next dev --port ${PORT:-3400}",
     "build": "next build",
+    "vercel-build": "sh scripts/vercel-build.sh",
     "start": "next start",
     "lint": "eslint --cache",
     "typecheck": "tsgo --noEmit --incremental false",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env.local ../../node_modules/drizzle-kit/bin.cjs migrate",
+    "db:migrate:env": "node ../../node_modules/drizzle-kit/bin.cjs migrate",
     "check:unit": "node --import tsx --test \"{app,lib,components}/**/*.test.ts\"",
     "check:db": "node --import tsx --env-file-if-exists=.env.local --test scripts/check-db.ts"
   },

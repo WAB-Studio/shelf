@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["cle1"],
+  "buildCommand": "npm run vercel-build",
+  "regions": [
+    "cle1"
+  ],
   "git": {
     "deploymentEnabled": {
       "*": false,
