@@ -48,6 +48,6 @@ test("a request that is not S256, not a code, or for another audience is refused
 test("the way back carries the code and the client's own state", () => {
   const back = new URL(redirectBack(schema.parse(request), { code: "code_1", iss: "https://app.test" }));
   assert.equal(back.origin + back.pathname, request.redirect_uri);
-  assert.equal(back.searchParams.get("code"), "hfc_1");
+  assert.equal(back.searchParams.get("code"), "code_1");
   assert.equal(back.searchParams.get("state"), "abc");
 });
