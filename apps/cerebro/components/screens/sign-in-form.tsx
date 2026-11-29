@@ -26,7 +26,7 @@ export function SignInForm({ initialFailure, next }: { initialFailure: Failure |
     }
     startTransition(async () => {
       try {
-        const result = await sendSignInCode(email);
+        const result = await sendSignInCode(email, next);
         setFailure(result.ok ? null : result.error);
         if (result.ok) setSent(true);
       } catch {

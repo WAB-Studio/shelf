@@ -32,7 +32,7 @@
   "claude": {
     "intro": "Claude lee y escribe tus notas con estas conexiones.",
     "none": "Todavía no hay conexiones. Conecta a Claude con la dirección de abajo.",
-    "created": "creada {when}",
+    "meta": "creada {created} · {used}",
     "lastUsed": "usada {when}",
     "neverUsed": "sin usar todavía",
     "revoke": "Revocar",

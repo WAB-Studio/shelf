@@ -8,7 +8,7 @@ test("the consent request round-trips through the sign-in", () => {
   assert.equal(safeNext(next), next);
   const url = new URL(next, "https://cerebro.example");
   assert.equal(url.searchParams.get("redirect_uri"), "https://claude.ai/cb?x=1");
-  assert.equal(url.searchParams.has("state"), false, "a repeated parameter is dropped");
+  assert.equal(url.searchParams.get("state"), "a", "a repeated parameter keeps its first value");
 });
 
 test("only the consent's own path is followed", () => {

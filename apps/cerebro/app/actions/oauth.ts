@@ -27,13 +27,13 @@ async function issuer(): Promise<string> {
 
 /** «Permitir» (RC-16): issues a code for the signed-in person and says where to send them. */
 export async function approveConsent(input: unknown): Promise<ConsentResult> {
-  const [person, found] = await Promise.all([getPerson(), registered(input)]);
+  const [person, found, iss] = await Promise.all([getPerson(), registered(input), issuer()]);
   if (person === null) return { ok: false, error: "signedOut" };
   if (found === null) return { ok: false, error: "requestInvalid" };
 
   const code = await issueCode({ clientId: found.client.id, challenge: found.request.code_challenge, redirectUri: found.request.redirect_uri });
 
-  return { ok: true, redirectTo: redirectBack(found.request, { code, iss: await issuer() }) };
+  return { ok: true, redirectTo: redirectBack(found.request, { code, iss }) };
 }
 
 /** «Cancelar»: sends the person back to a registered client with `access_denied`; no code is written. */

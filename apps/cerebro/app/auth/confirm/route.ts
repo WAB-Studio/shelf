@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { isEmailAllowed } from "@/lib/auth";
 import { supabaseConfig } from "@/lib/env";
+import { safeNext } from "@/lib/oauth/return";
 
 // `code` is the PKCE link; `token_hash` the template the apps still share.
 const confirmSchema = z.union([
@@ -18,10 +19,11 @@ function redirect(request: NextRequest, path: string, headers: Headers): NextRes
   return response;
 }
 
-// Lands the sign-in link (RC-27) on «Mapa», or back on /entrar saying why.
+// Lands the sign-in link (RC-27) on «Mapa» or the consent `next` names, or back on /entrar saying why.
 export async function GET(request: NextRequest) {
   const authHeaders = new Headers();
   const query = confirmSchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
+  const next = safeNext(request.nextUrl.searchParams.get("next")) ?? "/";
   if (!query.success) return redirect(request, "/entrar?error=linkInvalid", authHeaders);
 
   const supabase = await createSupabaseServerClient(supabaseConfig, authHeaders);
@@ -38,5 +40,5 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return redirect(request, "/entrar?error=notAllowed", authHeaders);
   }
-  return redirect(request, "/", authHeaders);
+  return redirect(request, next, authHeaders);
 }

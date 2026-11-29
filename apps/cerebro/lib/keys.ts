@@ -23,10 +23,10 @@ export async function keyOwner(bearer: string): Promise<string | null> {
 // The person's live keys, newest first; the policy keeps another person's out and the grant keeps `hash` out.
 export function listKeys(): Promise<KeyRow[]> {
   return withCerebroDb(async (tx) => {
-    const rows = await tx.execute<{ id: string; name: string; created_at: Date; last_used_at: Date | null }>(sql`
+    const rows = await tx.execute<{ id: string; name: string; created_at: string; last_used_at: string | null }>(sql`
       select id, name, created_at, last_used_at from cerebro.keys where revoked_at is null order by created_at desc`);
 
-    return rows.map((row) => ({ id: row.id, name: row.name, createdAt: row.created_at, lastUsedAt: row.last_used_at }));
+    return rows.map((row) => ({ id: row.id, name: row.name, createdAt: new Date(row.created_at), lastUsedAt: row.last_used_at === null ? null : new Date(row.last_used_at) }));
   });
 }
 
