@@ -65,9 +65,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
-export function Button(props: ComponentProps<typeof RadixButton>) {
-  return <RadixButton {...props} />;
-}
+export { Button } from "@radix-ui/themes";
 
 // A link that looks like a button: `solid` is the teal primary, otherwise the quiet one.
 export function ButtonLink({ href, solid, children }: { href: string; solid?: boolean; children: ReactNode }) {
@@ -85,7 +83,7 @@ export function Form(props: ComponentProps<"form">) {
 // An input with its label always visible above it.
 export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style"> & { label: string }) {
   return (
-    <label className={join(styles.stack)}>
+    <label className={styles.stack}>
       <span className={styles.meta}>{label}</span>
       <TextField.Root size="3" {...props} />
     </label>

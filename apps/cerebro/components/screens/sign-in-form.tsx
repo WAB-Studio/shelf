@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
-import { sendSignInCode, verifySignInCode } from "@/app/actions/sign-in";
+import { sendSignInCode, verifySignInCode, type SendCodeResult, type VerifyCodeResult } from "@/app/actions/sign-in";
 import { Button, Field, Form, Stack, Text } from "@/components/ui";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
 
-export type Failure = "emailInvalid" | "notAllowed" | "sendFailed" | "rateLimited" | "codeInvalid" | "linkInvalid";
+export type Failure = Extract<SendCodeResult, { ok: false }>["error"] | VerifyCodeResult["error"] | "linkInvalid";
 
 // RC-27: an address, then the six digits it was sent.
 export function SignInForm({ initialFailure }: { initialFailure: Failure | null }) {

@@ -35,12 +35,6 @@
     "createNote": "Crear una nota",
     "connectClaude": "Conectar a Claude"
   },
-  "pages": {
-    "today": "Hoy",
-    "notes": "Notas",
-    "claude": "Claude",
-    "export": "Exportar"
-  },
   "notFound": {
     "title": "No hay nada aquí",
     "text": "Esta página no existe.",
