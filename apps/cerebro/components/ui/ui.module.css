@@ -96,6 +96,75 @@
   box-shadow: 0 0 14px var(--cb-muted);
 }
 
+.chip {
+  --chip: var(--cb-muted);
+  padding: 6px 12px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 999px;
+  color: var(--chip);
+  font-size: 14px;
+}
+
+.chip[aria-current="true"] {
+  border-color: var(--cb-accent);
+  background: var(--cb-raised);
+}
+
+.group {
+  --group: var(--cb-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupLabel {
+  margin: 0;
+  color: var(--group);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.noteRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--cb-panel);
+}
+
+.noteTitle {
+  color: var(--cb-ink);
+  font-weight: 600;
+}
+
+.snippet {
+  margin: 0;
+  color: var(--cb-ink);
+  line-height: 1.5;
+}
+
+.tags {
+  margin: 0;
+  color: var(--cb-accent);
+  font-size: 13px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 68ch;
+}
+
+.line {
+  margin: 0;
+  line-height: 28px;
+}
+
 .dock {
   position: fixed;
   z-index: 10;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
 
 import styles from "./ui.module.css";
@@ -80,6 +80,11 @@ export function Form(props: ComponentProps<"form">) {
   return <form {...props} className={styles.stack} />;
 }
 
+// The values a GET form carries along unseen; an empty one is left out of the address.
+export function Hidden({ values }: { values: Record<string, string> }) {
+  return Object.entries(values).map(([name, value]) => (value ? <input key={name} type="hidden" name={name} value={value} /> : null));
+}
+
 // An input with its label always visible above it.
 export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style"> & { label: string }) {
   return (
@@ -87,6 +92,56 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
       <span className={styles.meta}>{label}</span>
       <TextField.Root size="3" {...props} />
     </label>
+  );
+}
+
+// A filter as a link: the URL holds it. `colour` is a folder's own; `active` rings it in teal.
+export function Chip({ href, active, colour, children }: { href: string; active?: boolean; colour?: string; children: ReactNode }) {
+  return (
+    <Link href={href} aria-current={active ? "true" : undefined} className={styles.chip} style={colour ? ({ "--chip": colour } as CSSProperties) : undefined}>
+      {children}
+    </Link>
+  );
+}
+
+export function Chips({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className={styles.row}>
+      {children}
+    </div>
+  );
+}
+
+// A folder's island label over its notes, in the folder's colour.
+export function NoteGroup({ label, colour, children }: { label: string; colour: string; children: ReactNode }) {
+  return (
+    <section className={styles.group} style={{ "--group": colour } as CSSProperties}>
+      <h2 className={styles.groupLabel}>{label}</h2>
+      {children}
+    </section>
+  );
+}
+
+// One note of a list: the title links to it, then what is said about it, a snippet when it came from a search, its tags.
+export function NoteRow({ href, title, meta, tags, snippet }: { href: string; title: string; meta: string; tags: string[]; snippet?: string }) {
+  return (
+    <article className={styles.noteRow}>
+      <Link href={href} className={styles.noteTitle}>{title}</Link>
+      <p className={styles.meta}>{meta}</p>
+      {snippet ? <p className={styles.snippet}>{snippet}</p> : null}
+      {tags.length > 0 ? <p className={styles.tags}>{tags.map((tag) => `#${tag}`).join(" ")}</p> : null}
+    </article>
+  );
+}
+
+// Lines of text, each its own paragraph.
+export function Lines({ lines }: { lines: string[] }) {
+  return (
+    <div className={styles.lines}>
+      {lines.map((line, index) => (
+        <p key={index} className={styles.line}>{line}</p>
+      ))}
+    </div>
   );
 }
 

@@ -10,6 +10,9 @@ import postgres from "postgres";
 
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
+import { SEARCH_LIMIT } from "../lib/notes/params";
+import { narrowing, searchSelect } from "../lib/notes/sql";
+
 // Four: the concurrency probes hold two transactions open at once.
 const db = postgres(process.env.DATABASE_URL!, { prepare: false, max: 4, onnotice: () => {} });
 const orm = drizzle(db);
@@ -346,6 +349,38 @@ test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted 
   assert.deepEqual(await found(ana, "CÚCUTA"), ["Cúcuta", "Ciudades", "Viajes"]);
   assert.deepEqual(await found(ana, '"pasamos el fin de semana"'), ["Viajes"]);
   assert.deepEqual(await found(beto, "cucuta"), []);
+});
+
+test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-13, RC-15)", async () => {
+  const carla = await person();
+  try {
+    await save(carla, { title: "Raíz", body: "tema #viaje" });
+    await save(carla, { title: "Uno", folder: "Personal", body: "tema #viaje" });
+    await save(carla, { title: "Dos", folder: "Personal/Salud", body: "tema" });
+    await save(carla, { title: "Tres", folder: "PersonalOtra", body: "tema" });
+    const titles = (narrow: { folder: string; tag: string }) =>
+      asPerson(carla, (tx) =>
+        tx
+          .execute<{ title: string }>(sql`select k.title from cerebro.notes k where k.deleted_at is null ${narrowing(narrow)} order by k.title`)
+          .then((rows) => rows.map((r) => r.title)),
+      );
+    assert.deepEqual(await titles({ folder: "Personal", tag: "" }), ["Dos", "Uno"]);
+    assert.deepEqual(await titles({ folder: "", tag: "viaje" }), ["Raíz", "Uno"]);
+    assert.deepEqual(await titles({ folder: "Personal", tag: "viaje" }), ["Uno"]);
+
+    for (let i = 0; i < 22; i++) await save(carla, { title: `Muchas ${i}`, body: "palabra repetida" });
+    const snippets = (query: string) =>
+      asPerson(carla, (tx) =>
+        tx.execute<{ snippet: string }>(searchSelect(query, narrowing({ folder: "", tag: "" }), SEARCH_LIMIT)).then((rows) => rows.map((r) => r.snippet)),
+      );
+    const hits = await snippets("PALABRA");
+    assert.equal(hits.length, 20);
+    assert.match(hits[0], /palabra/);
+    await save(carla, { title: "Frontera", body: "Pasamos el fin de semana en Cúcuta con la familia" });
+    assert.match((await snippets("cucuta"))[0], /Cúcuta/);
+  } finally {
+    await db`delete from auth.users where id = ${carla.id}`;
+  }
 });
 
 test("an append from two connections at once lands both lines and creates the note once (RC-12)", async () => {
