@@ -29,7 +29,7 @@ export default async function ClaudePage() {
         <ListRow
           key={key.id}
           title={key.name}
-          meta={`${t("created", { when: ago(key.createdAt) })} · ${key.lastUsedAt ? t("lastUsed", { when: ago(key.lastUsedAt) }) : t("neverUsed")}`}
+          meta={t("meta", { created: ago(key.createdAt), used: key.lastUsedAt ? t("lastUsed", { when: ago(key.lastUsedAt) }) : t("neverUsed") })}
           action={<RevokeKey id={key.id} />}
         />
       ))}
