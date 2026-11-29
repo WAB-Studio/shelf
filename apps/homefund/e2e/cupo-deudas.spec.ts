@@ -282,7 +282,7 @@ test.describe("phone", () => {
 
   test("«Falta el cupo» on the phone opens the dialog and saves", async ({ page }) => {
     await page.goto("/es/planning/debts");
-    await phoneCard(page, bareLimitName, bareLimitId).getByRole("button", { name: debts.cupoChange, exact: true }).click();
+    await phoneCard(page, bareLimitName, bareLimitId).getByRole("button", { name: debts.cupoMissing, exact: true }).click();
 
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox", { name: debts.cupoTotalLabel }).fill(String(NEW_LIMIT));

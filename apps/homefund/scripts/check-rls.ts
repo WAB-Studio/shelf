@@ -14765,7 +14765,7 @@ async function checkCardWithoutRate() {
       cutOffDate: "2026-09-16",
       paymentDueDate: null,
       openingBalance: null,
-      closingBalance: "-800.00",
+      closingBalance: "800.00",
       credits: null,
       debits: null,
       minimumPayment: null,
