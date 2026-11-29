@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAccountBalances } from "@/db/queries/account-balances";
 import { listAccounts } from "@/db/queries/accounts";
-import { listBudgetsWithStatus, sumMonthlyBudgetedSpend } from "@/db/queries/budgets";
+import { sumMonthlyBudgets } from "@/db/queries/budgets";
 import { countInboxPending } from "@/db/queries/ingest-review";
 import { getMonthlyFlow } from "@/db/queries/reports/monthly-flow";
 import { netWorthByOwner } from "@/db/queries/reports/net-worth";
@@ -40,14 +40,13 @@ export type WidgetSummary = {
  */
 export async function getWidgetSummary(): Promise<WidgetSummary> {
   const today = todayInBogota();
-  const [balances, monthFlow, [accounts, budgets, budgetedSpend, pendingCount, credits]] = await Promise.all([
+  const [balances, monthFlow, [accounts, budgets, pendingCount, credits]] = await Promise.all([
     getAccountBalances(),
     getMonthlyFlow(currentMonthRange()),
     withSharedTransaction(() =>
       Promise.all([
         listAccounts({ archived: false }),
-        listBudgetsWithStatus(),
-        sumMonthlyBudgetedSpend(today),
+        sumMonthlyBudgets(today),
         countInboxPending(),
         listThirdPartyCredits(),
       ]),
@@ -70,12 +69,11 @@ export async function getWidgetSummary(): Promise<WidgetSummary> {
   const held = [...totals.keys()].sort();
   const currency = held.includes(BASE_CURRENCY) ? BASE_CURRENCY : (held[0] ?? BASE_CURRENCY);
 
-  const monthly = budgets.filter((budget) => budget.period === "monthly" && budget.currency === currency);
-  const budgetedCents = monthly.reduce((sum, budget) => sum + budget.limitCents, 0);
-  const spentCents =
-    monthly.length > 0
-      ? (budgetedSpend.get(currency) ?? 0)
-      : (monthFlow.find((flow) => flow.currency === currency)?.expenseCents ?? 0);
+  const monthly = budgets.get(currency);
+  const budgetedCents = monthly?.limitCents ?? 0;
+  const spentCents = monthly
+    ? monthly.spentCents
+    : (monthFlow.find((flow) => flow.currency === currency)?.expenseCents ?? 0);
 
   return {
     currency,
