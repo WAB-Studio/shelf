@@ -192,10 +192,10 @@ export type RestoredBudget = CreateBudgetInput & Restored;
 export type RestoredGoal = Omit<CreateGoalInput, "initialContribution"> & Restored;
 // The day it was set aside.
 export type RestoredContribution = { goalId: string; amount: string; contributedOn: string };
-// A closed statement as the ledger holds it: its figures signed decimals (RF-129).
 // A backup's terms: a card that keeps its cupo alone has no rate (RF-321).
 export type RestoredDebtTerms = Omit<DebtTermsInput, "annualRate"> & { annualRate?: string | null };
 
+// A closed statement as the ledger holds it: its figures signed decimals (RF-129).
 export type RestoredStatement = {
   accountId: string;
   periodStart: string;

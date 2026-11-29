@@ -14679,7 +14679,7 @@ async function checkCardWithoutRate() {
     insert: "rf321-1. a revolving terms row naming only account, kind and cupo inserts as authenticated; an instalment row with no rate is 23514",
     flag: "rf321-2. the overview flags a card with no rate (rateMissing, no interest) and not one that has a rate (interest charged)",
     noRate: "rf321-3. a statement printing no rate on a cupo-only card is refused with rateNeeded",
-    printed: "rf321-4. a statement printing a rate, older than a recorded one, plans the terms «created» and keeps the cupo",
+    printed: "rf321-4. a statement printing a rate, older than a recorded one, plans the terms «updated» with the rate listed, writes the rate alone and keeps the cupo",
     backup: "rf321-5. a backup debts row with a null rate commits annual_rate null",
     toBill: "rf321-6. getCardCupo answers the limit and the to-bill figure listReconcileOverview answers for the same card",
     hidden: "rf321-7. getCardCupo of another person's personal card is null",
@@ -14782,8 +14782,22 @@ async function checkCardWithoutRate() {
     const planned = await recordCardStatement({ ...base, terms: { annualRatePct: "25" } });
     assert(
       rows.printed,
-      planned.terms.action === "created" && planned.statement.action === "recorded",
+      planned.terms.action === "updated" && planned.terms.changes.includes("annualRate") && planned.statement.action === "recorded",
       `terms ${JSON.stringify(planned.terms)}, statement ${planned.statement.action}`,
+    );
+    const written = await recordCardStatement({
+      ...base,
+      dryRun: false,
+      terms: { annualRatePct: "25", creditLimitCents: 100000, statementCutOffDay: 5, paymentDueDay: 20 },
+    });
+    const [kept] = await sql<{ annual_rate: string | null; credit_limit_cents: string; cut: number | null; due: number | null }[]>`
+      select annual_rate::text, credit_limit_cents::text, statement_cut_off_day as cut, payment_due_day as due
+      from debt_terms where account_id = ${fixture.cupoOnly}`;
+    assert(
+      rows.printed,
+      written.terms.action === "updated" && kept !== undefined && Number(kept.annual_rate) === 0.25 &&
+        kept.credit_limit_cents === "800000000" && kept.cut === null && kept.due === null,
+      `written ${JSON.stringify(written.terms)}, stored ${JSON.stringify(kept)}`,
     );
 
     await orm

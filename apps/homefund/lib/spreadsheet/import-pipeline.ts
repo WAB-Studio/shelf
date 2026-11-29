@@ -34,7 +34,7 @@ import { ACCOUNT_PLACEMENTS, createAccountSchema } from "@/lib/validation/accoun
 import { createCategorySchema } from "@/lib/validation/category";
 import { createLabelSchema } from "@/lib/validation/label";
 import { createBudgetSchema } from "@/lib/validation/budget";
-import { debtTermsSchema, rateSchema } from "@/lib/validation/debt-terms";
+import { debtTermsSchema, rateSchema, requireMinimumNotBoth } from "@/lib/validation/debt-terms";
 import { createGoalSchema } from "@/lib/validation/savings-goal";
 import { createMemberSchema } from "@/lib/validation/member";
 import { createRecurringRuleSchema } from "@/lib/validation/recurring-rule";
@@ -120,9 +120,7 @@ const restoredDebtTermsSchema = z
     if (data.annualRate == null && data.debtKind === "installment") {
       ctx.addIssue({ code: "custom", message: "debts.errors.rateRequired", path: ["annualRate"] });
     }
-    if (data.minimumPayment != null && data.minimumPaymentPct != null) {
-      ctx.addIssue({ code: "custom", message: "debts.errors.minimumBothSet", path: ["minimumPaymentPct"] });
-    }
+    requireMinimumNotBoth(data, ctx);
   });
 
 // A closed statement as the ledger holds it (RF-129): its figures signed, its days in order.
