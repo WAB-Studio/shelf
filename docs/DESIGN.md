@@ -998,3 +998,28 @@ palabras; y «Te deben» era texto suelto bajo la tabla. Solo presentación y pa
   alineación; el nombre abre lo que abría y la cifra, en la tinta de cualquier saldo, abre su desglose. En el celular son
   tarjetas, como las cuentas.
 - **Sin desborde.** A 390 y a 360 de ancho no hay barra horizontal y cada cifra se lee entera.
+
+## Decisión del 2026-11-29: las tarjetas tienen cupo, por el usuario («Obligatorio + cuadrar por cupo»)
+
+Una tarjeta sin cupo no dice cuánto le queda, y Claude no la puede cuadrar con lo que la persona ve en la app del banco.
+Se construye con estas palabras, sin tablero previo.
+
+- **Crear una tarjeta pide el cupo, no la tasa.** En «Nueva tarjeta», «Completar datos» y «Editar» de una tarjeta, «Cupo»
+  ya no lleva «Opcional» y va con la ayuda «El cupo total que te dio el banco, no el disponible.». Vacío, bajo el campo:
+  «Escribe el cupo.», y no se crea nada. «Tasa E.A. (%)» lleva «Opcional» en una tarjeta; en un préstamo sigue pedida. Un
+  préstamo no tiene cupo.
+- **El cupo se cambia solo.** El menú de una tarjeta en Deudas (a 1280, el de la fila; en el celular, un botón de texto
+  gris «Cambiar cupo» bajo «Cupo disponible») abre un diálogo pequeño, «Cupo de Tarjeta Nu Platino»: un campo, «Cupo
+  total», con el teclado de la moneda de la tarjeta, la misma ayuda, abierto en el cupo guardado o vacío. Botones
+  «Cancelar» y «Guardar cupo». Mientras guarda, «Guardando…» y los dos botones quietos. Al guardar se cierra con «Cupo
+  guardado» y la fila muestra el cupo disponible nuevo. Si alguien cambió el cupo mientras tanto, dentro del diálogo:
+  «Esto cambió mientras lo editabas. Vuelve a abrirlo.», y lo escrito se conserva. «Cancelar» o Escape cierran sin
+  escribir nada.
+- **«Falta el cupo».** Una tarjeta sin cupo lo dice donde iría su cupo. En Cuentas, un botón de texto gris «Falta el
+  cupo» bajo el nombre, antes de «Cuádrala». En Deudas a 1280, en la columna «Cupo disponible», en lugar de «—». En el
+  celular, en el pie de la tarjeta, donde va «Cupo disponible». Abre el diálogo del cupo. Quien solo lee la tarjeta ve
+  el mismo texto en gris, sin botón. Un préstamo, una cuenta y la pestaña de archivadas nunca lo dicen. La ficha «Cupo
+  disponible» de arriba sigue sumando solo las tarjetas con cupo.
+- **Una tarjeta sin tasa.** Su línea dice «Rotativo · sin tasa»; a 1280, la columna «Interés mensual» dice «Sin tasa»; el
+  celular no dibuja línea de interés. Su menú dice «Completar datos» y abre el formulario con «Tasa E.A. (%)» vacía.
+- **Cuadrar todo** no cambia: la ayuda del cupo abre con el cupo guardado, o vacía si no hay.
