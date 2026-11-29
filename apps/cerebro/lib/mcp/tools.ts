@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ADD, OVERWRITE, READ } from "@/lib/mcp/annotations";
 import { say } from "@/lib/mcp/shape";
 
-// RC-18 to RC-25: the seven tools, one table. None deletes, empties the trash, restores a version, renames,
+// RC-18 to RC-24 and RC-37: the seven tools, one table. None deletes, empties the trash, restores a version, renames,
 // exports or touches a key (RC-24): a tool that does is not here.
 const param = (key: string) => say(`mcp.params.${key}`);
 
