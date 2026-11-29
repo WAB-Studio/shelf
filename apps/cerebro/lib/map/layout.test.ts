@@ -100,6 +100,48 @@ test("a pending link lands outside every island", () => {
   for (const island of islands(withPending, at)) assert.ok(((at.p.x - island.cx) / island.rx) ** 2 + ((at.p.y - island.cy) / island.ry) ** 2 >= 1);
 });
 
+test("a saved map whose folder gains notes still has no two islands meeting", () => {
+  const first = layout({ nodes, edges });
+  const added = ["a", "b", "c"].map((id) => ({ id, folder: "Equipos" }));
+  const grown = [...nodes, ...added];
+  const more = [...edges, { from: "a", to: "n0" }, { from: "b", to: "n1" }, { from: "c", to: "a" }];
+  assert.equal(separate({ nodes: grown, edges: more, saved: first }), 2);
+  // A folder crowded against its neighbour: the note stays put, the folders do not meet.
+  const crowded = Object.fromEntries(nodes.map((node, i) => [node.id, { x: (i % 6) * 40, y: i < 6 ? 0 : 60 }]));
+  assert.equal(separate({ nodes: grown, edges: more, saved: crowded }), 2);
+});
+
+test("a new note in a saved folder starts toward the notes it links to elsewhere", () => {
+  const saved = { n0: { x: 0, y: 0 }, n1: { x: 80, y: 0 }, n2: { x: 40, y: 60 }, n6: { x: 1000, y: 0 } };
+  const known = [nodes[0], nodes[1], nodes[2], nodes[6], { id: "fresh", folder: "Equipos" }];
+  const at = layout({ nodes: known, edges: [{ from: "fresh", to: "n6" }], saved });
+  assert.ok(dist(at.fresh, saved.n6) < dist({ x: 40, y: 20 }, saved.n6));
+});
+
+test("a new folder is packed beside the notes it links to", () => {
+  const saved = { n0: { x: 0, y: 0 }, n6: { x: 2000, y: 0 } };
+  const known = [nodes[0], nodes[6], { id: "new", folder: "Compras" }];
+  const at = layout({ nodes: known, edges: [{ from: "new", to: "n6" }], saved });
+  assert.ok(dist(at.new, saved.n6) < dist(at.new, saved.n0));
+});
+
+test("a pending link does not move with the seed and keeps clear of the others", () => {
+  const withPending = [...nodes, { id: "p", folder: null }, { id: "q", folder: null }];
+  const linked = [{ from: "n0", to: "p" }, { from: "n0", to: "q" }];
+  const saved = layout({ nodes, edges });
+  const a = layout({ nodes: withPending, edges: linked, saved, seed: 1 });
+  assert.deepEqual(layout({ nodes: withPending, edges: linked, saved, seed: 9 }), a);
+  assert.ok(dist(a.p, a.q) >= 30);
+});
+
+test("two hundred folders are laid out apart and fast", () => {
+  const many = Array.from({ length: 400 }, (_, i) => ({ id: `n${i}`, folder: `Carpeta ${i % 200}` }));
+  const started = performance.now();
+  const at = layout({ nodes: many, edges: [] });
+  assert.ok(performance.now() - started < 200);
+  assert.equal(islands(many, at).length, 200);
+});
+
 test("only a place saved by the current layout is trusted", () => {
   assert.ok(savedPointSchema.safeParse({ x: 1, y: 2, v: LAYOUT_VERSION }).success);
   assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2 }).success);

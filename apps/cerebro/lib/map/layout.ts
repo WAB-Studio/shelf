@@ -28,6 +28,7 @@ const CELL = 100003;
 const PULL = 0.15;
 const ISLAND_PADDING = 70;
 const ISLAND_GAP = 36;
+const PENDING_SPACE = 36;
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -120,10 +121,20 @@ function relax(x: Float64Array, y: Float64Array, members: number[], still: boole
   }
 }
 
+/** A number in [0, 1) that depends on the id alone, so a point's jitter does not change from one layout to the next. */
+function unit(id: string, salt: number) {
+  let h = (2166136261 ^ salt) >>> 0;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return mulberry32(h)();
+}
+
+type Cluster = { ids: number[]; x: number; y: number; r: number; anchored: boolean; grew: boolean };
+
 /**
  * Each folder is laid out as a compact cluster of its own (links inside the folder pull, a strong pull holds it
- * to its centre), then the clusters are packed so no two islands touch (RC-33). A pending link sits beside the
- * notes that link it, outside every island.
+ * to its centre), then the clusters are packed so no two islands touch (RC-33). A new note starts beside the notes
+ * it links to: in its own folder, at the folder's edge nearest the notes it links to elsewhere. A new folder is
+ * packed next to the notes it links to. A pending link sits beside the notes that link it, outside every island.
  */
 export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }: LayoutInput): Positions {
   const random = mulberry32(seed);
@@ -154,8 +165,7 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
   const place = (ids: number[]): Point[] => ids.map((i) => ({ x: x[i], y: y[i] }));
 
   // Every folder's footprint is a circle holding its island, so circles that do not meet mean islands that do not meet.
-  const circles: { x: number; y: number; r: number }[] = [];
-  const fresh: { ids: number[]; at: Point; r: number }[] = [];
+  const clusters: Cluster[] = [];
   for (const folder of [...members.keys()].sort()) {
     const ids = members.get(folder)!;
     const anchored = ids.filter((i) => fixed[i]);
@@ -163,55 +173,117 @@ export function layout({ nodes, edges, saved = {}, seed = 1, iterations = 150 }:
     const centre = anchored.length ? mean(place(anchored)) : { x: 0, y: 0 };
     for (const i of ids) {
       if (fixed[i]) continue;
-      const around = near[i].filter((j) => fixed[j] && nodes[j].folder === folder);
-      const base = around.length ? mean(place(around)) : centre;
-      const jitter = around.length ? LINK_LENGTH : spread;
+      const beside = near[i].filter((j) => fixed[j] && nodes[j].folder === folder);
+      const elsewhere = near[i].filter((j) => fixed[j] && nodes[j].folder !== folder);
+      let base = centre;
+      let jitter = spread;
+      if (beside.length) [base, jitter] = [mean(place(beside)), LINK_LENGTH];
+      else if (anchored.length && elsewhere.length) {
+        // The saved point of the folder that lies furthest toward the notes it links to.
+        const [dx, dy] = [mean(place(elsewhere)).x - centre.x, mean(place(elsewhere)).y - centre.y];
+        const length = Math.hypot(dx, dy) || 1;
+        const edge = anchored.reduce((best, j) => ((x[j] - centre.x) * dx + (y[j] - centre.y) * dy > (x[best] - centre.x) * dx + (y[best] - centre.y) * dy ? j : best));
+        base = { x: x[edge] + (dx / length) * LINK_LENGTH * 0.6, y: y[edge] + (dy / length) * LINK_LENGTH * 0.6 };
+        jitter = LINK_LENGTH * 0.5;
+      }
       x[i] = base.x + (random() - 0.5) * jitter;
       y[i] = base.y + (random() - 0.5) * jitter;
     }
-    if (anchored.length < ids.length) relax(x, y, ids, fixed, inFolder.get(folder) ?? [], centre, random, iterations);
+    const grew = anchored.length < ids.length;
+    if (grew) relax(x, y, ids, fixed, inFolder.get(folder) ?? [], centre, random, iterations);
     const island = fit(place(ids), ISLAND_PADDING);
-    const r = Math.max(island.rx, island.ry);
-    if (anchored.length) circles.push({ x: island.cx, y: island.cy, r });
-    else fresh.push({ ids, at: { x: island.cx, y: island.cy }, r });
+    clusters.push({ ids, x: island.cx, y: island.cy, r: Math.max(island.rx, island.ry), anchored: anchored.length > 0, grew });
   }
 
-  // Largest first, each walked out along a spiral from the middle to the first free spot.
-  fresh.sort((a, b) => b.r - a.r);
-  for (const cluster of fresh) {
-    let spot = { x: 0, y: 0 };
-    for (let k = 1; circles.some((c) => Math.hypot(c.x - spot.x, c.y - spot.y) < c.r + cluster.r + ISLAND_GAP); k++) {
-      spot = { x: 20 * Math.sqrt(k) * Math.cos(k * 2.39996), y: 20 * Math.sqrt(k) * Math.sin(k * 2.39996) };
+  const move = (cluster: Cluster, dx: number, dy: number) => {
+    cluster.x += dx;
+    cluster.y += dy;
+    for (const i of cluster.ids) [x[i], y[i]] = [x[i] + dx, y[i] + dy];
+  };
+  const meets = (a: Cluster, b: Cluster) => Math.hypot(b.x - a.x, b.y - a.y) < a.r + b.r + ISLAND_GAP;
+
+  // Largest first, each walked out along a spiral, from the notes it links to, to the first free spot. The step
+  // grows with the cluster, so two hundred folders stay cheap.
+  const placed = clusters.filter((cluster) => cluster.anchored);
+  const known = new Set(placed.flatMap((cluster) => cluster.ids));
+  const toPack = clusters.filter((cluster) => !cluster.anchored).sort((a, b) => b.r - a.r);
+  let reached = 0;
+  for (const cluster of toPack) {
+    const inside = new Set(cluster.ids);
+    const linked = cluster.ids.flatMap((i) => near[i].filter((j) => known.has(j) && !inside.has(j)));
+    const start = linked.length ? mean(place(linked)) : { x: 0, y: 0 };
+    const step = Math.max(20, cluster.r / 2);
+    // Folders linked to nothing start where the last one left off, less a few steps, so the walk does not retrace the full ring.
+    let k = linked.length ? 1 : Math.max(1, Math.floor(((reached - 3 * step) / step) ** 2));
+    let spot = k === 1 ? start : { x: start.x + step * Math.sqrt(k) * Math.cos(k * 2.39996), y: start.y + step * Math.sqrt(k) * Math.sin(k * 2.39996) };
+    while (placed.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < cluster.r + other.r + ISLAND_GAP)) {
+      k++;
+      spot = { x: start.x + step * Math.sqrt(k) * Math.cos(k * 2.39996), y: start.y + step * Math.sqrt(k) * Math.sin(k * 2.39996) };
     }
-    circles.push({ ...spot, r: cluster.r });
-    for (const i of cluster.ids) {
-      x[i] += spot.x - cluster.at.x;
-      y[i] += spot.y - cluster.at.y;
-    }
+    if (!linked.length) reached = Math.hypot(spot.x, spot.y);
+    move(cluster, spot.x - cluster.x, spot.y - cluster.y);
+    placed.push(cluster);
+    for (const i of cluster.ids) known.add(i);
   }
 
-  // A pending link starts beside the notes that link it, then leaves any island it fell into.
-  const grounds = [...members.values()].map((ids) => fit(place(ids), ISLAND_PADDING));
-  nodes.forEach((node, i) => {
-    if (node.folder !== null || fixed[i]) return;
-    const around = near[i].filter((j) => nodes[j].folder !== null);
-    const base = around.length ? mean(place(around)) : { x: 0, y: 0 };
-    x[i] = base.x + (random() - 0.5) * LINK_LENGTH;
-    y[i] = base.y + (random() - 0.5) * LINK_LENGTH;
-    for (let pass = 0; pass < 3; pass++) {
-      for (const g of grounds) {
-        const [vx, vy] = [x[i] - g.cx, y[i] - g.cy];
-        const reach = Math.hypot(vx / g.rx, vy / g.ry);
-        if (reach >= 1) continue;
-        const out = 1.08 / Math.max(reach, 0.001);
-        x[i] = g.cx + vx * out;
-        y[i] = g.cy + vy * out;
+  // A folder that gained notes may have grown into a neighbour: the one that grew gives way, else both do.
+  for (let pass = 0; pass < 20; pass++) {
+    let moved = false;
+    for (const [ia, a] of placed.entries()) {
+      for (const b of placed.slice(ia + 1)) {
+        if (!meets(a, b)) continue;
+        moved = true;
+        const angle = Math.hypot(b.x - a.x, b.y - a.y) < 0.01 ? unit(String(ia), 4) * Math.PI * 2 : Math.atan2(b.y - a.y, b.x - a.x);
+        const gap = a.r + b.r + ISLAND_GAP - Math.hypot(b.x - a.x, b.y - a.y);
+        const [dx, dy] = [Math.cos(angle) * gap, Math.sin(angle) * gap];
+        const share = a.grew === b.grew ? 0.5 : a.grew ? 1 : 0;
+        move(a, -dx * share, -dy * share);
+        move(b, dx * (1 - share), dy * (1 - share));
       }
     }
-  });
+    if (!moved) break;
+  }
+
+  // A pending link starts beside the notes that link it, spreads from the other pending links and leaves every island.
+  const pending = nodes.flatMap((node, i) => (node.folder === null && !fixed[i] ? [i] : []));
+  for (const i of pending) {
+    const around = near[i].filter((j) => nodes[j].folder !== null);
+    const base = around.length ? mean(place(around)) : { x: 0, y: 0 };
+    x[i] = base.x + (unit(nodes[i].id, 1) - 0.5) * LINK_LENGTH;
+    y[i] = base.y + (unit(nodes[i].id, 2) - 0.5) * LINK_LENGTH;
+  }
+  const grounds = [...members.values()].map((ids) => fit(place(ids), ISLAND_PADDING));
+  for (let pass = 0; pass < 20; pass++) {
+    let moved = false;
+    for (const i of pending) {
+      for (const g of grounds) {
+        let [vx, vy] = [x[i] - g.cx, y[i] - g.cy];
+        let reach = Math.hypot(vx / g.rx, vy / g.ry);
+        if (reach >= 1) continue;
+        moved = true;
+        if (reach < 0.001) {
+          const angle = unit(nodes[i].id, 3) * Math.PI * 2;
+          [vx, vy, reach] = [Math.cos(angle) * g.rx * 0.5, Math.sin(angle) * g.ry * 0.5, 0.5];
+        }
+        [x[i], y[i]] = [g.cx + (vx * 1.08) / reach, g.cy + (vy * 1.08) / reach];
+      }
+      for (const j of pending) {
+        if (j >= i) break;
+        const d = Math.hypot(x[i] - x[j], y[i] - y[j]);
+        if (d >= PENDING_SPACE) continue;
+        moved = true;
+        const angle = d < 0.01 ? unit(nodes[i].id, 5) * Math.PI * 2 : Math.atan2(y[i] - y[j], x[i] - x[j]);
+        const push = (PENDING_SPACE - d) / 2 + 1;
+        [x[i], y[i]] = [x[i] + Math.cos(angle) * push, y[i] + Math.sin(angle) * push];
+        [x[j], y[j]] = [x[j] - Math.cos(angle) * push, y[j] - Math.sin(angle) * push];
+      }
+    }
+    if (!moved) break;
+  }
 
   return Object.fromEntries(nodes.map((node, i) => [node.id, { x: x[i], y: y[i] }]));
 }
+
 
 /** An ellipse around each folder's points, every one of them inside it (RC-33). */
 export function islands(nodes: { id: string; folder: string | null }[], positions: Positions, padding = ISLAND_PADDING): Island[] {

@@ -8,7 +8,9 @@ import type { Source } from "./results";
 
 // `cerebro.regex_escape` is not the person's to execute, so the same escape is written here.
 const ESCAPE = String.raw`regexp_replace(n.title, '([][{}()*+?.\\^$|])', '\\\1', 'g')`;
-const LINK_LINE = String.raw`'\[\[\s*' || ${ESCAPE} || '\s*([|#][^\]]*)?\]\]'`;
+// The code a link does not live in (RC-03): the pattern of `cerebro.link_targets_of`, so a backlink's line is never a code line.
+const CODE_SPANS = "```[^`]*(?:`{1,2}[^`]+)*```|~~~[^~]*(?:~{1,2}[^~]+)*~~~|``(?:[^`\\n]|`(?!`))+``|`[^`\\n]+`";
+const LINK_LINE =String.raw`'\[\[\s*' || ${ESCAPE} || '\s*([|#][^\]]*)?\]\]'`;
 
 export type Backlink = { id: string; title: string; folder: string; line: string };
 export type NoteDetail = {
@@ -36,7 +38,7 @@ export async function readNote(id: string, { backlinks: withBacklinks = true, bo
       sql`select n.id, n.title, n.folder, ${withBody ? sql`n.body` : sql`''::text as body`}, n.version, n.saved_at, n.saved_from, n.tags, n.link_targets,
                  ${withBacklinks ? sql`coalesce((select jsonb_agg(b order by b.saved_at desc)
                              from (select k.id, k.title, k.folder, k.saved_at,
-                                          (select left(l, 240) from regexp_split_to_table(k.body, E'\n') l where l ~* (${sql.raw(LINK_LINE)}) limit 1) as line
+                                          (select left(l, 240) from regexp_split_to_table(regexp_replace(k.body, ${CODE_SPANS}::text, ' ', 'g'), E'\n') l where l ~* (${sql.raw(LINK_LINE)}) limit 1) as line
                                      from cerebro.notes k
                                     where k.deleted_at is null and k.id <> n.id and cerebro.lower_all(k.link_targets) @> array[lower(n.title)]) b),
                           '[]'::jsonb)` : sql`'[]'::jsonb`} as backlinks
