@@ -13,7 +13,8 @@
     "typecheck": "tsgo --noEmit --incremental false",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env.local ../../node_modules/drizzle-kit/bin.cjs migrate",
-    "check:unit": "node --import tsx --test \"{app,lib,components}/**/*.test.ts\""
+    "check:unit": "node --import tsx --test \"{app,lib,components}/**/*.test.ts\"",
+    "check:db": "node --import tsx --env-file-if-exists=.env.local --test scripts/check-db.ts"
   },
   "dependencies": {
     "@radix-ui/themes": "^3.3.0",

@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { check, text, timestamp } from "drizzle-orm/pg-core";
 
-import { cerebroSchema } from "./_schema";
+import { cerebro } from "./_schema";
 
-// Who may ask for a sign-in link (RC-27). RLS on, no policy and no grant: read by the server's own connection.
-export const allowedEmails = cerebroSchema
+// Who may ask for a sign-in code (RC-27). RLS on, no policy and no grant: read by the server's own connection.
+export const allowedEmails = cerebro
   .table(
     "allowed_emails",
     {

@@ -46,8 +46,8 @@ model does not stop a second.
   `claude`). A note's history lists its versions; any one can be read and restored, which saves it as a new
   version. Nothing in a history is ever deleted except with its note (RC-08).
 - [ ] **RC-08** Deleting a note moves it to «Papelera» with its history. A note in the trash is not in the
-  index, the search or the backlinks, and its title is free again only once it is emptied. Restoring it
-  puts it back under its title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
+  index, the search or the backlinks, and its title is free at once. Restoring it puts it back under its
+  title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
   for good, one note at a time, after a question that names it. Claude cannot delete (RC-24).
 - [ ] **RC-09** Every save names the version it was edited from. A save whose base is no longer the note's
   current version is refused as a conflict and answers the current version, its body and when and from
@@ -184,19 +184,22 @@ Schema `cerebro`, owned by migrations under `apps/cerebro/db/migrations`. Every 
 | — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three. Nobody writes them (RC-03 to RC-05, RC-13). |
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
-| `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored. |
-| `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at` | No owner: registration is anonymous. Reached by definer functions only. |
-| `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.exchange_oauth_code`. |
+| `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored; `hash` is its SHA-256 hex and is in no SELECT grant. Minted and revoked through `cerebro.mint_key` and `cerebro.revoke_key`. |
+| `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at`, `last_active_at` | No owner: registration is anonymous. Reached by definer functions only. |
+| `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.cerebro_exchange_oauth_code`; valid ten minutes from `created_at`. |
 | `oauth_calls` | `bucket`, `source`, `window_start`, `count` | The registration throttle. |
 
 Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
 
+- Every function below answers one `cerebro.note_result` row (`status`, the note's fields, `changed`, `other_id`); a refusal that is not a state (card, size, trashed, unknown note) is an exception whose message is a code.
 - `cerebro.save_note(id, base_version, title, folder, body, from)` — RC-07, RC-09, RC-26 last line of defence
   (a CHECK can't run Luhn; the Zod schema is the gate, the function refuses card-shaped runs again).
-- `cerebro.append_to_note(title, line, from)` and `cerebro.replace_once(id, old, new, from)` — RC-12, RC-22:
+- `cerebro.append_to_note(title, line, from, folder)` and `cerebro.replace_once(id, old, new, from)` — RC-12, RC-22:
   one `UPDATE … RETURNING`, no read before the write, each writes its history row.
-- `cerebro.rename_note(id, base_version, new_title)` — RC-06.
-- `private.exchange_oauth_code(…)` — RC-16, the shape of HomeFund's.
+- `cerebro.rename_note(id, base_version, new_title, from)` — RC-06.
+- `cerebro.trash_note(id)`, `cerebro.restore_note(id)`, `cerebro.purge_note(id)` — RC-08. A trashed note does not hold its title: another note may take it, and a restore then answers `title_taken` and that note's id.
+- `cerebro.mint_key(name, hash)` and `cerebro.revoke_key(id)` — RC-17, as the person.
+- `private.cerebro_exchange_oauth_code(…)`, `private.cerebro_register_oauth_client(…)`, `private.cerebro_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.cerebro_key_owner(hash)` turns a key into its person (RNC-07) and `private.cerebro_email_allowed(email)` reads the allow-list (RC-27). No API role executes them.
 
 Accent folding: `unaccent` is not `immutable`, so the generated `search` column calls an immutable wrapper
 pinned to `public.unaccent('public.unaccent', …)`; prove it with a probe that searches «cucuta».
