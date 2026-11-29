@@ -58,7 +58,30 @@ export function failureText(found: NoteFailure): string {
 export const refusalText = (reason: string): string => say(`problems.${reason}`);
 
 /** The text of a result: JSON, never over 60 000 characters (RNC-03). */
-export function renderAnswer(value: unknown): string {
+export function renderAnswer(value: unknown): { text: string; over: boolean } {
   const text = JSON.stringify(value);
-  return text.length <= ANSWER_LIMIT ? text : JSON.stringify({ error: say("mcp.answers.tooLarge") });
+  return text.length <= ANSWER_LIMIT ? { text, over: false } : { text: JSON.stringify({ error: say("mcp.answers.tooLarge") }), over: true };
+}
+
+/** RC-14: the index grouped by folder (the root first), newest first inside each; a cut says which folders it left out or shortened. */
+export function groupIndex<T extends { folder: string; savedAt: string }>(entries: T[], budget: number) {
+  const sorted = [...entries].sort((a, b) => (a.folder === b.folder ? (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1));
+  const { items, cut } = fitting(sorted, budget);
+  if (!cut) return { items, cut, omittedFolders: [] as string[], shortenedFolders: [] as string[] };
+  const kept = new Set(items.map((entry) => entry.folder));
+  const left = sorted.slice(items.length);
+  const omittedFolders = [...new Set(left.map((entry) => entry.folder).filter((folder) => !kept.has(folder)))];
+  const shortenedFolders = [...new Set(left.map((entry) => entry.folder).filter((folder) => kept.has(folder)))];
+  return { items, cut, omittedFolders, shortenedFolders };
+}
+
+/** The Postgres facts of a failure, never its message or values: the code, the constraint and the routine. */
+export function dbFacts(error: unknown): string {
+  const facts: string[] = [];
+  for (let current = error as Record<string, unknown> | undefined; current && typeof current === "object"; current = current.cause as Record<string, unknown> | undefined) {
+    for (const key of ["code", "constraint_name", "routine"]) {
+      if (typeof current[key] === "string" && !facts.some((fact) => fact.startsWith(`${key}=`))) facts.push(`${key}=${current[key]}`);
+    }
+  }
+  return facts.join(" ");
 }

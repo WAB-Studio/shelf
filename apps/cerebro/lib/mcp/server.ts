@@ -7,11 +7,11 @@ import type { z } from "zod";
 
 import { env } from "@/lib/env";
 import { descriptionOf, titleOf, tools, type ToolName } from "@/lib/mcp/tools";
-import { failureText, fitting, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
+import { dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
 import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes/diary";
 import { findSecret } from "@/lib/notes/privacy";
-import { readNote } from "@/lib/notes/note-queries";
-import { parseNoteFilter } from "@/lib/notes/params";
+import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
+import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, idSchema, newNoteSchema } from "@/lib/notes/schema";
 import { appendToNote, editNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
@@ -28,22 +28,38 @@ const refuse = (error: string, extra: Record<string, unknown> = {}): Answer => (
 
 // RNC-03: the budgets a list takes, so the answer around it stays under 60 000 characters.
 const LIST_BUDGET = 50_000;
-const BACKLINKS_BUDGET = 12_000;
-const LINKS_BUDGET = 6_000;
+const BACKLINKS_BUDGET = 10_000;
+const LINKS_BUDGET = 4_000;
+const TAGS_BUDGET = 2_000;
 
 const cutNote = () => say("mcp.answers.cut");
 const iso = (date: Date) => date.toISOString();
 
-// The title is unique among live notes without regard to case (RC-01).
-async function idOfTitle(title: string): Promise<string | null> {
+// The title is unique among live notes without regard to case (RC-01); the stored one is what a save must name.
+async function byTitle(title: string): Promise<{ id: string; title: string; folder: string } | null> {
   const rows = await withCerebroDb((tx) =>
-    tx.execute<{ id: string }>(sql`select id from cerebro.notes where deleted_at is null and lower(title) = lower(${title.normalize("NFC").trim()})`),
+    tx.execute<{ id: string; title: string; folder: string }>(
+      sql`select id, title, folder from cerebro.notes where deleted_at is null and lower(title) = lower(${title.normalize("NFC").trim()})`,
+    ),
   );
-  return rows[0]?.id ?? null;
+  return rows[0] ?? null;
 }
 
-// RC-20: a note is named by its id or by its title.
-const locate = (ref: string): Promise<string | null> => (idSchema.safeParse(ref).success ? Promise.resolve(ref) : idOfTitle(ref));
+// RC-20: a note is named by its id or by its title; a title that looks like an id is still a title.
+async function openNote(ref: string): Promise<NoteDetail | null> {
+  if (idSchema.safeParse(ref).success) {
+    const note = await readNote(ref);
+    if (note) return note;
+  }
+  const found = await byTitle(ref);
+  return found ? readNote(found.id) : null;
+}
+
+// RC-15: a folder or tag that does not parse is refused, never read as «everything».
+function filterOf(params: { q?: string; folder?: string; tag?: string }): NoteFilter | Answer {
+  const filter = parseNoteFilterStrict(params);
+  return "invalid" in filter ? refuse(say(filter.invalid === "folder" ? "mcp.errors.filterFolder" : "mcp.errors.filterTag")) : filter;
+}
 
 async function linksOut(id: string): Promise<string[]> {
   const rows = await withCerebroDb((tx) => tx.execute<{ link_targets: string[] }>(sql`select link_targets from cerebro.notes where id = ${id}`));
@@ -72,28 +88,33 @@ function refusalOf(result: Extract<WriteResult, { ok: false }>): Answer {
 
 const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) => Promise<Answer> } = {
   async read_index(input) {
-    const filter = parseNoteFilter({ folder: input.folder, tag: input.tag });
+    const filter = filterOf(input);
+    if ("value" in filter) return filter;
     const entries = (await readIndex(filter)).map((entry) => ({ ...entry, savedAt: iso(entry.savedAt) }));
-    const { items, cut } = fitting(entries, LIST_BUDGET);
-    return done({ today: bogotaNow().date, total: entries.length, notes: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
+    const { items, cut, omittedFolders, shortenedFolders } = groupIndex(entries, LIST_BUDGET);
+    return done({ today: bogotaNow().date, total: entries.length, notes: items, ...(cut ? { truncated: true, omittedFolders, shortenedFolders, note: cutNote() } : {}) });
   },
 
   async search_notes(input) {
-    const hits = (await searchNotes(parseNoteFilter({ q: input.query, folder: input.folder, tag: input.tag }))).map((hit) => ({ ...hit, savedAt: iso(hit.savedAt) }));
+    const filter = filterOf({ q: input.query, folder: input.folder, tag: input.tag });
+    if ("value" in filter) return filter;
+    const hits = (await searchNotes(filter)).map((hit) => ({ ...hit, savedAt: iso(hit.savedAt) }));
     const { items, cut } = fitting(hits, LIST_BUDGET);
     return done({ notes: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
   },
 
   async read_note(input) {
-    const id = await locate(input.note);
-    const [note, targets] = await Promise.all([id ? readNote(id) : null, id ? linksOut(id) : []]);
+    const note = await openNote(input.note);
     if (!note) return refuse(say("mcp.errors.notFound"));
-    const { body, backlinks, savedAt, ...rest } = note;
+    const targets = await linksOut(note.id);
+    const { body, backlinks, savedAt, tags, ...rest } = note;
     const page = pageOf(body, input.offset ?? 0);
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
     const out = fitting(targets, LINKS_BUDGET);
+    const shownTags = fitting(tags, TAGS_BUDGET);
     return done({
       ...rest,
+      tags: shownTags.items,
       savedAt: iso(savedAt),
       body: page.text,
       offset: page.offset,
@@ -101,28 +122,30 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
       nextOffset: page.nextOffset,
       linksOut: out.items,
       linksIn: linksIn.items,
-      ...(out.cut || linksIn.cut ? { linksCut: true } : {}),
+      ...(out.cut || linksIn.cut || shownTags.cut ? { listsCut: true } : {}),
     });
   },
 
   async write_note(input) {
-    const parsed = newNoteSchema.safeParse({ title: input.title, folder: input.folder ?? "", body: input.body });
+    // A replace saves under the stored title and keeps the stored folder unless one is named.
+    const stored = input.baseVersion === undefined ? null : await byTitle(input.title);
+    if (input.baseVersion !== undefined && !stored) return refuse(say("mcp.errors.notFound"));
+    const parsed = newNoteSchema.safeParse({ title: stored?.title ?? input.title, folder: input.folder ?? stored?.folder ?? "", body: input.body });
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
-    if (input.baseVersion === undefined) {
+    if (input.baseVersion === undefined || !stored) {
       const result = await saveNote({ id: null, baseVersion: null, ...parsed.data }, "claude");
       return result.ok ? done({ status: result.status, ...stateOf(result.note) }) : refusalOf(result);
     }
-    const id = await idOfTitle(parsed.data.title);
-    if (!id) return refuse(say("mcp.errors.notFound"));
+    const id = stored.id;
     const result = await saveNote({ id, baseVersion: input.baseVersion, ...parsed.data }, "claude");
     if (!result.ok) return refusalOf(result);
     return done({ status: result.status, ...stateOf(result.note), replaced: await replaced(id, input.baseVersion) });
   },
 
   async edit_note(input) {
-    const id = await locate(input.note);
-    const note = id ? await readNote(id) : null;
-    if (!id || !note) return refuse(say("mcp.errors.notFound"));
+    const note = await openNote(input.note);
+    if (!note) return refuse(say("mcp.errors.notFound"));
+    const id = note.id;
     const passage = input.passage.normalize("NFC");
     const replacement = input.replacement.normalize("NFC");
     const count = occurrences(note.body, passage);
@@ -151,8 +174,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   },
 
   async list_backlinks(input) {
-    const id = await locate(input.note);
-    const note = id ? await readNote(id) : null;
+    const note = await openNote(input.note);
     if (!note) return refuse(say("mcp.errors.notFound"));
     const { items, cut } = fitting(note.backlinks, LIST_BUDGET);
     return done({ title: note.title, backlinks: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
@@ -167,15 +189,18 @@ function ownerOf(ctx: ServerContext): string | null {
 
 // Every tool runs as the key's owner, so the policies scope it as they scope that person's screens. A failure
 // answers a sentence, never the driver's message: it carries the query.
-async function run(ctx: ServerContext, tool: () => Promise<Answer>): Promise<CallToolResult> {
+async function run(ctx: ServerContext, name: ToolName, tool: () => Promise<Answer>): Promise<CallToolResult> {
   const owner = ownerOf(ctx);
-  const reply = (value: unknown, isError = false): CallToolResult => ({ content: [{ type: "text", text: renderAnswer(value) }], ...(isError ? { isError } : {}) });
+  const reply = (value: unknown, isError = false): CallToolResult => {
+    const { text, over } = renderAnswer(value);
+    return { content: [{ type: "text", text }], ...(isError || over ? { isError: true } : {}) };
+  };
   if (owner === null) return reply({ error: say("mcp.errors.unauthorized") }, true);
   try {
     const answer = await actAsKeyOwner(owner, tool);
     return reply(answer.value, answer.refused === true);
   } catch (error) {
-    console.error("mcp tool failed:", error instanceof Error ? error.name : "unknown");
+    console.error("mcp tool failed:", name, error instanceof Error ? error.name : "unknown", dbFacts(error));
     return reply({ error: say("mcp.errors.unknown") }, true);
   }
 }
@@ -187,7 +212,7 @@ export function buildHandler(): (request: Request) => Promise<Response> {
         const spec = tools[name];
         const handle = handlers[name] as (input: unknown) => Promise<Answer>;
         server.registerTool(name, { title: titleOf(name), description: descriptionOf(name), inputSchema: spec.input as z.ZodObject, annotations: spec.annotations }, (input: unknown, ctx: ServerContext) =>
-          run(ctx, () => handle(input)),
+          run(ctx, name, () => handle(input)),
         );
       }
     },

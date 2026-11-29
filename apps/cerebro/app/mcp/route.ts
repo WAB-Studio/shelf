@@ -31,7 +31,13 @@ function doorFor(request: Request) {
 
 async function handle(request: Request): Promise<Response> {
   const bearer = request.headers.get("authorization")?.match(BEARER)?.[1]?.trim();
-  const owner = bearer ? await keyOwner(bearer) : null;
+  let owner: string | null = null;
+  try {
+    owner = bearer ? await keyOwner(bearer) : null;
+  } catch {
+    // The database did not answer: not a bad key, so not a 401 that would send the client to sign in again.
+    return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   if (owner) resolved.set(request, owner);
   const response = await doorFor(request)(request);
   const headers = new Headers(response.headers);
