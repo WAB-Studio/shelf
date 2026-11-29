@@ -29,6 +29,12 @@
     "codeInvalid": "El código no sirvió o ya venció. Pide otro.",
     "linkInvalid": "El enlace no sirvió o ya venció. Pide un código."
   },
+  "export": {
+    "title": "Exportar",
+    "counts": "{notes, plural, one {# nota} other {# notas}}{folders, plural, =0 {} one { en # carpeta} other { en # carpetas}}",
+    "download": "Descargar .zip",
+    "empty": "No hay notas que exportar. Crea una nota y vuelve."
+  },
   "map": {
     "title": "Mapa",
     "empty": "Tu Cerebro está vacío. Crea una nota o conecta a Claude para que empiece a recordar.",

@@ -67,11 +67,12 @@ export function EmptyState({ children }: { children: ReactNode }) {
 
 export { Button } from "@radix-ui/themes";
 
-// A link that looks like a button: `solid` is the teal primary, otherwise the quiet one.
-export function ButtonLink({ href, solid, children }: { href: string; solid?: boolean; children: ReactNode }) {
+// A link that looks like a button: `solid` is the teal primary, otherwise the quiet one. `download` is a plain
+// anchor, so the router never prefetches a file.
+export function ButtonLink({ href, solid, download, children }: { href: string; solid?: boolean; download?: boolean; children: ReactNode }) {
   return (
     <RadixButton asChild variant={solid ? "solid" : "soft"}>
-      <Link href={href}>{children}</Link>
+      {download ? <a href={href} download>{children}</a> : <Link href={href}>{children}</Link>}
     </RadixButton>
   );
 }
