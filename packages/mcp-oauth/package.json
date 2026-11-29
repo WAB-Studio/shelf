@@ -2,6 +2,7 @@
   "name": "@repo/mcp-oauth",
   "private": true,
   "scripts": {
+    "typecheck": "tsgo --noEmit",
     "check:unit": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "exports": {
