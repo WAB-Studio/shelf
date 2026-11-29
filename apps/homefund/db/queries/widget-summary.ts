@@ -52,9 +52,12 @@ export async function getWidgetSummary(): Promise<WidgetSummary> {
     ),
   ]);
 
+  // A credit somebody else pays keeps its «Me debe» asset out of the money in hand even where the account list shows it (RF-211).
+  const owedToPerson = new Set(credits.map((credit) => credit.receivableAccountId));
   // The same account list and balance source as the dashboard's net worth, narrowed to what holds money.
   const holdingMoney = accounts.filter(
-    (account) => account.kind === "asset" && (account.subtype === "bank" || account.subtype === "cash"),
+    (account) =>
+      account.kind === "asset" && (account.subtype === "bank" || account.subtype === "cash") && !owedToPerson.has(account.id),
   );
   const totals = new Map<CurrencyCode, number>();
   for (const bucket of netWorthByOwner(holdingMoney, balances)) {
