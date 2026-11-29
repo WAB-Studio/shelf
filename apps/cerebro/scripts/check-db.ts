@@ -275,10 +275,13 @@ test("links and tags are derived from the body and nobody writes them (RC-03, RC
   const body = [
     "# Perfil",
     "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción.",
-    "`#enCodigo` y texto#pegado y http://x.com/#ancla",
+    "`#enCodigo` y `[[EnCodigo]]` y texto#pegado y http://x.com/#ancla",
     "```",
-    "#enBloque",
+    "#enBloque [[EnBloque]]",
     "```",
+    "``[[Doble`x]]`` y ~~~",
+    "[[EnTilde]]",
+    "~~~",
     "[[#solo]] [[]] [[Salta\nlinea]] [[Salta\r\nlinea|x]]",
   ].join("\n");
   const note = await save(ana, { title: "Derivadas", body });
@@ -296,6 +299,18 @@ test("links and tags are derived from the body and nobody writes them (RC-03, RC
       .then((rows) => rows.map((r) => r.title)),
   );
   assert.deepEqual(backlinks, ["Derivadas"]);
+});
+
+test("a rename rewrites links outside code and leaves code as written (RC-03, RC-06)", async () => {
+  const target = await save(ana, { title: "Meta de código", body: "yo" });
+  const code = ["fuera [[Meta de código]]", "`[[Meta de código]]` y ``a`b [[Meta de código]]``", "```", "[[Meta de código]]", "```", "~~~", "[[Meta de código]]", "~~~"].join("\n");
+  const coded = await save(ana, { title: "Con código", body: code });
+  const only = await save(ana, { title: "Solo código", body: "`[[Meta de código]]` y ~~~\n[[Meta de código]]\n~~~" });
+  assert.deepEqual((await rowOf(ana, only.id)).link_targets, [], "a link in code is no link");
+  const renamed = await call(ana, sql`select * from cerebro.rename_note(${target.id}, 1, 'Meta nueva', 'web')`);
+  assert.equal(renamed.changed, 1, "a note whose only links sit in code is not rewritten");
+  assert.equal((await rowOf(ana, coded.id)).body, code.replace("fuera [[Meta de código]]", "fuera [[Meta nueva]]"));
+  assert.equal((await rowOf(ana, only.id)).version, 1);
 });
 
 test("renaming a note rewrites its three link forms in the person's other notes, in one transaction (RC-06)", async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { islands, layout, positionsSchema } from "./layout";
+import { type Island, islands, layout, positionsSchema, savedPointSchema, stampPositions } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -62,6 +62,91 @@ test("an island's ellipse contains every point of its folder", () => {
 
 test("a pending link has no island", () => {
   assert.deepEqual(islands([{ id: "p", folder: null }], { p: { x: 0, y: 0 } }), []);
+});
+
+// Two ellipses meet when a point of either one's edge lies inside the other.
+const meet = (a: Island, b: Island) => {
+  const inside = (from: Island, to: Island) =>
+    Array.from({ length: 360 }, (_, deg) => {
+      const angle = (deg * Math.PI) / 180;
+      return ((from.cx + from.rx * Math.cos(angle) - to.cx) / to.rx) ** 2 + ((from.cy + from.ry * Math.sin(angle) - to.cy) / to.ry) ** 2 < 1;
+    }).some(Boolean);
+  return inside(a, b) || inside(b, a);
+};
+
+const separate = (input: Parameters<typeof layout>[0]) => {
+  const found = islands(input.nodes, layout(input));
+  for (const a of found) for (const b of found) assert.ok(a.folder >= b.folder || !meet(a, b), `${a.folder} meets ${b.folder}`);
+  return found.length;
+};
+
+test("no two islands meet, for a map like the live one", () => {
+  const folders = ["Diario", "Equipos", "Compras", "Personal", "Proyectos", ""];
+  const live = [2, 2, 1, 1, 1, 1].flatMap((n, f) => Array.from({ length: n }, (_, k) => ({ id: `${f}-${k}`, folder: folders[f] })));
+  // Links cross folders, as the live ones do; they must not drag a folder into another.
+  const crossing = live.map((node, i) => ({ from: node.id, to: live[(i * 3 + 1) % live.length].id })).filter((edge) => edge.from !== edge.to);
+  assert.equal(separate({ nodes: live, edges: crossing }), 6);
+});
+
+test("no two islands meet across many folders and links", () => {
+  const many = Array.from({ length: 600 }, (_, i) => ({ id: `n${i}`, folder: `Carpeta ${i % 13}` }));
+  const edges = many.map((node, i) => ({ from: node.id, to: many[(i * 7 + 3) % many.length].id })).filter((edge) => edge.from !== edge.to);
+  assert.equal(separate({ nodes: many, edges }), 13);
+});
+
+test("a pending link lands outside every island", () => {
+  const withPending = [...nodes, { id: "p", folder: null }];
+  const at = layout({ nodes: withPending, edges: [{ from: "n0", to: "p" }, { from: "n7", to: "p" }] });
+  for (const island of islands(withPending, at)) assert.ok(((at.p.x - island.cx) / island.rx) ** 2 + ((at.p.y - island.cy) / island.ry) ** 2 >= 1);
+});
+
+test("a saved map whose folder gains notes still has no two islands meeting", () => {
+  const first = layout({ nodes, edges });
+  const added = ["a", "b", "c"].map((id) => ({ id, folder: "Equipos" }));
+  const grown = [...nodes, ...added];
+  const more = [...edges, { from: "a", to: "n0" }, { from: "b", to: "n1" }, { from: "c", to: "a" }];
+  assert.equal(separate({ nodes: grown, edges: more, saved: first }), 2);
+  // A folder crowded against its neighbour: the note stays put, the folders do not meet.
+  const crowded = Object.fromEntries(nodes.map((node, i) => [node.id, { x: (i % 6) * 40, y: i < 6 ? 0 : 60 }]));
+  assert.equal(separate({ nodes: grown, edges: more, saved: crowded }), 2);
+});
+
+test("a new note in a saved folder starts toward the notes it links to elsewhere", () => {
+  const saved = { n0: { x: 0, y: 0 }, n1: { x: 80, y: 0 }, n2: { x: 40, y: 60 }, n6: { x: 1000, y: 0 } };
+  const known = [nodes[0], nodes[1], nodes[2], nodes[6], { id: "fresh", folder: "Equipos" }];
+  const at = layout({ nodes: known, edges: [{ from: "fresh", to: "n6" }], saved });
+  assert.ok(dist(at.fresh, saved.n6) < dist({ x: 40, y: 20 }, saved.n6));
+});
+
+test("a new folder is packed beside the notes it links to", () => {
+  const saved = { n0: { x: 0, y: 0 }, n6: { x: 2000, y: 0 } };
+  const known = [nodes[0], nodes[6], { id: "new", folder: "Compras" }];
+  const at = layout({ nodes: known, edges: [{ from: "new", to: "n6" }], saved });
+  assert.ok(dist(at.new, saved.n6) < dist(at.new, saved.n0));
+});
+
+test("a pending link does not move with the seed and keeps clear of the others", () => {
+  const withPending = [...nodes, { id: "p", folder: null }, { id: "q", folder: null }];
+  const linked = [{ from: "n0", to: "p" }, { from: "n0", to: "q" }];
+  const saved = layout({ nodes, edges });
+  const a = layout({ nodes: withPending, edges: linked, saved, seed: 1 });
+  assert.deepEqual(layout({ nodes: withPending, edges: linked, saved, seed: 9 }), a);
+  assert.ok(dist(a.p, a.q) >= 30);
+});
+
+test("two hundred folders are laid out apart and fast", () => {
+  const many = Array.from({ length: 400 }, (_, i) => ({ id: `n${i}`, folder: `Carpeta ${i % 200}` }));
+  const started = performance.now();
+  const at = layout({ nodes: many, edges: [] });
+  assert.ok(performance.now() - started < 2000);
+  assert.equal(islands(many, at).length, 200);
+});
+
+test("only a place saved by the current layout is trusted", () => {
+  const stamped = stampPositions({ a: { x: 1, y: 2 } }).a;
+  assert.deepEqual(savedPointSchema.parse(stamped), { x: 1, y: 2 });
+  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2 }).success);
+  assert.ok(!savedPointSchema.safeParse({ ...stamped, v: stamped.v - 1 }).success);
 });
 
 test("the saved positions schema takes note ids and finite numbers only", () => {

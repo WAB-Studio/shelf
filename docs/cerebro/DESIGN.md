@@ -51,10 +51,14 @@ ui»), B on its own (light, pills) and C (editorial).
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %.
 - **Lines.** 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to a pending link dashed amber.
 - **Islands** («Ver grupos», on by default): an ellipse behind each folder's points, filled with its colour at 13 % fading
-  to 5 % at the edge, a dashed border at 35 %, its name in capitals at the top. Off, the points keep their colours.
+  to 5 % at the edge, a dashed border at 35 %, fitted to its points with padding. Its name in capitals sits on its own
+  edge, inside it, at the first spot that hides no point and no other label (the top first). Off, the points keep their
+  colours. A note's name goes under its point, or over it, or is left out when both spots are taken.
 - **«Solo vecinas»** keeps the selected note and its neighbours.
-- **Layout.** Points are placed by a force layout run in the browser: links pull, points push, each folder's points
-  pull to their island's centre; the result is kept per person so the map does not move between visits. Drag a point to
+- **Layout.** Points are placed by a force layout run in the browser, folder by folder: inside a folder links pull,
+  points push and a strong pull holds them to the folder's centre; the folders are then packed apart so no two islands
+  meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
+  to, and never drags a folder into another. The result is kept per person so the map does not move between visits. Drag a point to
   move it; zoom with the wheel and the + − buttons; «Centrar» fits the whole map.
 
 ## Nota (desktop)
