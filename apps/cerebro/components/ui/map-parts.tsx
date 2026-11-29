@@ -113,10 +113,12 @@ export function MapBottom({ children }: { children: ReactNode }) {
   return <div className={styles.bottom}>{children}</div>;
 }
 
-export function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+// `short` is the phone's wording, where the bar is narrow.
+export function Toggle({ pressed, short, onClick, children }: { pressed: boolean; short?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" className={styles.toggle} aria-pressed={pressed} onClick={onClick}>
-      {children}
+      {short && <span className={styles.onPhone}>{short}</span>}
+      <span className={short ? styles.notOnPhone : undefined}>{children}</span>
     </button>
   );
 }

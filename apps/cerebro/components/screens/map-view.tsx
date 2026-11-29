@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { saveLayout } from "@/app/actions/save-layout";
 import {
@@ -25,7 +25,7 @@ import {
   Text,
   Toggle,
 } from "@/components/ui";
-import { folderCounts, relativeTime, type Graph } from "@/lib/map/graph";
+import { folderCounts, type Graph } from "@/lib/map/graph";
 import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
@@ -33,7 +33,10 @@ const MAX_RESULTS = 6;
 // «Mapa» (RC-32 to RC-34): the canvas, and the search, the card and the toggles around it as DOM, so a keyboard reaches them.
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
-  const [positions, setPositions] = useState(() => layout({ nodes: graph.nodes, edges: graph.edges, saved }));
+  const format = useFormatter();
+  // Where the person left each note, plus what a drag adds; the layout places only the notes missing from it.
+  const [known, setKnown] = useState(saved);
+  const positions = useMemo(() => layout({ nodes: graph.nodes, edges: graph.edges, saved: known }), [graph.nodes, graph.edges, known]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [groups, setGroups] = useState(true);
   const [onlyNeighbours, setOnlyNeighbours] = useState(false);
@@ -41,17 +44,24 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const persist = async (places: Positions) => {
-    const result = await saveLayout(places);
-    setSaveFailed(!result.ok);
-  };
-
-  // A note the layout has just placed is kept from now on.
+  // Saves every note whose place the server lacks: a new note the layout placed, a point just dropped.
+  const synced = useRef(saved);
+  const latestSave = useRef(0);
   useEffect(() => {
-    const fresh = Object.fromEntries(graph.nodes.filter((node) => node.folder !== null && !saved[node.id]).map((node) => [node.id, positions[node.id]]));
-    if (Object.keys(fresh).length > 0) void saveLayout(fresh).then((result) => setSaveFailed(!result.ok));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const dirty = Object.fromEntries(
+      graph.nodes.filter((node) => node.folder !== null && (synced.current[node.id]?.x !== positions[node.id].x || synced.current[node.id]?.y !== positions[node.id].y)).map((node) => [node.id, positions[node.id]]),
+    );
+    if (Object.keys(dirty).length === 0) return;
+    const sequence = ++latestSave.current;
+    void saveLayout(dirty).then((result) => {
+      if (result.ok) {
+        synced.current = { ...synced.current, ...dirty };
+        setKnown((current) => ({ ...dirty, ...current }));
+      }
+      // Only the newest save says whether the screen is saved.
+      if (sequence === latestSave.current) setSaveFailed(!result.ok);
+    });
+  }, [graph.nodes, positions]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -80,10 +90,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
     setSelectedId(id);
     setQuery("");
   };
-  const drop = (id: string, at: Point) => {
-    setPositions((current) => ({ ...current, [id]: at }));
-    if (byId.get(id)?.folder !== null) void persist({ [id]: at });
-  };
+  const drop = (id: string, at: Point) => setKnown((current) => ({ ...current, [id]: at }));
 
   const pending = selected?.folder === null;
   const savedFrom = selected?.savedFrom === "claude" ? t("savedClaude") : t("savedWeb");
@@ -117,7 +124,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         />
       </MapTop>
       <MapBottom>
-        <Toggle pressed={groups} onClick={() => setGroups(!groups)}>{t("groups")}</Toggle>
+        <Toggle pressed={groups} short={t("groupsShort")} onClick={() => setGroups(!groups)}>{t("groups")}</Toggle>
         <Toggle pressed={onlyNeighbours} onClick={() => setOnlyNeighbours(!onlyNeighbours)}>{t("neighboursOnly")}</Toggle>
         {folderCounts(graph.nodes).map(({ folder, count }) => (
           <LegendChip key={folder} folder={folder} count={count}>{folder === "" ? t("root") : folder}</LegendChip>
@@ -146,7 +153,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
               <LinkChip key={id} pending={byId.get(id)?.folder === null} onClick={() => setSelectedId(id)}>{byId.get(id)?.title}</LinkChip>
             ))}
           </ChipRow>
-          <Text>{selected.savedAt ? t("saved", { when: relativeTime(selected.savedAt), from: savedFrom }) : t("pendingSaved")}</Text>
+          <Text>{selected.savedAt ? t("saved", { when: format.relativeTime(new Date(selected.savedAt)), from: savedFrom }) : t("pendingSaved")}</Text>
           {pending ? (
             <ButtonLink pending href={`/notas/nueva?titulo=${encodeURIComponent(selected.title)}`}>{t("create", { title: selected.title })}</ButtonLink>
           ) : (

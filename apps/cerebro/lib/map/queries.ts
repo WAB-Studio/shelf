@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { withCerebroDb } from "@/lib/session";
 import type { NoteRow } from "./graph";
-import { positionsSchema, type Positions } from "./layout";
+import { pointSchema, type Positions } from "./layout";
 
 // The lead is cut here, never the whole body (RC-36): about 200 characters.
 const LEAD_LENGTH = 200;
@@ -26,7 +26,13 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
           (select positions from cerebro.map_layout) as positions
       `) as unknown as Promise<Read[]>,
   );
-  const saved = positionsSchema.safeParse(read?.positions ?? {});
+  const raw = (read?.positions ?? {}) as Record<string, unknown>;
+  const positions: Positions = {};
+  // Only a live note's valid place survives; the saved map may hold notes since deleted.
+  for (const note of read?.notes ?? []) {
+    const point = pointSchema.safeParse(raw[note.id]);
+    if (point.success) positions[note.id] = point.data;
+  }
   return {
     rows: (read?.notes ?? []).map((note) => ({
       id: note.id,
@@ -37,6 +43,6 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
       savedAt: note.saved_at,
       savedFrom: note.saved_from,
     })),
-    positions: saved.success ? saved.data : {},
+    positions,
   };
 }

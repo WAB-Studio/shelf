@@ -31,8 +31,9 @@ export type Graph = { nodes: MapNode[]; edges: MapEdge[]; pending: number; leftO
 
 export const pendingId = (title: string) => `pending:${title.toLowerCase()}`;
 
-function connect(rows: NoteRow[]): Omit<Graph, "leftOut"> {
-  const byTitle = new Map(rows.map((row) => [row.title.toLowerCase(), row.id]));
+// `known` is every live note: a title carried by a note the cap dropped is no pending link, and draws no line.
+function connect(rows: NoteRow[], known: NoteRow[] = rows): Omit<Graph, "leftOut"> {
+  const byTitle = new Map(known.map((row) => [row.title.toLowerCase(), row.id]));
   const nodes = new Map<string, MapNode>();
   const out = new Map<string, Set<string>>();
   const into = new Map<string, Set<string>>();
@@ -50,6 +51,7 @@ function connect(rows: NoteRow[]): Omit<Graph, "leftOut"> {
     for (const target of row.linkTargets) {
       const id = byTitle.get(target.toLowerCase()) ?? pendingId(target);
       if (id === row.id) continue;
+      if (!nodes.has(id) && byTitle.has(target.toLowerCase())) continue;
       if (!nodes.has(id)) add({ id, title: target, folder: null, lead: "", savedAt: null, savedFrom: null });
       out.get(row.id)!.add(id);
       into.get(id)!.add(row.id);
@@ -76,7 +78,7 @@ export function buildGraph(rows: NoteRow[], cap = MAP_CAP): Graph {
   if (rows.length <= cap) return { ...full, leftOut: 0 };
   const degree = new Map(full.nodes.map((node) => [node.id, node.degree]));
   const kept = [...rows].sort((a, b) => degree.get(b.id)! - degree.get(a.id)! || a.title.localeCompare(b.title)).slice(0, cap);
-  return { ...connect(kept), leftOut: rows.length - cap };
+  return { ...connect(kept, rows), leftOut: rows.length - cap };
 }
 
 /** The notes per folder, for the legend. */
@@ -84,13 +86,4 @@ export function folderCounts(nodes: MapNode[]): { folder: string; count: number 
   const counts = new Map<string, number>();
   for (const node of nodes) if (node.folder !== null) counts.set(node.folder, (counts.get(node.folder) ?? 0) + 1);
   return [...counts].map(([folder, count]) => ({ folder, count })).sort((a, b) => a.folder.localeCompare(b.folder));
-}
-
-export function relativeTime(iso: string, now = Date.now()): string {
-  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
-  const format = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
-  for (const [unit, size] of [["day", 86400], ["hour", 3600], ["minute", 60]] as const) {
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
-  }
-  return format.format(0, "second");
 }

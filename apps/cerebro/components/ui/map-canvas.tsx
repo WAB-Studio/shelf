@@ -103,7 +103,7 @@ export function MapCanvas(props: MapCanvasProps) {
 
   useEffect(() => {
     live.current.props = props;
-    live.current.positions = props.positions;
+    if (!live.current.drag) live.current.positions = props.positions;
     draw();
   });
 
@@ -156,6 +156,11 @@ export function MapCanvas(props: MapCanvasProps) {
     [drag.x, drag.y] = [at.x, at.y];
     draw();
   };
+  const onPointerCancel = () => {
+    live.current.drag = null;
+    live.current.positions = live.current.props.positions;
+    draw();
+  };
   const onPointerUp = () => {
     const drag = live.current.drag;
     live.current.drag = null;
@@ -167,7 +172,7 @@ export function MapCanvas(props: MapCanvasProps) {
 
   return (
     <div className={styles.field}>
-      <canvas ref={ref} className={styles.canvas} role="img" aria-label={props.label} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
+      <canvas ref={ref} className={styles.canvas} role="img" aria-label={props.label} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} />
       <div className={styles.zoom}>
         <button type="button" className={styles.zoomButton} aria-label={props.zoomIn} title={props.zoomIn} onClick={() => zoomCentre(1.3)}>
           <Plus size={18} />

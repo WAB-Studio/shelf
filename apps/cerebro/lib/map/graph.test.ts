@@ -39,6 +39,14 @@ test("over the cap the most connected stay and the count left out is said", () =
   assert.equal(buildGraph(rows, 10).leftOut, 0);
 });
 
+test("a note the cap dropped is no pending link and draws no line", () => {
+  const rows = [row("hub", "Hub", ["Lone"]), ...[["x", "Y"], ["y", "Z"], ["z", "X"]].map(([id, next]) => row(id, id.toUpperCase(), ["Hub", next])), row("lone", "Lone")];
+  const graph = buildGraph(rows, 4);
+  assert.equal(graph.leftOut, 1);
+  assert.equal(graph.pending, 0);
+  assert.ok(graph.edges.every((edge) => edge.from !== "lone" && edge.to !== "lone"));
+});
+
 test("the legend counts live notes per folder and skips pending links", () => {
   const graph = buildGraph([row("a", "A", ["Falta"], "Equipos"), row("b", "B", [], "Equipos"), row("c", "C")]);
   assert.deepEqual(folderCounts(graph.nodes), [

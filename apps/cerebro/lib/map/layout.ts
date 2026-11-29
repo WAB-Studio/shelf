@@ -4,9 +4,9 @@ import { z } from "zod";
 export type Point = { x: number; y: number };
 export type Positions = Record<string, Point>;
 
-const point = z.object({ x: z.number(), y: z.number() });
+export const pointSchema = z.object({ x: z.number(), y: z.number() });
 // The saved layout: note id to its place. One schema for the browser and the server action.
-export const positionsSchema = z.record(z.uuid(), point).refine((positions) => Object.keys(positions).length <= 2500);
+export const positionsSchema = z.record(z.uuid(), pointSchema).refine((positions) => Object.keys(positions).length <= 2500);
 
 export type LayoutInput = {
   nodes: { id: string; folder: string | null }[];

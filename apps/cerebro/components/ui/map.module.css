@@ -336,7 +336,19 @@
   font-size: 13px;
 }
 
+.notOnPhone {
+  display: none;
+}
+
 @media (min-width: 700px) {
+  .onPhone {
+    display: none;
+  }
+
+  .notOnPhone {
+    display: inline;
+  }
+
   .top {
     left: 104px;
     right: 32px;
