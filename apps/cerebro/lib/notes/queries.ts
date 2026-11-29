@@ -4,13 +4,13 @@ import { sql } from "drizzle-orm";
 
 import { withCerebroDb } from "@/lib/session";
 import { SEARCH_LIMIT, type NoteFilter } from "./params";
-import { narrowing, searchSelect } from "./sql";
+import { LEAD, narrowing, searchSelect } from "./sql";
 
-export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number };
+export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number; lead: string };
 export type SearchHit = IndexEntry & { snippet: string };
 
 type Narrow = Pick<NoteFilter, "folder" | "tag">;
-type Row = { id: string; title: string; folder: string; tags: string[]; saved_at: Date | string; size: number };
+type Row = { id: string; title: string; folder: string; tags: string[]; saved_at: Date | string; size: number; lead: string };
 
 const entry = (row: Row): IndexEntry => ({
   id: row.id,
@@ -19,6 +19,7 @@ const entry = (row: Row): IndexEntry => ({
   tags: row.tags,
   savedAt: new Date(row.saved_at),
   size: row.size,
+  lead: row.lead,
 });
 
 // RC-14: every live note, newest first, in one round trip.
@@ -26,7 +27,7 @@ export function readIndex(narrow: Narrow): Promise<IndexEntry[]> {
   return withCerebroDb((tx) =>
     tx
       .execute<Row>(
-        sql`select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size
+        sql`select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}
               from cerebro.notes k
              where k.deleted_at is null ${narrowing(narrow)}
              order by k.saved_at desc`,

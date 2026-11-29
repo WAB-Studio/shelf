@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
+import { Search } from "lucide-react";
 
 import styles from "./ui.module.css";
 
@@ -36,13 +37,83 @@ export function Row({ children }: { children: ReactNode }) {
   return <div className={styles.row}>{children}</div>;
 }
 
-// The mark (a lit point) and the name.
+// The mark: the icon's constellation without its square, so it sits on any panel.
+export function Mark({ label, size = 28 }: { label: string; size?: number }) {
+  return (
+    <svg className={styles.mark} width={size} height={size} viewBox="96 110 330 330" role="img" aria-label={label}>
+      <g stroke="#3A4A60" strokeWidth="16" strokeLinecap="round">
+        <line x1="256" y1="270" x2="150" y2="160" />
+        <line x1="256" y1="270" x2="372" y2="178" />
+        <line x1="150" y1="160" x2="372" y2="178" />
+      </g>
+      <line x1="256" y1="270" x2="190" y2="384" stroke="#5EEAD4" strokeWidth="16" strokeLinecap="round" />
+      <circle cx="150" cy="160" r="38" fill="#7DB2FF" />
+      <circle cx="372" cy="178" r="34" fill="#FDBA74" />
+      <circle cx="190" cy="384" r="32" fill="#C4B5FD" />
+      <circle cx="256" cy="270" r="62" fill="#5EEAD4" />
+    </svg>
+  );
+}
+
 export function Brand({ name, label }: { name: string; label: string }) {
   return (
     <div className={styles.brand}>
-      <span className={styles.mark} role="img" aria-label={label} />
+      <Mark label={label} />
       {name}
     </div>
+  );
+}
+
+// A reading screen's column: Hoy, Notas, Claude.
+export function Page({ children }: { children: ReactNode }) {
+  return <div className={styles.page}>{children}</div>;
+}
+
+// The screen's title with a line under it, its actions at the right.
+export function PageHeader({ title, meta, actions }: { title: string; meta?: string; actions?: ReactNode }) {
+  return (
+    <header className={styles.pageHeader}>
+      <div>
+        <h1 className={styles.pageTitle}>{title}</h1>
+        {meta ? <p className={styles.meta}>{meta}</p> : null}
+      </div>
+      {actions ? <div className={styles.row}>{actions}</div> : null}
+    </header>
+  );
+}
+
+// A GET search: one field with its glass; Enter sends it. `keep` are the filters that travel along.
+export function SearchBar({ action, label, defaultValue, keep }: { action: string; label: string; defaultValue: string; keep: Record<string, string> }) {
+  return (
+    <form action={action} method="get" role="search" className={styles.search}>
+      <Search size={18} aria-hidden="true" className={styles.searchIcon} />
+      <input type="search" name="q" aria-label={label} placeholder={label} defaultValue={defaultValue} className={styles.searchInput} />
+      <Hidden values={keep} />
+    </form>
+  );
+}
+
+// The diary's lines: the hour in its own column, the words beside it.
+export function Timeline({ children }: { children: ReactNode }) {
+  return <ol className={styles.timeline}>{children}</ol>;
+}
+
+export function Entry({ time, children }: { time: string; children: ReactNode }) {
+  return (
+    <li className={styles.entry}>
+      <time className={styles.entryTime}>{time}</time>
+      <div className={styles.entryText}>{children}</div>
+    </li>
+  );
+}
+
+// The field a line is written in, its label as the placeholder and what Enter does at its end.
+export function Composer({ label, hint, ...props }: Omit<ComponentProps<"input">, "className" | "style" | "placeholder"> & { label: string; hint: string }) {
+  return (
+    <label className={styles.composer}>
+      <input aria-label={label} placeholder={label} {...props} className={styles.composerInput} />
+      <kbd className={styles.hint}>{hint}</kbd>
+    </label>
   );
 }
 
@@ -104,6 +175,7 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
 export function Chip({ href, active, colour, children }: { href: string; active?: boolean; colour?: string; children: ReactNode }) {
   return (
     <Link href={href} aria-current={active ? "true" : undefined} className={styles.chip} style={colour ? ({ "--chip": colour } as CSSProperties) : undefined}>
+      {colour ? <span className={styles.chipDot} aria-hidden="true" /> : null}
       {children}
     </Link>
   );
@@ -117,12 +189,15 @@ export function Chips({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-// A folder's island label over its notes, in the folder's colour.
-export function NoteGroup({ label, colour, children }: { label: string; colour: string; children: ReactNode }) {
+// A folder's island label over its notes, in the folder's colour. `grid` lays the notes as cards across the width.
+export function NoteGroup({ label, colour, count, grid, children }: { label: string; colour: string; count?: number; grid?: boolean; children: ReactNode }) {
   return (
     <section className={styles.group} style={{ "--group": colour } as CSSProperties}>
-      <h2 className={styles.groupLabel}>{label}</h2>
-      {children}
+      <h2 className={styles.groupLabel}>
+        {label}
+        {count !== undefined ? <span className={styles.groupCount}>{count}</span> : null}
+      </h2>
+      <div className={grid ? styles.cards : styles.stackTight}>{children}</div>
     </section>
   );
 }

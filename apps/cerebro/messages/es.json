@@ -128,7 +128,8 @@
     "noneHere": "Ninguna nota con esos filtros.",
     "connections": "{count, plural, one {# conexión} other {# conexiones}}",
     "listMeta": "{connections} · {when}",
-    "trash": "Papelera"
+    "trash": "Papelera",
+    "count": "{count, plural, one {# nota} other {# notas}}"
   },
   "today": {
     "empty": "Nada todavía hoy.",
@@ -136,7 +137,9 @@
     "entryEmpty": "Escribe algo para agregar.",
     "entryTooLong": "La línea es demasiado larga: máximo 2000 caracteres.",
     "entryInvalid": "Escribe una sola línea, sin saltos.",
-    "entryRefused": "Cerebro no guardó esa línea. Prueba otra vez."
+    "entryRefused": "Cerebro no guardó esa línea. Prueba otra vez.",
+    "hint": "Enter",
+    "entries": "{count, plural, =0 {Sin entradas} one {# entrada} other {# entradas}}"
   },
   "notFound": {
     "title": "No hay nada aquí",

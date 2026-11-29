@@ -9,6 +9,10 @@ test("the named folders and the root keep their colours", () => {
   assert.equal(folderColour("Personal"), "#7DB2FF");
   assert.equal(folderColour("Compras"), "#FDBA74");
   assert.equal(folderColour("Diario"), "#C4B5FD");
+  assert.equal(folderColour("Ideas"), "#F9A8D4");
+  assert.equal(folderColour("Proyectos"), "#86EFAC");
+  assert.equal(folderColour("Finanzas"), "#FDE047");
+  assert.equal(folderColour("Trabajo"), "#67E8F9");
 });
 
 test("any other folder takes an extra colour fixed by its name alone", () => {

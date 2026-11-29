@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Button, ButtonLink, Chip, Chips, EmptyState, Field, Form, folderColour, Hidden, NoteGroup, NoteRow, Row, Stack, Text, Title } from "@/components/ui";
+import { ButtonLink, Chip, Chips, EmptyState, folderColour, NoteGroup, NoteRow, Page, PageHeader, SearchBar, Stack, Text } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
+import { excerpt } from "@/lib/notes/excerpt";
 import { parseNoteFilter, type NoteFilter } from "@/lib/notes/params";
 import { readFacets, readIndex, searchNotes, type IndexEntry } from "@/lib/notes/queries";
 
@@ -41,7 +42,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       title={note.title}
       meta={withFolder && note.folder ? `${note.folder} · ${saved(note)}` : saved(note)}
       tags={note.tags}
-      snippet={note.snippet}
+      snippet={note.snippet ?? excerpt(note.lead)}
     />
   );
 
@@ -60,27 +61,31 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   } else {
     list = (
       <Stack>
-        {folders.map((folder) => (
-          <NoteGroup key={folder} label={folder || t("noFolder")} colour={folderColour(folder)}>
-            {notes.filter((note) => note.folder === folder).map((note) => row(note, false))}
-          </NoteGroup>
-        ))}
+        {folders.map((folder) => {
+          const inFolder = notes.filter((note) => note.folder === folder);
+          return (
+            <NoteGroup key={folder} grid label={folder || t("noFolder")} colour={folderColour(folder)} count={inFolder.length}>
+              {inFolder.map((note) => row(note, false))}
+            </NoteGroup>
+          );
+        })}
       </Stack>
     );
   }
 
   return (
-    <Stack>
-      <Row>
-        <Title>{nav("notes")}</Title>
-        <ButtonLink href="/papelera">{t("trash")}</ButtonLink>
-        <ButtonLink solid href="/notas/nueva">{t("newNote")}</ButtonLink>
-      </Row>
-      <Form action="/notas" method="get">
-        <Field type="search" name="q" label={t("search")} defaultValue={filter.q} />
-        <Hidden values={{ folder: filter.folder, tag: filter.tag }} />
-        <Button type="submit">{t("searchButton")}</Button>
-      </Form>
+    <Page>
+      <PageHeader
+        title={nav("notes")}
+        meta={t("count", { count: notes.length })}
+        actions={
+          <>
+            <ButtonLink href="/papelera">{t("trash")}</ButtonLink>
+            <ButtonLink solid href="/notas/nueva">{t("newNote")}</ButtonLink>
+          </>
+        }
+      />
+      <SearchBar action="/notas" label={t("search")} defaultValue={filter.q} keep={{ folder: filter.folder, tag: filter.tag }} />
       {facets.folders.length > 0 ? (
         <Chips label={t("folders")}>
           <Chip href={href(filter, { folder: "" })} active={filter.folder === ""}>{t("allFolders")}</Chip>
@@ -97,6 +102,6 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
         </Chips>
       ) : null}
       {list}
-    </Stack>
+    </Page>
   );
 }

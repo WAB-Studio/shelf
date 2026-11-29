@@ -33,3 +33,8 @@ body {
   color: var(--cb-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

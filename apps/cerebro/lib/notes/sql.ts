@@ -18,10 +18,13 @@ const SNIPPET_SQL = `
                else left(k.body, 160) end
      from (select replace(replace(ts_headline('simple', cerebro.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h)`;
 
+// A note's opening for its card in the list; the body itself never crosses.
+export const LEAD = sql.raw("left(k.body, 240) as lead");
+
 // RC-13: the same fold the `search` column was built with, so «cucuta» finds «Cúcuta».
 export const searchSelect = (query: string, narrow: ReturnType<typeof narrowing>, limit: number) => sql`
   with q as (select websearch_to_tsquery('simple', cerebro.fold(${query})) as query)
-  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${sql.raw(SNIPPET_SQL)} as snippet
+  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${sql.raw(SNIPPET_SQL)} as snippet
     from cerebro.notes k, q
    where k.deleted_at is null and k.search @@ q.query ${narrow}
    order by ts_rank(k.search, q.query) desc, k.saved_at desc
