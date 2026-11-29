@@ -22,7 +22,7 @@ import {
   Flex,
   Spinner,
 } from "@/components/ui";
-import { minorUnitExponent, type OfferedCurrency } from "@/lib/currency";
+import { minorUnitExponent, type CurrencyCode } from "@/lib/currency";
 import type { Locale } from "@/lib/locales";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
@@ -31,7 +31,8 @@ import { cardLimitSchema, type CardLimitInput } from "@/lib/validation/debt-term
 type CardLimitTarget = {
   accountId: string;
   name: string;
-  currency: OfferedCurrency;
+  // The card's own currency, typed in its own minor unit.
+  currency: CurrencyCode;
   creditLimitCents: number | null;
 };
 

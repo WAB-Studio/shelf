@@ -84,7 +84,7 @@ type DialogTarget =
 type LimitCard = {
   accountId: string;
   name: string;
-  currency: OfferedCurrency;
+  currency: CurrencyCode;
   creditLimitCents: number | null;
 };
 
@@ -159,7 +159,7 @@ export function DebtsScreen({
     currency: CurrencyCode;
     creditLimitCents: number | null;
   }) {
-    setLimitCard({ ...card, currency: offeredCurrency(card.currency) });
+    setLimitCard(card);
   }
 
   const { totals, withTerms, withoutTerms, payFrom } = data;
@@ -873,16 +873,17 @@ function RevolvingCard({
               </Flex>
             )}
             {cupoMissing && (
-              <Flex direction="column" align="start">
+              onChangeLimit ? (
+                <Flex>
+                  <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
+                    {t("cupoMissing")}
+                  </Button>
+                </Flex>
+              ) : (
                 <Text size="1" color="gray">
                   {t("cupoMissing")}
                 </Text>
-                {onChangeLimit && (
-                  <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
-                    {t("cupoChange")}
-                  </Button>
-                )}
-              </Flex>
+              )
             )}
             {!cupoMissing && row.availableCreditCents !== null && (
               <Text size="1" color="gray">

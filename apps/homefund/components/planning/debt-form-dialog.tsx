@@ -8,7 +8,7 @@ import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { createCardAction, saveCardTermsAction } from "@/app/actions/cards";
+import { createCardAction, saveCardLimitAction } from "@/app/actions/cards";
 import { createAccountAction } from "@/app/actions/accounts";
 import { saveDebtTermsAction } from "@/app/actions/debt-terms";
 import {
@@ -41,18 +41,18 @@ import {
 } from "@/lib/currency";
 import { todayInBogota } from "@/lib/dates";
 import type { Locale } from "@/lib/locales";
-import { amountToInput } from "@/lib/money";
+import { amountToInput, parseAmount } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import {
   ACCOUNT_PLACEMENTS,
   createAccountSchema,
+  openAccountSchema,
   type CreateAccountInput,
 } from "@/lib/validation/account";
 import {
   cardTermsSchema,
   debtTermsSchema,
   fractionToPercent,
-  requireCardLimit,
   requireRateOnLoan,
   type DebtTermsInput,
 } from "@/lib/validation/debt-terms";
@@ -101,7 +101,8 @@ function requireLoanInstallment(
   }
 }
 // A card is opened with its cupo and may go without a rate; a loan needs its cuota and its rate (RF-322, RF-321).
-const createCardFormSchema = createDebtSchema.superRefine(requireCardLimit);
+// The card's account half is the server's own schema, so a cupo it refuses is marked on its field.
+const createCardFormSchema = openAccountSchema.and(z.object(debtTermsShape));
 const createLoanSchema = createDebtSchema.superRefine(requireLoanInstallment).superRefine(requireRateOnLoan);
 const termsLoanSchema = debtTermsSchema.superRefine(
   // The terms half carries no subtype: only the loan form reaches it asking for a cuota.
@@ -279,15 +280,19 @@ function DebtForm({
   });
 
   const createCard = useAction(createCardAction, { onError: onActionError });
-  const saveCardTerms = useAction(saveCardTermsAction, {
+  // The cupo is saved alone, guarded by the one the form last saw (RF-322).
+  const saveLimit = useAction(saveCardLimitAction, {
     onError: (result) => {
       if (result.error.serverError === "errors.stale") setRefusal("errors.stale");
       else onActionError(result);
     },
   });
-  const saveTerms = isLoan ? saveLoanTerms : saveCardTerms;
+  const saveTerms = saveLoanTerms;
 
-  const isPending = createAccount.isPending || createCard.isPending || saveLoanTerms.isPending || saveCardTerms.isPending;
+  const isPending =
+    createAccount.isPending || createCard.isPending || saveLoanTerms.isPending || saveLimit.isPending;
+  // The cupo a create just wrote: a retry of the terms guards its own cupo save against it.
+  const [writtenLimit, setWrittenLimit] = useState<number | null>(null);
 
   // Drives which minimum input shows; the toggle nulls the other value so the
   // schema's amount-XOR-percentage check can never fail through this form.
@@ -306,7 +311,8 @@ function DebtForm({
       annualRate: values.annualRate.trim() === "" ? undefined : values.annualRate,
       minimumPayment: values.minimumPayment,
       minimumPaymentPct: values.minimumPaymentPct,
-      creditLimit: values.creditLimit,
+      // A card's cupo is saved apart (`saveLimitFor`), guarded; leaving it out keeps the stored one.
+      creditLimit: isLoan ? values.creditLimit : null,
       statementCutOffDay: values.statementCutOffDay,
       paymentDueDay: values.paymentDueDay,
       termMonths: values.termMonths,
@@ -318,10 +324,21 @@ function DebtForm({
 
   // A refusal returns no data and a dead request throws: both leave the account
   // in place and put the dialog on its terms.
-  async function saveTermsFor(values: DebtFormValues, accountId: string) {
+  async function saveTermsFor(values: DebtFormValues, accountId: string, openedLimit: number | null) {
     try {
       const saved = await saveTerms.executeAsync(termsInput(values, accountId));
-      return Boolean(saved?.data);
+      if (!saved?.data) return false;
+      if (isLoan) return true;
+      // Only a cupo the person changed is written, and against the one the form opened on: someone else's change
+      // in between reads as stale instead of being undone.
+      const typed = values.creditLimit === null ? null : parseAmount(values.creditLimit);
+      if (typed === null || typed === openedLimit) return true;
+      const limit = await saveLimit.executeAsync({
+        accountId,
+        creditLimit: values.creditLimit as string,
+        expectedLimitCents: openedLimit,
+      });
+      return Boolean(limit?.data);
     } catch {
       return false;
     }
@@ -330,6 +347,7 @@ function DebtForm({
   async function onSubmit(values: DebtFormValues) {
     setRefusal(null);
     let accountId = createdId ?? account?.accountId ?? values.accountId;
+    let openedLimit = createdId ? writtenLimit : (stored?.creditLimitCents ?? null);
     if (isCreate) {
       // Step one: the account. A liability's opening balance is submitted as a
       // positive string in the currency it settles in; the query signs it
@@ -353,12 +371,15 @@ function DebtForm({
       const createdAccountId = created?.data?.accountId;
       if (!createdAccountId) return;
       accountId = createdAccountId;
+      // The account carries the cupo typed: the terms step has nothing left to change unless it is edited again.
+      openedLimit = isLoan || values.creditLimit === null ? null : parseAmount(values.creditLimit);
+      setWrittenLimit(openedLimit);
     }
 
     form.setValue("accountId", accountId);
     // Step two: its terms. A failure keeps the account and holds its id, so the
     // next submit saves terms only (RF-78).
-    if (!(await saveTermsFor(values, accountId))) {
+    if (!(await saveTermsFor(values, accountId, openedLimit))) {
       if (isCreate) onCreated(accountId);
       setRefusal((current) => current ?? "termsNotSaved");
       return;
