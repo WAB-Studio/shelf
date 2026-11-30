@@ -1,5 +1,7 @@
 # Cerebro — design guide
 
+The app is called «Nodex» on screen since 2026-11-30 (`docs/portal/DESIGN.md`); code, folder and MCP keep «cerebro».
+
 Governs `apps/cerebro` alone. No pattern crosses over from HomeFund, WordBook or TimeLog because it exists next
 door.
 
