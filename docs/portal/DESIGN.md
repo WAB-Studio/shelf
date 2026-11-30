@@ -88,3 +88,9 @@ The user found the page «regular». Replaces the bare title and the header's em
 
 - The shelf holds four apps: HomeFund, WordBook, TimeLog and Cerebro. Its card links to `https://cerebroshelf.vercel.app`, an address still to be confirmed; deploy the portal by hand only after it is.
 - Cerebro's identity, from its `DESIGN.md`: field `#0B0E13` and teal `#5EEAD4`; its mark is three linked points. The card has no screenshots yet, so it holds only the mark, the name, one line and «Abrir ›».
+
+## Decision of 2026-11-30: the portal is «Nexus», the notes app «Nodex»
+
+- Chosen by the user: «avancemos con nexus y nodex y ya». HomeFund, WordBook and TimeLog keep their names.
+- The page says «Nexus» and the notes card «Nodex». Folders, Vercel projects, addresses, the repo, the MCP server
+  name `cerebro` and the `data-app="cerebro"` hooks keep the old names until the user asks to move them.

@@ -50,7 +50,7 @@ export async function GET(): Promise<Response> {
   return new Response(stream, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="cerebro-${bogotaDay(new Date())}.zip"`,
+      "Content-Disposition": `attachment; filename="nodex-${bogotaDay(new Date())}.zip"`,
       "Cache-Control": "no-store",
     },
   });
