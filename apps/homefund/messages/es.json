@@ -240,6 +240,7 @@
     "settings": "Ajustes",
     "createFund": "Crear un fondo",
     "fundSettings": "Ajustes del fondo",
+    "nexus": "Nexus: todas las apps",
     "quickEntry": "Anotar un gasto",
     "record": "Registrar",
     "pending": "{count, plural, one {# pendiente} other {# pendientes}}",
