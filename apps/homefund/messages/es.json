@@ -240,7 +240,7 @@
     "settings": "Ajustes",
     "createFund": "Crear un fondo",
     "fundSettings": "Ajustes del fondo",
-    "nexus": "Nexus: todas las apps",
+    "nexus": "Todas las apps",
     "quickEntry": "Anotar un gasto",
     "record": "Registrar",
     "pending": "{count, plural, one {# pendiente} other {# pendientes}}",
@@ -2051,20 +2051,28 @@
       "addressNote": "La dirección lleva tu llave: no la compartas. Se muestra una sola vez; si la pierdes, revoca la llave y crea otra."
     },
     "connections": {
-      "setup": "Configurar",
-      "show": "Mostrar",
-      "hide": "Ocultar",
+      "setup": "Conectar",
+      "show": "Ver credenciales",
+      "hide": "Ocultar credenciales",
       "close": "Cerrar",
-      "notSet": "Sin configurar",
+      "notSet": "Sin conectar",
       "unused": "Conectado, sin uso todavía",
       "lastUse": "Último uso {when}",
       "claude": "Claude",
-      "alertsOk": "Los avisos llegan",
       "alertsSilent": "{count, plural, one {# cuenta sin avisos} other {# cuentas sin avisos}}",
       "alertsNever": "{count, plural, one {# cuenta sin ningún aviso} other {# cuentas sin ningún aviso}}",
-      "advanced": "Avanzado",
       "credentials": "Credenciales",
-      "credentialsStatus": "{count, plural, =0 {Ninguna activa} one {# activa} other {# activas}}"
+      "open": "Ver",
+      "on": "Conectado",
+      "alertsOpen": "Ver cuentas",
+      "credentialsLine": "{count, plural, =0 {Credenciales y envío por API: ninguna activa} one {Credenciales y envío por API: # activa} other {Credenciales y envío por API: # activas}}",
+      "about": {
+        "bank-emails": "Los correos de tu banco llegan solos a la Bandeja.",
+        "android": "Lee las notificaciones del banco en tu celular Android.",
+        "iphone": "Anota un gasto o un SMS del banco desde un Atajo.",
+        "widget": "Tu disponible y lo gastado, en la pantalla de inicio.",
+        "claude": "Claude lee tus cuentas y anota por ti."
+      }
     }
   },
   "ingest": {

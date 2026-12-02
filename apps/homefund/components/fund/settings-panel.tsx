@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -8,7 +9,7 @@ import { KeepSignedInSelect } from "@/components/auth/keep-signed-in-select";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { FUND_SETTINGS, SETTINGS_KEYS, destinations } from "@/components/fund/destinations";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { Box, Flex, NavPanel, NavList, type NavListItem, Text, TextLink } from "@/components/ui";
+import { Box, Flex, NavPanel, NavList, type NavListItem, Separator, Text } from "@/components/ui";
 import { usePathname } from "@/i18n/navigation";
 import { NEXUS_URL } from "@/lib/nexus";
 
@@ -75,9 +76,10 @@ export function SettingsPanel({
         </Box>
       )}
       <NavList items={items} onNavigate={() => setOpen(false)} />
-      <TextLink external href={NEXUS_URL}>
-        {t("nexus")}
-      </TextLink>
+      <Separator size="4" />
+      <NavList
+        items={[{ key: "nexus", href: NEXUS_URL, icon: <LayoutGrid size={18} />, label: t("nexus"), current: false, external: true }]}
+      />
       <Flex direction="column" gap="2">
         <ThemeSwitcher width="100%" showText />
         {keepSignedIn !== undefined && <KeepSignedInSelect saved={keepSignedIn} width="100%" />}

@@ -13,6 +13,8 @@ export type NavListItem = {
   current: boolean;
   // Rides at the row's end. The sidebar variant alone has room for one.
   badge?: ReactNode;
+  // `href` is an absolute URL outside the app: a plain anchor, no locale prefix.
+  external?: boolean;
 };
 
 /**
@@ -61,16 +63,25 @@ export function NavList({
           weight={item.current ? "bold" : undefined}
           highContrast={item.current}
         >
-          <LocaleLink
-            href={item.href}
-            aria-current={item.current ? "page" : undefined}
-            onClick={onNavigate}
-          >
-            <TapTarget align="center" gap="2">
-              {item.icon}
-              {item.label}
-            </TapTarget>
-          </LocaleLink>
+          {item.external ? (
+            <a href={item.href}>
+              <TapTarget align="center" gap="2">
+                {item.icon}
+                {item.label}
+              </TapTarget>
+            </a>
+          ) : (
+            <LocaleLink
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <TapTarget align="center" gap="2">
+                {item.icon}
+                {item.label}
+              </TapTarget>
+            </LocaleLink>
+          )}
         </Link>
       ))}
     </Flex>
