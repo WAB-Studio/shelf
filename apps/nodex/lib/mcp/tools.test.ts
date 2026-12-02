@@ -8,9 +8,16 @@ import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 
 const names = Object.keys(tools) as ToolName[];
 
-test("the table holds the seven tools and none that deletes, renames, exports or touches a key", () => {
-  assert.deepEqual([...names].sort(), ["append_diary", "edit_note", "list_backlinks", "read_index", "read_note", "search_notes", "write_note"]);
-  assert.ok(names.every((name) => !/delete|trash|purge|restore|rename|export|key/.test(name)));
+test("the table holds the eight tools and none that deletes, exports or touches a key", () => {
+  assert.deepEqual([...names].sort(), ["append_diary", "edit_note", "list_backlinks", "read_index", "read_note", "rename_note", "search_notes", "write_note"]);
+  assert.ok(names.every((name) => !/delete|trash|purge|restore|export|key/.test(name)));
+});
+
+test("rename_note names the note, its new title and the version read, and overwrites", () => {
+  const input = tools.rename_note.input;
+  assert.equal(input.safeParse({ note: "Cerebro (app)", title: "Nodex (app)", baseVersion: 4 }).success, true);
+  assert.equal(input.safeParse({ note: "Cerebro (app)", title: "Nodex (app)" }).success, false);
+  assert.equal(tools.rename_note.annotations.destructiveHint, true);
 });
 
 test("every tool has a Spanish title and a description, and read_index says when to call it", () => {
@@ -23,7 +30,7 @@ test("every tool has a Spanish title and a description, and read_index says when
 
 test("annotations follow RC-37 and none is open-world", () => {
   for (const name of ["read_index", "search_notes", "read_note", "list_backlinks"] as const) assert.equal(tools[name].annotations.readOnlyHint, true, name);
-  for (const name of ["write_note", "edit_note"] as const) {
+  for (const name of ["write_note", "edit_note", "rename_note"] as const) {
     assert.equal(tools[name].annotations.readOnlyHint, false);
     assert.equal(tools[name].annotations.destructiveHint, true);
   }
