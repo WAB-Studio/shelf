@@ -21,7 +21,6 @@ export function BankEmails({
 
   return (
     <Flex direction="column" gap="3">
-      <Heading as="h2" size="3">{t("heading")}</Heading>
       <Text size="2" color="gray">{t("description")}</Text>
       <Text size="2">1. {t("step1")}</Text>
       <Flex>

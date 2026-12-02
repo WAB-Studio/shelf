@@ -22,9 +22,10 @@ Read it before you open, work in or drop a lane. The why behind each rule: `docs
   See `docs/TRAPS.md`, "One database, many branches".
 - Never run two agents that write `reading.word_texts` or spend `reading.model_spend` at once. `HARNESS_LANE` does not
   scope those tables. See `docs/TRAPS.md`, "One database behind every harness lane".
-- Workers never merge `integracion` into their branch nor merge their PR; each pushes once, lets CI run once and leaves the PR open.
-  One integrator combines the open PRs into one batch, renumbers RFs and migrations, runs CI once and merges. Decided by the user
-  2026-11-17: no se multipliquen los tiempos.
+- Workers never merge `integracion` into their branch nor merge their PR; each pushes once and leaves the PR open. CI does not run
+  on a PR to `integracion`. One integrator merges the batch into `integracion`, renumbers RFs and migrations and opens the PR to
+  `main`: CI runs there, once. Chase its reds on `integracion`. Decided by the user 2026-11-17 («no se multipliquen los tiempos»)
+  and 2026-12-02 («hacemos un junte de todo y validamos ese»).
 
 ## Cloud lane
 

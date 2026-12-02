@@ -12,6 +12,7 @@ import { QUERY_COMMITTED_EVENT, readNavQuery, writeNavQuery } from "@/lib/nav/qu
 import { TapTarget } from "./tap-target";
 import { Wordmark } from "./wordmark";
 import { ThemeChoice } from "./theme-choice";
+import { NexusLink } from "./nexus-link";
 import styles from "./bottom-nav.module.css";
 
 // The query name `search-screen.tsx` writes to the address bar on settle.
@@ -188,6 +189,7 @@ export function BottomNav() {
       <div className={styles.spacer} aria-hidden="true" />
       <div className={styles.foot}>
         <ThemeChoice />
+        <NexusLink />
       </div>
     </nav>
   );

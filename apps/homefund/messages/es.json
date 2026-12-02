@@ -240,6 +240,7 @@
     "settings": "Ajustes",
     "createFund": "Crear un fondo",
     "fundSettings": "Ajustes del fondo",
+    "nexus": "Nexus: todas las apps",
     "quickEntry": "Anotar un gasto",
     "record": "Registrar",
     "pending": "{count, plural, one {# pendiente} other {# pendientes}}",
@@ -249,7 +250,7 @@
     "labels": "Etiquetas",
     "data": "Datos",
     "audit": "Auditoría",
-    "webhooks": "Correos del banco",
+    "webhooks": "Conexiones",
     "recipients": "Destinatarios",
     "roleLeader": "Propietario",
     "roleMember": "Miembro"
@@ -875,7 +876,6 @@
     "allLabels": "Todas las etiquetas",
     "allPersons": "Cualquiera",
     "typeLabel": "Tipo",
-    "descriptionLabel": "Descripción",
     "listMeta": "{count, plural, =1 {# movimiento} other {# movimientos}}",
     "listMetaAdjustments": "{count, plural, =1 {# diferencia} other {# diferencias}}",
     "export": "Exportar",
@@ -1895,7 +1895,7 @@
     }
   },
   "webhooks": {
-    "title": "Correos del banco",
+    "title": "Conexiones",
     "add": "Crear credencial",
     "emptyTitle": "Sin credenciales",
     "emptyDescription": "Crea una credencial para que un atajo o un servicio anote movimientos por ti.",
@@ -1950,7 +1950,7 @@
     },
     "bankEmails": {
       "heading": "Correos del banco",
-      "description": "Cada 10 minutos los correos de tu banco (Bancolombia, Nequi, Nu, Lulo, Falabella, Banco de Bogotá, PSE…) llegan solos a la Bandeja. Solo lee correo; nada más sale de tu computador.",
+      "description": "Los correos de tu banco llegan solos a la Bandeja cada 10 minutos. Solo se lee correo.",
       "step1": "Instala ActivityWatch + TimeLog en tu computador con Windows.",
       "step1Link": "Descargar ActivityWatch + TimeLog",
       "step2": "Haz clic derecho en el ícono de ActivityWatch, junto al reloj, y elige «Gmail: conectar cuenta…». La primera vez te pide la línea de abajo: pégala.",
@@ -1964,11 +1964,11 @@
     },
     "iphone": {
       "heading": "Atajo de iPhone",
-      "description": "Un Atajo de iOS manda a la Bandeja un gasto que escribes o el SMS que te mandó el banco. Primero toca «Crear credencial» arriba (no la clave para Claude) y copia su token, que empieza por «whk_».",
+      "description": "Un Atajo manda a la Bandeja un gasto escrito o el SMS del banco. Crea antes una credencial en «Avanzado» y copia su token «whk_».",
       "expenseHeading": "Gasto escrito",
       "expenseStep1": "Abre Atajos, toca «+» y agrega la acción «Solicitar entrada», de tipo Texto, con la pregunta «¿Qué gastaste?».",
       "expenseStep2": "Agrega «Obtener ubicación actual». La primera vez iOS te pregunta una vez si Atajos puede usar tu ubicación: elige «Permitir al usar la app». Así cada gasto llega con el sitio donde estabas.",
-      "expenseStep3": "Agrega «Obtener contenido de URL» y pega la URL de «Cómo enviar un movimiento». Toca la flecha de la acción para ver sus opciones.",
+      "expenseStep3": "Agrega «Obtener contenido de URL» y pega la URL de arriba. Toca la flecha de la acción para ver sus opciones.",
       "expenseStep4": "En «Método» elige POST.",
       "expenseStep5": "En «Encabezados» agrega la clave «Authorization» con el valor «Bearer whk_…»: la palabra Bearer, un espacio y tu token.",
       "expenseStep6": "En «Cuerpo de la solicitud» elige JSON y agrega cinco campos de texto: «text» con la variable «Entrada proporcionada», «direction» con «expense», «external_ref» con la variable «Fecha actual» (tócala y elige el formato ISO 8601 con la hora, para que dos gastos iguales no se tomen por el mismo), «latitude» con la variable «Ubicación actual», propiedad «Latitud», y «longitude» con la misma variable, propiedad «Longitud».",
@@ -1983,7 +1983,7 @@
     },
     "widget": {
       "heading": "Widget del iPhone",
-      "description": "Un widget de Scriptable (app gratis) muestra en tu pantalla de inicio o de bloqueo cuánto tienes disponible, lo gastado del mes frente a lo presupuestado y lo que espera en la Bandeja.",
+      "description": "Muestra en tu pantalla de inicio o de bloqueo lo disponible, lo gastado del mes y lo que espera en la Bandeja.",
       "step1": "Instala Scriptable, una app gratis de la App Store.",
       "step1Link": "Abrir Scriptable en la App Store",
       "step2": "Copia el script de abajo. En Scriptable toca «+», pégalo y llámalo «HomeFund».",
@@ -2024,7 +2024,7 @@
       "kindInvalid": "Elige para qué es la credencial."
     },
     "mcpHeading": "Conectar con Claude",
-    "mcpDescription": "En claude.ai (web, escritorio o móvil), agrega un conector personalizado con la URL de arriba: te pedirá entrar con HomeFund y listo. Claude lee tus cuentas, movimientos y «Revisar el mes», y registra movimientos o crea y edita cuentas, categorías y etiquetas, y etiqueta movimientos, cuando se lo confirmas, siempre con tus mismos permisos; revocar su clave en la lista lo desconecta. Nunca crea ni revoca claves, y lo que borra lo borra de a una fila, tras tu confirmación. Una clave que crees aquí sigue sirviendo: en Claude Code va en «Authorization: Bearer», y en un conector sin inicio de sesión en el encabezado «X-API-Key». Una clave de webhook no abre esta puerta.",
+    "mcpDescription": "En claude.ai agrega un conector personalizado con esta URL y entra con HomeFund. Claude lee tus cuentas y movimientos y registra o edita lo que le confirmes, con tus mismos permisos. En Claude Code la clave va en «Authorization: Bearer»; en un conector sin inicio de sesión, en el encabezado «X-API-Key». Revocar la clave en «Avanzado» lo desconecta.",
     "mcpIssue": "Crear clave para Claude",
     "kind": {
       "android": "Android",
@@ -2049,6 +2049,22 @@
       "create": "Crear llave para reenvío",
       "addressLabel": "Dirección de reenvío",
       "addressNote": "La dirección lleva tu llave: no la compartas. Se muestra una sola vez; si la pierdes, revoca la llave y crea otra."
+    },
+    "connections": {
+      "setup": "Configurar",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "close": "Cerrar",
+      "notSet": "Sin configurar",
+      "unused": "Conectado, sin uso todavía",
+      "lastUse": "Último uso {when}",
+      "claude": "Claude",
+      "alertsOk": "Los avisos llegan",
+      "alertsSilent": "{count, plural, one {# cuenta sin avisos} other {# cuentas sin avisos}}",
+      "alertsNever": "{count, plural, one {# cuenta sin ningún aviso} other {# cuentas sin ningún aviso}}",
+      "advanced": "Avanzado",
+      "credentials": "Credenciales",
+      "credentialsStatus": "{count, plural, =0 {Ninguna activa} one {# activa} other {# activas}}"
     }
   },
   "ingest": {

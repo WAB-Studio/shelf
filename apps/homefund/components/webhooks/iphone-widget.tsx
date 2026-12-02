@@ -6,7 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 
 import { issueWidgetKeyAction } from "@/app/actions/webhook-credentials";
-import { Button, Callout, CopyField, Flex, Heading, Link, Text } from "@/components/ui";
+import { Button, Callout, CopyField, Flex, Link, Text } from "@/components/ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 const SCRIPTABLE_URL = "https://apps.apple.com/app/scriptable/id1405459188";
@@ -24,7 +24,6 @@ export function IphoneWidget({ script, scriptUrl }: { script: string; scriptUrl:
 
   return (
     <Flex direction="column" gap="3">
-      <Heading as="h2" size="3">{tw("heading")}</Heading>
       <Text size="2" color="gray">{tw("description")}</Text>
 
       <Text size="2">1. {tw("step1")}</Text>

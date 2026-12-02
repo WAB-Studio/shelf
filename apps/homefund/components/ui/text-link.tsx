@@ -11,12 +11,24 @@ export function TextLink({
   size,
   weight,
   align = "center",
+  external = false,
   ...target
 }: Pick<ComponentProps<typeof Link>, "size" | "weight"> &
   ComponentProps<typeof TapTarget> & {
     href: ComponentProps<typeof LocaleLink>["href"];
     children: ReactNode;
+    // `href` is an absolute URL outside the app: a plain anchor, no locale prefix.
+    external?: boolean;
   }) {
+  if (external) {
+    return (
+      <Link asChild size={size} weight={weight}>
+        <a href={String(href)}>
+          <TapTarget align={align} {...target} />
+        </a>
+      </Link>
+    );
+  }
   return (
     <Link asChild size={size} weight={weight}>
       <LocaleLink href={href}>

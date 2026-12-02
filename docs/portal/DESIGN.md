@@ -92,5 +92,8 @@ The user found the page «regular». Replaces the bare title and the header's em
 ## Decision of 2026-11-30: the portal is «Nexus», the notes app «Nodex»
 
 - Chosen by the user: «avancemos con nexus y nodex y ya». HomeFund, WordBook and TimeLog keep their names.
-- The page says «Nexus» and the notes card «Nodex». Folders, Vercel projects, addresses, the repo, the MCP server
-  name `cerebro` and the `data-app="cerebro"` hooks keep the old names until the user asks to move them.
+- The page says «Nexus» and the notes card «Nodex». The repo and the portal's own Vercel project keep their names.
+- 2026-12-02, the user: «cambia todo a nodex». The card links to `https://nodexshelf.vercel.app`, its hooks are
+  `data-app="nodex"` and its shots `shots/nodex-*`. `cerebroshelf.vercel.app` keeps answering.
+- 2026-12-02, the user on the cards' lines: «las subdescripciones de esto es lo peor». Each line says what the app
+  does, plainly, in the third person; never a first-person quip.

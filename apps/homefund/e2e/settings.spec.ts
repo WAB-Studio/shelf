@@ -198,6 +198,10 @@ test("the webhooks screen renders a credential with its own rate limit", async (
   });
 
   await page.goto("/es/settings/webhooks");
+  await page
+    .locator("#credentials")
+    .getByRole("button", { name: messages.webhooks.connections.show })
+    .click();
 
   await expect(band(page).getByText(name, { exact: true })).toBeVisible();
   await expect(
@@ -213,6 +217,10 @@ test("the webhooks screen walks an iPhone Shortcut step by step (RF-186)", async
   page,
 }) => {
   await page.goto("/es/settings/webhooks");
+  await page
+    .locator("#iphone")
+    .getByRole("button", { name: messages.webhooks.connections.setup })
+    .click();
 
   await expect(
     page.getByRole("heading", { name: messages.webhooks.iphone.heading, exact: true }),
@@ -226,9 +234,13 @@ test("the webhooks screen shows the Gmail line or says there is none (RF-192)", 
   page,
 }) => {
   await page.goto("/es/settings/webhooks");
+  await page
+    .locator("#bank-emails")
+    .getByRole("button", { name: messages.webhooks.connections.setup })
+    .click();
 
   await expect(
-    page.getByRole("heading", { name: messages.webhooks.bankEmails.heading, exact: true, level: 2 }),
+    page.getByRole("heading", { name: messages.webhooks.bankEmails.heading, exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText(`6. ${messages.webhooks.bankEmails.step6}`, { exact: true }),
@@ -247,6 +259,10 @@ test("the Gmail forwarding way shows only when the inbound domain is set (RF-204
   page,
 }) => {
   await page.goto("/es/settings/webhooks");
+  await page
+    .locator("#bank-emails")
+    .getByRole("button", { name: messages.webhooks.connections.setup })
+    .click();
 
   const heading = page.getByRole("heading", {
     name: messages.webhooks.forwarding.heading,
@@ -254,7 +270,7 @@ test("the Gmail forwarding way shows only when the inbound domain is set (RF-204
   });
   // The PC way stays first either way.
   await expect(
-    page.getByRole("heading", { name: messages.webhooks.bankEmails.heading, exact: true, level: 2 }),
+    page.getByRole("heading", { name: messages.webhooks.bankEmails.heading, exact: true }),
   ).toBeVisible();
 
   if (process.env.INBOUND_EMAIL_DOMAIN) {
