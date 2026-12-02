@@ -14,7 +14,7 @@ import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
-import { appendToNote, editNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
+import { appendToNote, editNote, renameNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
 import { actAsKeyOwner, withNodexDb } from "@/lib/session";
 
 import pkg from "../../package.json";
@@ -149,6 +149,17 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const line = diaryLine(time, entry.line);
     const result = await appendToNote({ title: date, line, folder: DIARY_FOLDER }, "claude");
     return result.ok ? done({ line, date, id: result.note.id, version: result.note.version }) : refusalOf(result);
+  },
+
+  // RC-39: the links in the other notes follow the new title in the same transaction (RC-06).
+  async rename_note(input) {
+    const note = await openNote(input.note, { body: false, backlinks: false });
+    if (!note) return refuse(say("mcp.errors.notFound"));
+    const parsed = newNoteSchema.safeParse({ title: input.title, folder: note.folder, body: "" });
+    if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
+    const result = await renameNote({ id: note.id, baseVersion: input.baseVersion, title: parsed.data.title }, "claude");
+    if (!result.ok) return refusalOf(result);
+    return done({ status: result.status, previousTitle: note.title, ...stateOf(result.note), linksRewrittenIn: result.changed ?? 0 });
   },
 
   async list_backlinks(input) {
