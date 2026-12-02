@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 
 import { Nav, TextLink } from "@/components/ui";
 
-// «Hoy», «Semana», «Llaves»: at the foot on the phone, at the right of the header on the desktop.
+const NEXUS_URL = "https://shelfhome.vercel.app";
+
+// «Hoy», «Semana», «Llaves» and «Nexus» (the way up to the portal, same tab): at the foot on the phone, at the right of the header on the desktop.
 export function AppNav({ vertical }: { vertical?: boolean }) {
   const t = useTranslations("time.nav");
   const path = usePathname();
@@ -21,6 +23,9 @@ export function AppNav({ vertical }: { vertical?: boolean }) {
           {link.label}
         </TextLink>
       ))}
+      <TextLink pill href={NEXUS_URL}>
+        {t("nexus")}
+      </TextLink>
     </Nav>
   );
 }

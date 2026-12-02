@@ -216,6 +216,7 @@ The third critique («Creo que podemos mejorar más, ¿no?»), from `private/rep
 - **P3.** When more than one device uploaded a day, the block names its total as a sum and lists each device's total.
 - **P4.** «Exportar» lives inside «Semana» (a link under the heatmap; `/exportar` keeps its address and marks
   «Semana» current): three tabs, «Hoy», «Semana», «Llaves».
+- **Nexus link (2026-12-02).** A fourth pill after «Llaves», «Nexus», goes up to the portal (https://shelfhome.vercel.app) in the same tab; it is never current. It sits in the same nav, so it is at the foot on the phone and in the header or sidebar on the desktop.
 
 What changed:
 
