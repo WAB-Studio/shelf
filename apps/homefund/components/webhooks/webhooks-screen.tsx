@@ -212,7 +212,7 @@ export function WebhooksScreen({
   ];
 
   const credentialsList = (
-    <Flex direction="column" gap="4">
+    <>
       {/* The laptop's band and table, and the phone's header and cards:
           exactly one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
@@ -358,7 +358,7 @@ export function WebhooksScreen({
           </Text>
         </Flex>
       </Card>
-    </Flex>
+    </>
   );
 
   const close = () => setSetup(null);
@@ -424,7 +424,7 @@ export function WebhooksScreen({
 
       {setup === "iphone" && (
         <SetupDialog title={t("iphone.heading")} closeLabel={closeLabel} onClose={close}>
-          <IphoneShortcut />
+          <IphoneShortcut ingestUrl={ingestUrl} />
         </SetupDialog>
       )}
 

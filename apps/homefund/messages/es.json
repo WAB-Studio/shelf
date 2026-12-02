@@ -1967,7 +1967,7 @@
       "expenseHeading": "Gasto escrito",
       "expenseStep1": "Abre Atajos, toca «+» y agrega la acción «Solicitar entrada», de tipo Texto, con la pregunta «¿Qué gastaste?».",
       "expenseStep2": "Agrega «Obtener ubicación actual». La primera vez iOS te pregunta una vez si Atajos puede usar tu ubicación: elige «Permitir al usar la app». Así cada gasto llega con el sitio donde estabas.",
-      "expenseStep3": "Agrega «Obtener contenido de URL» y pega la URL de «Cómo enviar un movimiento». Toca la flecha de la acción para ver sus opciones.",
+      "expenseStep3": "Agrega «Obtener contenido de URL» y pega la URL de arriba. Toca la flecha de la acción para ver sus opciones.",
       "expenseStep4": "En «Método» elige POST.",
       "expenseStep5": "En «Encabezados» agrega la clave «Authorization» con el valor «Bearer whk_…»: la palabra Bearer, un espacio y tu token.",
       "expenseStep6": "En «Cuerpo de la solicitud» elige JSON y agrega cinco campos de texto: «text» con la variable «Entrada proporcionada», «direction» con «expense», «external_ref» con la variable «Fecha actual» (tócala y elige el formato ISO 8601 con la hora, para que dos gastos iguales no se tomen por el mismo), «latitude» con la variable «Ubicación actual», propiedad «Latitud», y «longitude» con la misma variable, propiedad «Longitud».",

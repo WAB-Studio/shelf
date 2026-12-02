@@ -1963,11 +1963,11 @@
     },
     "iphone": {
       "heading": "iPhone Shortcut",
-      "description": "An iOS Shortcut sends the Inbox an expense you type or the text your bank sent you. First tap «Create credential» above (not the key for Claude) and copy its token, which starts with «whk_».",
+      "description": "An iOS Shortcut sends the Inbox an expense you type or the text your bank sent you. First create a credential under «Advanced» and copy its token, which starts with «whk_».",
       "expenseHeading": "Typed expense",
       "expenseStep1": "Open Shortcuts, tap «+» and add the «Ask for Input» action, of type Text, with the prompt «What did you spend?».",
       "expenseStep2": "Add «Get Current Location». The first time iOS asks once whether Shortcuts may use your location: pick «Allow While Using App». That way each expense arrives with the place you were at.",
-      "expenseStep3": "Add «Get Contents of URL» and paste the URL from «How to send a movement». Tap the action's arrow to see its options.",
+      "expenseStep3": "Add «Get Contents of URL» and paste the URL above. Tap the action's arrow to see its options.",
       "expenseStep4": "Under «Method» pick POST.",
       "expenseStep5": "Under «Headers» add the key «Authorization» with the value «Bearer whk_…»: the word Bearer, a space and your token.",
       "expenseStep6": "Under «Request Body» pick JSON and add five text fields: «text» with the «Provided Input» variable, «direction» with «expense», «external_ref» with the «Current Date» variable (tap it and pick the ISO 8601 format with the time, so two equal expenses are not taken for one), «latitude» with the «Current Location» variable, property «Latitude», and «longitude» with the same variable, property «Longitude».",
