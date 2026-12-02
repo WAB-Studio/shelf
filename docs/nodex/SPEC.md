@@ -51,7 +51,7 @@ model does not stop a second.
 - [x] **RC-08** Deleting a note moves it to «Papelera» with its history. A note in the trash is not in the
   index, the search or the backlinks, and its title is free at once. Restoring it puts it back under its
   title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
-  for good, one note at a time, after a question that names it. Claude cannot delete (RC-24).
+  for good, one note at a time, after a question that names it. Claude cannot delete (RC-38).
 - [x] **RC-09** Every save names the version it was edited from. A save whose base is no longer the note's
   current version is refused as a conflict and answers the current version, its body and when and from
   where it was saved; nothing is merged silently. Appending (RC-12, RC-23) and replacing an exact passage
@@ -97,8 +97,13 @@ model does not stop a second.
 - [x] **RC-22** `edit_note` replaces one exact passage of a note's body with another. The passage must occur
   exactly once; zero or several occurrences are refused with the count, and nothing is saved.
 - [x] **RC-23** `append_diary` adds an entry to today's diary (RC-12) and answers the line it wrote.
-- [x] **RC-24** `list_backlinks` answers a note's backlinks (RC-04). No tool deletes, empties the trash,
-  restores a version, renames, exports, mints or revokes a key.
+- [x] **RC-38** *(successor of RC-24)* `list_backlinks` answers a note's backlinks (RC-04). No tool deletes,
+  empties the trash, restores a version, exports, mints or revokes a key.
+- [x] **RC-39** `rename_note` renames a note named by title or id, under the version Claude read (RC-09), and
+  rewrites the `[[links]]` to it in the other notes in the same transaction (RC-06). It answers the old and new
+  title, the new version and how many notes it changed; a conflict answers the current version, a taken title
+  or a secret is refused (RC-26). It overwrites (`destructiveHint: true`). Asked by the user 2026-12-02: «tienes
+  que permitir renombrar una nota».
 - [x] **RC-37** Every tool has a Spanish title and an annotation class: `read_index`, `search_notes`,
   `read_note` and `list_backlinks` are read-only; `write_note` and `edit_note` overwrite
   (`destructiveHint: true`) and answer the body they replaced; `append_diary` only adds. All declare
@@ -173,6 +178,9 @@ model does not stop a second.
   desktop.
 
 ### Retired
+
+- [x] **RC-24** (retired 2026-12-02, successor RC-38 and RC-39) `list_backlinks` answers a note's backlinks
+  (RC-04). No tool deletes, empties the trash, restores a version, renames, exports, mints or revokes a key.
 
 - [x] **RC-25** (retired 2026-11-29, successor RC-37) Every tool has a Spanish title and an annotation
   class: `read_index`, `search_notes`, `read_note` and `list_backlinks` are read-only; `write_note` and

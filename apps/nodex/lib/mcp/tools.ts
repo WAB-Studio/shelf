@@ -3,8 +3,8 @@ import { z } from "zod";
 import { ADD, OVERWRITE, READ } from "@/lib/mcp/annotations";
 import { say } from "@/lib/mcp/shape";
 
-// RC-18 to RC-24 and RC-37: the seven tools, one table. None deletes, empties the trash, restores a version, renames,
-// exports or touches a key (RC-24): a tool that does is not here.
+// RC-18 to RC-23, RC-37 to RC-39: the eight tools, one table. None deletes, empties the trash, restores a version,
+// exports or touches a key (RC-38): a tool that does is not here.
 const param = (key: string) => say(`mcp.params.${key}`);
 
 const folder = z.string().optional().describe(param("folder"));
@@ -30,6 +30,14 @@ export const tools = {
   },
   append_diary: { annotations: ADD, input: z.object({ text: z.string().describe(param("entry")) }) },
   list_backlinks: { annotations: READ, input: z.object({ note }) },
+  rename_note: {
+    annotations: OVERWRITE,
+    input: z.object({
+      note,
+      title: z.string().describe(param("newTitle")),
+      baseVersion: z.number().int().min(1).describe(param("baseVersionRename")),
+    }),
+  },
 };
 
 export type ToolName = keyof typeof tools;

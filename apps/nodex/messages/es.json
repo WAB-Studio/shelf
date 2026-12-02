@@ -281,6 +281,10 @@
       "list_backlinks": {
         "title": "Ver quién enlaza",
         "description": "Lista las notas que enlazan a una nota, con la línea que lleva el enlace."
+      },
+      "rename_note": {
+        "title": "Renombrar una nota",
+        "description": "Cambia el título de una nota y reescribe los [[enlaces]] que la nombran en las demás notas. Pasa baseVersion: la versión que leíste. Si la nota cambió, responde la versión actual. Responde cuántas notas cambió."
       }
     },
     "params": {
@@ -295,7 +299,9 @@
       "baseVersion": "La versión que leíste. Omítela para crear una nota nueva.",
       "passage": "El pasaje exacto que cambia; debe aparecer una sola vez.",
       "replacement": "El texto que lo reemplaza; vacío lo borra.",
-      "entry": "La línea a agregar, sin saltos."
+      "entry": "La línea a agregar, sin saltos.",
+      "newTitle": "El título nuevo.",
+      "baseVersionRename": "La versión que leíste de la nota."
     },
     "errors": {
       "unauthorized": "Esta llave no abre Nodex.",
