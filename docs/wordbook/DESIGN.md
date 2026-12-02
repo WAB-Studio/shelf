@@ -114,6 +114,9 @@ Measured over the built asset, 64,258 entries. Design for these, not for the rar
   Cuenta and Dispositivos are a list and a set of controls: they take the width they need. Applying
   the reading measure to them wasted half the desktop and made the list harder to read, which is
   what this line exists to prevent.
+- **The way up to Nexus is a quiet link, not a section.** «Todas las apps» opens the portal
+  (`lib/nav/nexus.ts`) in the same tab. It rides where the theme control does: the sidebar's foot from
+  1024px, `/cuenta` on the phone, since the bar holds three sections and nothing else.
 - **Fuente is not a section.** RL-15 asks for the source, the edition and the licence **one tap from
   the box** — nothing more. It rides as a quiet muted link on the screens that carry the box, never
   as a fourth item in the bar: a credits page read once does not deserve the weight of Buscar.

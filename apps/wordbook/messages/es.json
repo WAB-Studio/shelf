@@ -9,7 +9,8 @@
     "search": "Buscar",
     "log": "Registro",
     "account": "Cuenta",
-    "brand": "WordBook"
+    "brand": "WordBook",
+    "nexus": "Todas las apps"
   },
   "search": {
     "brandLine": "Busca una palabra en inglés y léela en español, incluso sin conexión.",
