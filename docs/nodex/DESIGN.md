@@ -44,7 +44,8 @@ ui»), B on its own (light, pills) and C (editorial).
 - The map fills the window. Over it, floating panels with radius 18–23 on the panel ground:
   - top left the mark and «Nodex»;
   - top centre the search bar, 520 wide, «Buscar o saltar a una nota» and `Ctrl K`;
-  - left a dock of five icon buttons, 44 square: Hoy, Notas, Mapa, Claude, Exportar; the current one teal;
+  - left a dock of five icon buttons, 44 square: Hoy, Notas, Mapa, Claude, Exportar; the current one teal; last, apart,
+    «Nexus: todas las apps» (a grid icon) leaves for the portal, on the phone's bar too;
   - right the **note card**, 340 wide: the folder chip in its colour, the title (Space Grotesk 26), the first lines,
     two figures («enlaza a», «la enlazan»), each linked note as a chip that selects it, «Guardada hace… · desde…»,
     «Abrir nota». A pending link's card says it has no note and offers «Crear "Título"» in amber;

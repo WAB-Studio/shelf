@@ -9,7 +9,8 @@
     "notes": "Notas",
     "map": "Mapa",
     "claude": "Claude",
-    "export": "Exportar"
+    "export": "Exportar",
+    "nexus": "Nexus: todas las apps"
   },
   "signIn": {
     "title": "Entrar",

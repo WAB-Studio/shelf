@@ -235,8 +235,15 @@ export function Dock({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-// An icon button, 44 square, teal when current. `desktopOnly` leaves it off the phone's bar.
-export function DockLink({ href, label, icon, current, desktopOnly }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean }) {
+// An icon button, 44 square, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app.
+export function DockLink({ href, label, icon, current, desktopOnly, external }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean }) {
+  if (external) {
+    return (
+      <a href={href} aria-label={label} title={label} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
+        {icon}
+      </a>
+    );
+  }
   return (
     <Link href={href} aria-label={label} title={label} aria-current={current ? "page" : undefined} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
       {icon}
