@@ -22158,7 +22158,8 @@ async function expectedIncomeSuite(): Promise<void> {
     (await fixtureSql<{ status: string; tx: string | null }[]>`
       select status, settled_transaction_id as tx from planned_payments where id = ${id}`)[0];
 
-  const project = await expect(`Proyecto ${tag}`, 5_000_000_00, addCivilMonths(today, 1));
+  // Inside the 30 days before the expected day whatever the month's length.
+  const project = await expect(`Proyecto ${tag}`, 5_000_000_00, shiftDate(today, 20));
   await arrive(other, 5_000_000_00, today);
   await arrive(bank, 4_000_000_00, today);
   await arrive(bank, 5_000_000_00, addCivilMonths(today, -6));
