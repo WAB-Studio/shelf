@@ -1,16 +1,16 @@
 "use client";
 
-import { EllipsisVertical, Plus, Webhook } from "lucide-react";
+import { Bell, Bot, EllipsisVertical, KeyRound, Mail, Plus, Smartphone, SquareTerminal, Webhook, LayoutDashboard } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { revokeWebhookCredentialAction } from "@/app/actions/webhook-credentials";
 import { AlertChannels } from "@/components/webhooks/alert-channels";
 import { BankEmails } from "@/components/webhooks/bank-emails";
 import { ClaudeKey } from "@/components/webhooks/claude-key";
-import { ConnectionRow, SetupDialog } from "@/components/webhooks/connection-row";
+import { ConnectionCard, SetupDialog } from "@/components/webhooks/connection-row";
 import { IphoneShortcut } from "@/components/webhooks/iphone-shortcut";
 import { IphoneWidget } from "@/components/webhooks/iphone-widget";
 import { WebhookCredentialDialog } from "@/components/webhooks/webhook-credential-dialog";
@@ -19,15 +19,16 @@ import {
   Badge,
   Box,
   Button,
+  Callout,
   Card,
   ConfirmDialog,
   CopyField,
   DropdownMenu,
   EmptyState,
   Flex,
+  Grid,
   IconButton,
   Link,
-  Panel,
   ScreenHeader,
   Text,
 } from "@/components/ui";
@@ -173,15 +174,16 @@ export function WebhooksScreen({
   );
 
   const now = new Date(nowIso);
-  function statusOf(badge: CredentialBadge): string {
+  // Connected while a live credential of its kind exists; the detail says when it last worked.
+  function stateOf(badge: CredentialBadge): { connected: boolean; detail: string | null } {
     const active = credentials.filter(
       (row) => row.revokedAt === null && credentialBadge(row.purpose, row.kind) === badge,
     );
-    if (active.length === 0) return t("connections.notSet");
+    if (active.length === 0) return { connected: false, detail: null };
     const lastUsed = active.flatMap((row) => (row.lastUsedAt ? [row.lastUsedAt] : []));
-    if (lastUsed.length === 0) return t("connections.unused");
+    if (lastUsed.length === 0) return { connected: true, detail: t("connections.unused") };
     const latest = new Date(Math.max(...lastUsed.map((date) => date.getTime())));
-    return t("connections.lastUse", { when: format.relativeTime(latest, now) });
+    return { connected: true, detail: t("connections.lastUse", { when: format.relativeTime(latest, now) }) };
   }
 
   const silentCount = alertChannels.filter((c) => c.status === "silent").length;
@@ -189,9 +191,7 @@ export function WebhooksScreen({
   const alertsStatus =
     silentCount > 0
       ? t("connections.alertsSilent", { count: silentCount })
-      : neverCount > 0
-        ? t("connections.alertsNever", { count: neverCount })
-        : t("connections.alertsOk");
+      : t("connections.alertsNever", { count: neverCount });
 
   const issueButton = (
     <Button type="button" onClick={() => setIssuing("other")}>
@@ -200,15 +200,12 @@ export function WebhooksScreen({
     </Button>
   );
 
-  const rows: { id: ConnectionId; name: string; status: string; warn?: boolean; action?: string }[] = [
-    { id: "bank-emails", name: t("bankEmails.heading"), status: statusOf("bank_emails") },
-    { id: "android", name: t("androidHeading"), status: statusOf("android") },
-    { id: "iphone", name: t("iphone.heading"), status: statusOf("iphone") },
-    { id: "widget", name: t("widget.heading"), status: statusOf("widget") },
-    { id: "claude", name: t("connections.claude"), status: statusOf("claude") },
-    ...(alertChannels.length > 0
-      ? [{ id: "alert-channels" as const, name: t("alertChannels.heading"), status: alertsStatus, warn: silentCount > 0 }]
-      : []),
+  const cards: { id: Exclude<ConnectionId, "alert-channels">; icon: ReactNode; name: string; badge: CredentialBadge }[] = [
+    { id: "bank-emails", icon: <Mail size={20} />, name: t("bankEmails.heading"), badge: "bank_emails" },
+    { id: "android", icon: <Smartphone size={20} />, name: t("androidHeading"), badge: "android" },
+    { id: "iphone", icon: <SquareTerminal size={20} />, name: t("iphone.heading"), badge: "iphone" },
+    { id: "widget", icon: <LayoutDashboard size={20} />, name: t("widget.heading"), badge: "widget" },
+    { id: "claude", icon: <Bot size={20} />, name: t("connections.claude"), badge: "claude" },
   ];
 
   const credentialsList = (
@@ -368,29 +365,52 @@ export function WebhooksScreen({
     <Flex direction="column" gap="4">
       <ScreenHeader title={t("title")} />
 
-      <Panel>
-        {rows.map((row) => (
-          <ConnectionRow
-            key={row.id}
-            id={row.id}
-            name={row.name}
-            status={row.status}
-            warn={row.warn}
-            action={t("connections.setup")}
-            onAction={() => setSetup(row.id)}
-          />
-        ))}
-      </Panel>
+      {/* RF-251: the alerts are a check, not a connection; they speak only when something is wrong. */}
+      {(silentCount > 0 || neverCount > 0) && (
+        <Callout.Root color="orange" id="alert-channels">
+          <Callout.Icon>
+            <Bell size={16} />
+          </Callout.Icon>
+          <Flex align="center" justify="between" gap="3" wrap="wrap" width="100%">
+            <Callout.Text>{alertsStatus}</Callout.Text>
+            <Button type="button" variant="soft" color="orange" onClick={() => setSetup("alert-channels")}>
+              {t("connections.alertsOpen")}
+            </Button>
+          </Flex>
+        </Callout.Root>
+      )}
 
-      <Panel title={t("connections.advanced")}>
-        <ConnectionRow
-          id="credentials"
-          name={t("connections.credentials")}
-          status={t("connections.credentialsStatus", { count: activeCount })}
-          action={t(showCredentials ? "connections.hide" : "connections.show")}
-          onAction={() => setShowCredentials((shown) => !shown)}
-        />
-      </Panel>
+      <Grid columns={{ initial: "1", sm: "2", lg: "3" }} gap="4">
+        {cards.map((card) => {
+          const { connected, detail } = stateOf(card.badge);
+          return (
+            <ConnectionCard
+              key={card.id}
+              id={card.id}
+              icon={card.icon}
+              name={card.name}
+              description={t(`connections.about.${card.id}`)}
+              connected={connected}
+              stateLabel={t(connected ? "connections.on" : "connections.notSet")}
+              detail={detail}
+              action={t(connected ? "connections.open" : "connections.setup")}
+              onAction={() => setSetup(card.id)}
+            />
+          );
+        })}
+      </Grid>
+
+      <Flex id="credentials" align="center" justify="between" gap="3" wrap="wrap">
+        <Flex align="center" gap="2">
+          <KeyRound size={16} />
+          <Text size="2" color="gray">
+            {t("connections.credentialsLine", { count: activeCount })}
+          </Text>
+        </Flex>
+        <Button type="button" variant="ghost" color="gray" onClick={() => setShowCredentials((shown) => !shown)}>
+          {t(showCredentials ? "connections.hide" : "connections.show")}
+        </Button>
+      </Flex>
       {showCredentials && credentialsList}
 
       {setup === "bank-emails" && (

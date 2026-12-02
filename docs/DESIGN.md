@@ -56,7 +56,8 @@ highlight, a white ground, pill buttons), with HomeFund's own palette and faces.
 - Carry the desktop navigation on the sidebar from `md` up. Hide the bar and the header there.
 - Follow `private/design-desktop/SPEC-A3.md` for the sidebar. Compose it from `Sidebar` in `components/ui`.
 - Open the same "Ajustes" panel from the sidebar's own row.
-- Link up to the portal «Nexus» from that panel, a gray text link under the destinations, in the same tab. Keep its URL in `lib/nexus.ts`.
+- Link up to the portal «Nexus» from that panel: a row like the destinations, «Todas las apps» with a grid icon, below a
+  divider, in the same tab. Keep its URL in `lib/nexus.ts`.
 - Name every destination once, in `components/fund/destinations.ts`. Never list one at a surface.
 - Keep the active fund visible wherever a write can happen.
 - Reserve the bottom gutter on every app page.
@@ -1028,12 +1029,15 @@ Se construye con estas palabras, sin tablero previo.
 ## Decisions of 2026-12-02: «Conexiones», by the user («esta tab es una mrd… anda con demasiadas cosas»)
 
 - The tab «Correos del banco» is «Conexiones» (nav and title; the route stays `/settings/webhooks`).
-- The first view is one `Panel` with one row per way to connect: «Correos del banco», «App para Android», «Atajo de iPhone»,
-  «Widget del iPhone», «Claude» and, when an account exists, «¿Llegan los avisos?». A row is its name, one gray line of
-  status («Sin configurar», «Conectado, sin uso todavía», «Último uso hace 2 días»; the alerts row reads «N cuentas sin
-  avisos» in orange) and one «Configurar» button. No step list shows on this view.
-- «Configurar» opens a dialog with that connection's setup (the steps, the copy blocks, the key buttons) and «Cerrar».
-  The rows keep the anchors `#bank-emails`, `#android`, `#iphone`, `#widget`, `#claude`, `#alert-channels` the Bandeja links to.
-- «Avanzado» sits last: one row «Credenciales» («N activas», «Mostrar»/«Ocultar») that reveals the credentials table or
-  cards, «Crear credencial» and «Cómo enviar un movimiento». Nothing of it shows until asked.
+- Redone the same day («que horrible»: a list of identical rows, every one «Configurar»). The first view is a grid of
+  cards (one column on the phone, two from `sm`, three from `lg`): «Correos del banco», «App para Android», «Atajo de
+  iPhone», «Widget del iPhone», «Claude». A card is an icon well, a badge «Conectado» (green) or «Sin conectar» (gray),
+  the name, one line of what it does, the last use when connected, and one button: «Conectar» (solid) when off, «Ver»
+  (soft) when on. No step list shows on this view.
+- The alerts are a check, not a connection: an orange callout above the grid, «N cuentas sin avisos» with «Ver cuentas»,
+  only while an account is silent or never alerted.
+- The button opens a dialog with that connection's setup (the steps, the copy blocks, the key buttons) and «Cerrar».
+  The cards keep the anchors `#bank-emails`, `#android`, `#iphone`, `#widget`, `#claude` the Bandeja links to.
+- Under the grid, one gray line with a key icon, «Credenciales y envío por API: N activas», and a ghost button «Ver
+  credenciales» that reveals the credentials table or cards, «Crear credencial» and «Cómo enviar un movimiento».
 - Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.
