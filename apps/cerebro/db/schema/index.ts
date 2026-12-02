@@ -1,9 +1,0 @@
-// What drizzle-kit diffs. `cerebro` itself is not re-exported, so `CREATE SCHEMA` stays hand-written in 0000.
-export * from "./allowed-emails";
-export * from "./keys";
-export * from "./map-layout";
-export * from "./note-versions";
-export * from "./notes";
-export * from "./oauth-calls";
-export * from "./oauth-clients";
-export * from "./oauth-codes";

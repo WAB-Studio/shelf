@@ -39,7 +39,7 @@ jobs:
       - run: npx next typegen
         working-directory: apps/timelog
       - run: npx next typegen
-        working-directory: apps/cerebro
+        working-directory: apps/nodex
       - run: npm run typecheck
         if: ${{ !cancelled() }}
       - run: npm run lint
@@ -50,7 +50,7 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm run check:unit -w apps/timelog
         if: ${{ !cancelled() }}
-      - run: npm run check:unit -w apps/cerebro
+      - run: npm run check:unit -w apps/nodex
         if: ${{ !cancelled() }}
       - run: npm run check:unit -w packages/harness-registry
         if: ${{ !cancelled() }}
@@ -118,9 +118,9 @@ jobs:
           apps: timelog
       - run: npm run check:db -w apps/timelog
 
-  # Cerebro's policies, its note, rename, trash and key functions and the OAuth exchange, driven against the
+  # Nodex's policies, its note, rename, trash and key functions and the OAuth exchange, driven against the
   # real database (RNC-01, RNC-02). Every row it writes belongs to users it makes and drops.
-  cerebro-db:
+  nodex-db:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -132,8 +132,8 @@ jobs:
       - uses: ./.github/actions/npm-install
       - uses: ./.github/actions/supabase-local
         with:
-          apps: cerebro
-      - run: npm run check:db -w apps/cerebro
+          apps: nodex
+      - run: npm run check:db -w apps/nodex
 
   # The 12-minute suite runs here so a laptop is not holding a dev server and a
   # Chromium for it. Every job runs on its own stack, so runs never contend.
