@@ -21,16 +21,17 @@ BEGIN
       JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE p.prokind = 'f'
        AND (n.nspname = 'nodex' OR (n.nspname = 'private' AND p.proname LIKE 'nodex\_%'))
-       AND pg_get_functiondef(p.oid) LIKE '%cerebro%'
+       AND CASE WHEN p.prokind = 'f' THEN pg_get_functiondef(p.oid) END LIKE '%cerebro%'
   LOOP
-    EXECUTE replace(replace(pg_get_functiondef(r.oid), 'private.cerebro_', 'private.nodex_'), 'cerebro.', 'nodex.');
+    EXECUTE regexp_replace(regexp_replace(pg_get_functiondef(r.oid), '\mprivate\.cerebro_', 'private.nodex_', 'g'), '\mcerebro\.', 'nodex.', 'g');
   END LOOP;
 
   IF EXISTS (
     SELECT 1
       FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
-     WHERE n.nspname IN ('nodex', 'private') AND p.prokind = 'f' AND pg_get_functiondef(p.oid) LIKE '%cerebro%'
+     WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
+       AND CASE WHEN p.prokind = 'f' THEN pg_get_functiondef(p.oid) END ~ '\mcerebro[._]'
   ) THEN
     RAISE EXCEPTION 'a function still names cerebro';
   END IF;

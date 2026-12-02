@@ -2,7 +2,7 @@ import { servedOrigin as originFor, servedOrigins as originsFor } from "@repo/mc
 
 export { requestHost } from "@repo/mcp-oauth/hosts";
 
-// The address from before the rename: a connector added there keeps signing in.
+// A connector added at this address keeps signing in.
 const ALSO_SERVED = ["cerebroshelf.vercel.app"];
 
 export function servedOrigins(siteUrl: string): string[] {

@@ -11,6 +11,6 @@ export default defineConfig({
   casing: "snake_case",
   entities: { roles: { provider: "supabase" } },
   // Its own bookkeeping table, so this sequence never competes with another app's for the next `idx`.
-  // Named before the rename: drizzle reads this ledger before any migration runs, so it cannot rename itself.
+  // The ledger keeps its first name: drizzle reads it before any migration runs, so no migration can rename it.
   migrations: { schema: "drizzle", table: "__drizzle_migrations_cerebro" },
 });

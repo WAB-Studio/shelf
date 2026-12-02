@@ -11,7 +11,7 @@ export function newSecret(prefix: typeof CODE_PREFIX | typeof KEY_PREFIX): strin
 }
 
 export function isKey(value: string): boolean {
-  // `cbk_` is the prefix minted before the rename; those keys keep working until revoked.
+  // `cbk_` keys stay valid until revoked.
   return /^(ndk|cbk)_[A-Za-z0-9_-]{43}$/.test(value);
 }
 
