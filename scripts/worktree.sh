@@ -19,7 +19,7 @@ set -euo pipefail
 APPS=(
   "homefund 3000       yes         yes                 HARNESS_BASE_URL"
   "wordbook 3100       yes         no                  VOYAGER_BASE_URL"
-  "cerebro 3400        yes         no                  CEREBRO_BASE_URL"
+  "nodex 3400          yes         no                  NODEX_BASE_URL"
 )
 
 if [[ ${CLAUDE_CODE_REMOTE:-} == true ]]; then

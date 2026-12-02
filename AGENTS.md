@@ -15,7 +15,7 @@ This file is the core every agent loads. Read the file the index names before th
 ## Apps and contracts
 
 - Call the apps by their names: `apps/homefund` is **HomeFund**, `apps/wordbook` **WordBook**, `apps/timelog` **TimeLog**,
-  `apps/portal` «Nexus» (was «Shelf»), `apps/cerebro` **Nodex** on screen. Vercel projects: `homefund`, `wordbook`, `timelog`; the repo is `WAB-Studio/shelf`. Production deploys the
+  `apps/portal` «Nexus» (was «Shelf»), `apps/nodex` **Nodex** (was Cerebro; schema `nodex`, MCP `nodex`, https://nodexshelf.vercel.app). Vercel projects: `homefund`, `wordbook`, `timelog`, `nodex`; the repo is `WAB-Studio/shelf`. Production deploys the
   old folders until the final merge moves each to `<app>app.vercel.app` (TimeLog stays on `timelog-delta.vercel.app`: `timelogapp` belongs to someone else); `our-piggy-bank`, `reading-neon` keep answering. GoalLog is retired (2026-11-19); `docs/agentes/historia.md` says where its code lives.
 - HomeFund: contract `docs/SPEC.md` §1, model and invariants §2, stack §4, flows `docs/FLOWS.md`, design `docs/DESIGN.md`.
 - WordBook: `docs/wordbook/SPEC.md`, `docs/wordbook/DESIGN.md`.
