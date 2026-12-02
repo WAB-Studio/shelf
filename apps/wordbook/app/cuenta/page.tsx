@@ -5,7 +5,7 @@ import { AccountPanel } from "@/components/account/account-panel";
 import { DEVICES_SLOT_ID } from "@/components/account/devices-slot";
 import { AccountTabs, TabBody } from "@/components/account/tab-body";
 import { AccountInfo } from "@/components/account/account-info";
-import { PageTitle, Card, Flex, MetaLabel, Page, Panels, Separator, Text, ThemeChoice } from "@/components/ui";
+import { PageTitle, Card, Flex, MetaLabel, Page, Panels, NexusLink, Separator, Text, ThemeChoice } from "@/components/ui";
 
 // RL-49: `app/auth/confirm/route.ts` sends a failed link here as
 // `?error=linkTimeout` (the gateway never answered) or `?error=linkInvalid`
@@ -77,6 +77,11 @@ export default async function AccountPage({
         <Flex direction="column" gap="2" align="start" display={{ initial: "flex", md: "none" }}>
           <MetaLabel>{tTheme("label")}</MetaLabel>
           <ThemeChoice />
+        </Flex>
+
+        {/* The bar holds no fourth item: on the phone the way up to Nexus sits here too; the sidebar's foot carries it from 1024px. */}
+        <Flex display={{ initial: "flex", md: "none" }}>
+          <NexusLink />
         </Flex>
       </Panels>
     </Page>

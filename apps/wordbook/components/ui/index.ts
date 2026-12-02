@@ -48,6 +48,7 @@ export { BottomNav } from "./bottom-nav";
 export { ThemeChoice } from "./theme-choice";
 
 export { TapTarget } from "./tap-target";
+export { NexusLink } from "./nexus-link";
 
 export { Button, IconButton } from "./button";
 
