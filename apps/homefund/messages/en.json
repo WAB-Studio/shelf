@@ -250,7 +250,7 @@
     "labels": "Labels",
     "data": "Data",
     "audit": "Audit log",
-    "webhooks": "Bank emails",
+    "webhooks": "Connections",
     "recipients": "Recipients",
     "roleLeader": "Owner",
     "roleMember": "Member"
@@ -876,7 +876,6 @@
     "allLabels": "All labels",
     "allPersons": "Anyone",
     "typeLabel": "Type",
-    "descriptionLabel": "Description",
     "listMeta": "{count, plural, =1 {# movement} other {# movements}}",
     "listMetaAdjustments": "{count, plural, =1 {# gap} other {# gaps}}",
     "export": "Export",
@@ -1896,7 +1895,7 @@
     }
   },
   "webhooks": {
-    "title": "Bank emails",
+    "title": "Connections",
     "add": "Create credential",
     "emptyTitle": "No credentials",
     "emptyDescription": "Create a credential so a shortcut or a service records movements for you.",
@@ -1965,11 +1964,11 @@
     },
     "iphone": {
       "heading": "iPhone Shortcut",
-      "description": "An iOS Shortcut sends the Inbox an expense you type or the text your bank sent you. First tap «Create credential» above (not the key for Claude) and copy its token, which starts with «whk_».",
+      "description": "An iOS Shortcut sends the Inbox an expense you type or the text your bank sent you. First create a credential under «Advanced» and copy its token, which starts with «whk_».",
       "expenseHeading": "Typed expense",
       "expenseStep1": "Open Shortcuts, tap «+» and add the «Ask for Input» action, of type Text, with the prompt «What did you spend?».",
       "expenseStep2": "Add «Get Current Location». The first time iOS asks once whether Shortcuts may use your location: pick «Allow While Using App». That way each expense arrives with the place you were at.",
-      "expenseStep3": "Add «Get Contents of URL» and paste the URL from «How to send a movement». Tap the action's arrow to see its options.",
+      "expenseStep3": "Add «Get Contents of URL» and paste the URL above. Tap the action's arrow to see its options.",
       "expenseStep4": "Under «Method» pick POST.",
       "expenseStep5": "Under «Headers» add the key «Authorization» with the value «Bearer whk_…»: the word Bearer, a space and your token.",
       "expenseStep6": "Under «Request Body» pick JSON and add five text fields: «text» with the «Provided Input» variable, «direction» with «expense», «external_ref» with the «Current Date» variable (tap it and pick the ISO 8601 format with the time, so two equal expenses are not taken for one), «latitude» with the «Current Location» variable, property «Latitude», and «longitude» with the same variable, property «Longitude».",
@@ -2050,6 +2049,22 @@
       "create": "Create a key for forwarding",
       "addressLabel": "Forwarding address",
       "addressNote": "The address carries your key: do not share it. It is shown once; if you lose it, revoke the key and make another."
+    },
+    "connections": {
+      "setup": "Set up",
+      "show": "Show",
+      "hide": "Hide",
+      "close": "Close",
+      "notSet": "Not set up",
+      "unused": "Connected, not used yet",
+      "lastUse": "Last used {when}",
+      "claude": "Claude",
+      "alertsOk": "Alerts are arriving",
+      "alertsSilent": "{count, plural, one {# account without alerts} other {# accounts without alerts}}",
+      "alertsNever": "{count, plural, one {# account has never had an alert} other {# accounts have never had an alert}}",
+      "advanced": "Advanced",
+      "credentials": "Credentials",
+      "credentialsStatus": "{count, plural, =0 {None active} one {# active} other {# active}}"
     }
   },
   "ingest": {
