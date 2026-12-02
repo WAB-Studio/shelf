@@ -533,7 +533,7 @@ Board C1h corrected the same day: a card in credit reads «Según HomeFund −$ 
 
 ## Decisions of 2026-11-11: HomeFund from an iPhone, by the user
 
-- «Ajustes · Correos del banco» has an «Atajo de iPhone» card under «App para Android»: one line on what it does, then
+- «Ajustes · Conexiones» has an «Atajo de iPhone» card under «App para Android»: one line on what it does, then
   «Gasto escrito» (six numbered steps) and «SMS del banco» (three), pointing at the URL of «Cómo enviar un movimiento»,
   and a gray line saying a delivery waits in the Bandeja. Steps name the Shortcuts actions as iOS names them.
 
@@ -547,7 +547,7 @@ Board C1h corrected the same day: a card in credit reads «Según HomeFund −$ 
 
 ## Decisions of 2026-11-11: HomeFund's widget on the iPhone, by the user
 
-- «Ajustes · Correos del banco» has a «Widget del iPhone» card under «Atajo de iPhone»: one line on what it shows, then
+- «Ajustes · Conexiones» has a «Widget del iPhone» card under «Atajo de iPhone»: one line on what it shows, then
   six numbered steps (install Scriptable, copy the script, create the key, paste the key on the script's first run, add
   the widget and choose the script, hide the amounts), and a gray line saying a tap opens the Bandeja and revoking the key stops it.
 - Step 2 carries the script in a copy block and its address in another; step 3 carries «Crear clave para el widget» and
@@ -564,7 +564,7 @@ Board C1h corrected the same day: a card in credit reads «Según HomeFund −$ 
 
 ## Decisions of 2026-11-11: Gmail's bank emails from the PC, by the user
 
-- «Ajustes · Correos del banco» has a «Correos del banco» card above «Cómo enviar un movimiento»: one line on what it does, six
+- «Ajustes · Conexiones» has a «Correos del banco» card above «Cómo enviar un movimiento»: one line on what it does, six
   numbered steps for a member who is not technical (step 4 carries «Crear credencial», which opens the same dialog as the
   table's), and «Datos de Google» with the `<id> <secreto>` line in a copy block, or one gray note when the server has no
   such data.
@@ -578,7 +578,7 @@ Board C1h corrected the same day: a card in credit reads «Según HomeFund −$ 
 
 ## Decisions of 2026-10-30: a bank statement through Claude, by the user («dejala ya funcional»)
 
-- «Ajustes · Webhooks» has a «Conectar con Claude» card: the `/mcp` address and «Crear clave para Claude». The key opens
+- «Ajustes · Conexiones» has a «Conectar con Claude» card: the `/mcp` address and «Crear clave para Claude». The key opens
   `/mcp` alone and shows once, under the same warning as a webhook token. A webhook key never opens `/mcp`.
 - Claude imports in two calls: `preview_statement` writes nothing and names each line «new», «matches», «already_imported»
   or «invalid»; `import_statement` quotes the preview's key and writes all or nothing. The person confirms in the
@@ -1023,3 +1023,16 @@ Se construye con estas palabras, sin tablero previo.
 - **Una tarjeta sin tasa.** Su línea dice «Rotativo · sin tasa»; a 1280, la columna «Interés mensual» dice «Sin tasa»; el
   celular no dibuja línea de interés. Su menú dice «Completar datos» y abre el formulario con «Tasa E.A. (%)» vacía.
 - **Cuadrar todo** no cambia: la ayuda del cupo abre con el cupo guardado, o vacía si no hay.
+
+## Decisions of 2026-12-02: «Conexiones», by the user («esta tab es una mrd… anda con demasiadas cosas»)
+
+- The tab «Correos del banco» is «Conexiones» (nav and title; the route stays `/settings/webhooks`).
+- The first view is one `Panel` with one row per way to connect: «Correos del banco», «App para Android», «Atajo de iPhone»,
+  «Widget del iPhone», «Claude» and, when an account exists, «¿Llegan los avisos?». A row is its name, one gray line of
+  status («Sin configurar», «Conectado, sin uso todavía», «Último uso hace 2 días»; the alerts row reads «N cuentas sin
+  avisos» in orange) and one «Configurar» button. No step list shows on this view.
+- «Configurar» opens a dialog with that connection's setup (the steps, the copy blocks, the key buttons) and «Cerrar».
+  The rows keep the anchors `#bank-emails`, `#android`, `#iphone`, `#widget`, `#claude`, `#alert-channels` the Bandeja links to.
+- «Avanzado» sits last: one row «Credenciales» («N activas», «Mostrar»/«Ocultar») that reveals the credentials table or
+  cards, «Crear credencial» and «Cómo enviar un movimiento». Nothing of it shows until asked.
+- Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.

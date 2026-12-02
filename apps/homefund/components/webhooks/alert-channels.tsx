@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Flex, Heading, Link, Text } from "@/components/ui";
+import { Flex, Link, Text } from "@/components/ui";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import type { AlertChannel } from "@/lib/alert-channels";
 
@@ -17,7 +17,6 @@ export function AlertChannels({ channels, nowIso }: { channels: AlertChannel[]; 
 
   return (
     <Flex direction="column" gap="3">
-      <Heading as="h2" size="3">{t("heading")}</Heading>
       <Flex direction="column" gap="3" asChild>
         <ul>
           {channels.map((channel) => (

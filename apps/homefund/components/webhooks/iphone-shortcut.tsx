@@ -10,7 +10,6 @@ export function IphoneShortcut() {
 
   return (
     <Flex direction="column" gap="4">
-      <Heading as="h2" size="3">{t("heading")}</Heading>
       <Text size="2" color="gray">{t("description")}</Text>
       {(["expense", "sms"] as const).map((list) => (
         <Flex key={list} direction="column" gap="2">

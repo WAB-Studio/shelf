@@ -249,7 +249,7 @@
     "labels": "Labels",
     "data": "Data",
     "audit": "Audit log",
-    "webhooks": "Bank emails",
+    "webhooks": "Connections",
     "recipients": "Recipients",
     "roleLeader": "Owner",
     "roleMember": "Member"
@@ -875,7 +875,6 @@
     "allLabels": "All labels",
     "allPersons": "Anyone",
     "typeLabel": "Type",
-    "descriptionLabel": "Description",
     "listMeta": "{count, plural, =1 {# movement} other {# movements}}",
     "listMetaAdjustments": "{count, plural, =1 {# gap} other {# gaps}}",
     "export": "Export",
@@ -1895,7 +1894,7 @@
     }
   },
   "webhooks": {
-    "title": "Bank emails",
+    "title": "Connections",
     "add": "Create credential",
     "emptyTitle": "No credentials",
     "emptyDescription": "Create a credential so a shortcut or a service records movements for you.",
@@ -2049,6 +2048,22 @@
       "create": "Create a key for forwarding",
       "addressLabel": "Forwarding address",
       "addressNote": "The address carries your key: do not share it. It is shown once; if you lose it, revoke the key and make another."
+    },
+    "connections": {
+      "setup": "Set up",
+      "show": "Show",
+      "hide": "Hide",
+      "close": "Close",
+      "notSet": "Not set up",
+      "unused": "Connected, not used yet",
+      "lastUse": "Last used {when}",
+      "claude": "Claude",
+      "alertsOk": "Alerts are arriving",
+      "alertsSilent": "{count, plural, one {# account without alerts} other {# accounts without alerts}}",
+      "alertsNever": "{count, plural, one {# account has never had an alert} other {# accounts have never had an alert}}",
+      "advanced": "Advanced",
+      "credentials": "Credentials",
+      "credentialsStatus": "{count, plural, =0 {None active} one {# active} other {# active}}"
     }
   },
   "ingest": {
