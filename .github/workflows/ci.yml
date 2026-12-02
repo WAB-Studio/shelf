@@ -1,18 +1,17 @@
 name: CI
 
+# One run per batch: the pull request that takes `integracion` to `main`. Branches merge into `integracion` unproven.
 on:
   pull_request:
-  push:
-    branches: [main, integracion]
+    branches: [main]
   # So the browser suite can be driven on demand — to smoke-test the job itself,
   # or to re-run it without an empty commit.
   workflow_dispatch:
 
-# A newer run on the same ref cancels the older one in progress; `main` is never
-# cancelled, so every deploy gets its full proof.
+# A newer push to the batch cancels the run it replaces.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   # Everything that answers in seconds, over files already in the tree, in one
