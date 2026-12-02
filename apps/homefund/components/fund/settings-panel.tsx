@@ -8,8 +8,9 @@ import { KeepSignedInSelect } from "@/components/auth/keep-signed-in-select";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { FUND_SETTINGS, SETTINGS_KEYS, destinations } from "@/components/fund/destinations";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { Box, Flex, NavPanel, NavList, type NavListItem, Text } from "@/components/ui";
+import { Box, Flex, NavPanel, NavList, type NavListItem, Text, TextLink } from "@/components/ui";
 import { usePathname } from "@/i18n/navigation";
+import { NEXUS_URL } from "@/lib/nexus";
 
 /**
  * The secondary destinations and the preferences, behind one trigger. Both the
@@ -74,6 +75,9 @@ export function SettingsPanel({
         </Box>
       )}
       <NavList items={items} onNavigate={() => setOpen(false)} />
+      <TextLink external href={NEXUS_URL}>
+        {t("nexus")}
+      </TextLink>
       <Flex direction="column" gap="2">
         <ThemeSwitcher width="100%" showText />
         {keepSignedIn !== undefined && <KeepSignedInSelect saved={keepSignedIn} width="100%" />}

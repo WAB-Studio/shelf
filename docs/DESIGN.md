@@ -56,6 +56,7 @@ highlight, a white ground, pill buttons), with HomeFund's own palette and faces.
 - Carry the desktop navigation on the sidebar from `md` up. Hide the bar and the header there.
 - Follow `private/design-desktop/SPEC-A3.md` for the sidebar. Compose it from `Sidebar` in `components/ui`.
 - Open the same "Ajustes" panel from the sidebar's own row.
+- Link up to the portal «Nexus» from that panel, a gray text link under the destinations, in the same tab. Keep its URL in `lib/nexus.ts`.
 - Name every destination once, in `components/fund/destinations.ts`. Never list one at a surface.
 - Keep the active fund visible wherever a write can happen.
 - Reserve the bottom gutter on every app page.

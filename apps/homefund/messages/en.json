@@ -240,6 +240,7 @@
     "settings": "Settings",
     "createFund": "Create a fund",
     "fundSettings": "Fund settings",
+    "nexus": "Nexus: all apps",
     "quickEntry": "Record a movement",
     "record": "Record",
     "pending": "{count, plural, one {# waiting} other {# waiting}}",
