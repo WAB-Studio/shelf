@@ -73,17 +73,16 @@ export default async function AccountPage({
           <TabBody account={<AccountPanel reader={reader} />} info={<AccountInfo />} />
         </Card>
 
+        {/* The bar holds no fourth item: on the phone the way up to Nexus sits here too, above the theme so it clears the fixed bar; the sidebar's foot carries it from 1024px. */}
+        <Flex display={{ initial: "flex", md: "none" }}>
+          <NexusLink />
+        </Flex>
+
         {/* RNL-07 on the phone: the bar has no foot, so the theme lives here; the sidebar carries it from 1024px. */}
         <Flex direction="column" gap="2" align="start" display={{ initial: "flex", md: "none" }}>
           <MetaLabel>{tTheme("label")}</MetaLabel>
           <ThemeChoice />
-        </Flex>
-
-        {/* The bar holds no fourth item: on the phone the way up to Nexus sits here too; the sidebar's foot carries it from 1024px. */}
-        <Flex display={{ initial: "flex", md: "none" }}>
-          <NexusLink />
-        </Flex>
-      </Panels>
+        </Flex>      </Panels>
     </Page>
   );
 }
