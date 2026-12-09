@@ -70,13 +70,19 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Nota (desktop)
 
-- Three columns: the dock (80, icons only); the list (300) grouped by folder, each group headed by its island label in
-  its colour, each note with «N conexiones · hace…», the open one ringed in teal; the note.
+- Three columns: the dock (80, icons only); the list (300); the note. The list holds «Conectadas · N»: the notes the
+  open one links to or is linked from, grouped by folder under its island label in its colour, most connected first;
+  then «Más en <carpeta>»: the 8 latest of its own folder, the open one ringed in teal; then «Ver todas las notas».
+  Each note with «N conexiones · hace…». Never the whole index: asked by the user 2026-12-09, «no cosas random».
 - The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk
   40), «Guardada hace… · desde…», the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending
   one in amber, dotted.
 - A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
   mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
+  Then «Secretos» (RC-40, RC-41): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,
+  «Copiar» and «Borrar» as small soft buttons (the last in red); under them «Nombre del secreto», «Valor» (masked as
+  typed) and «Guardar secreto». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?»
+  with the label named. A refusal stays in amber above the button. A value is on screen only while shown.
 
 ## Teléfono (under 700)
 

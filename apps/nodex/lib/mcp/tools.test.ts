@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, PAGE_SIZE, renderAnswer } from "./shape";
+import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, PAGE_SIZE, renderAnswer, say } from "./shape";
 import { parseNoteFilterStrict } from "@/lib/notes/params";
 import { descriptionOf, titleOf, tools, type ToolName } from "./tools";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 
 const names = Object.keys(tools) as ToolName[];
 
-test("the table holds the eight tools and none that deletes, exports or touches a key", () => {
-  assert.deepEqual([...names].sort(), ["append_diary", "edit_note", "list_backlinks", "read_index", "read_note", "rename_note", "search_notes", "write_note"]);
+test("the table holds the ten tools and none that deletes, exports or touches a key", () => {
+  assert.deepEqual([...names].sort(), ["append_diary", "edit_note", "list_backlinks", "read_index", "read_note", "read_secret", "rename_note", "save_secret", "search_notes", "write_note"]);
   assert.ok(names.every((name) => !/delete|trash|purge|restore|export|key/.test(name)));
 });
 
@@ -20,6 +20,21 @@ test("rename_note names the note, its new title and the version read, and overwr
   assert.equal(tools.rename_note.annotations.destructiveHint, true);
 });
 
+test("save_secret overwrites and read_secret only reads; both name the note and the label", () => {
+  assert.equal(tools.save_secret.input.safeParse({ note: "Wi-Fi", label: "Clave", value: "x" }).success, true);
+  assert.equal(tools.save_secret.input.safeParse({ note: "Wi-Fi", label: "Clave" }).success, false);
+  assert.equal(tools.save_secret.annotations.destructiveHint, true);
+  assert.equal(tools.read_secret.input.safeParse({ note: "Wi-Fi", label: "Clave" }).success, true);
+  assert.equal(tools.read_secret.annotations.readOnlyHint, true);
+});
+
+test("the instructions send passwords through save_secret and keep cards and accounts out", () => {
+  const text = say("mcp.instructions");
+  assert.match(text, /save_secret/);
+  assert.match(text, /read_secret/);
+  assert.match(text, /nunca en el texto de una nota/);
+});
+
 test("every tool has a Spanish title and a description, and read_index says when to call it", () => {
   for (const name of names) {
     assert.ok(titleOf(name).length > 0, name);
@@ -28,9 +43,9 @@ test("every tool has a Spanish title and a description, and read_index says when
   assert.match(descriptionOf("read_index"), /al empezar una conversación/);
 });
 
-test("annotations follow RC-37 and none is open-world", () => {
-  for (const name of ["read_index", "search_notes", "read_note", "list_backlinks"] as const) assert.equal(tools[name].annotations.readOnlyHint, true, name);
-  for (const name of ["write_note", "edit_note", "rename_note"] as const) {
+test("annotations follow RC-42 and none is open-world", () => {
+  for (const name of ["read_index", "search_notes", "read_note", "list_backlinks", "read_secret"] as const) assert.equal(tools[name].annotations.readOnlyHint, true, name);
+  for (const name of ["write_note", "edit_note", "rename_note", "save_secret"] as const) {
     assert.equal(tools[name].annotations.readOnlyHint, false);
     assert.equal(tools[name].annotations.destructiveHint, true);
   }

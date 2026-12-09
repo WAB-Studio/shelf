@@ -14,6 +14,9 @@ import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
+import { SecretsKeyError } from "@/lib/secrets/crypto";
+import { listSecretLabels, revealSecret, saveSecret } from "@/lib/secrets/queries";
+import { saveSecretSchema, secretProblem, secretRefSchema } from "@/lib/secrets/schema";
 import { appendToNote, editNote, renameNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
 import { actAsKeyOwner, withNodexDb } from "@/lib/session";
 
@@ -57,7 +60,7 @@ async function bodyOfVersion(id: string, version: number): Promise<string | null
 
 const stateOf = (note: NoteState) => ({ id: note.id, title: note.title, folder: note.folder, version: note.version, savedAt: iso(note.savedAt), savedFrom: note.savedFrom });
 
-// RC-37: what a write replaced, in the first page; `read_note` pages the rest.
+// RC-42: what a write replaced, in the first page; `read_note` pages the rest.
 async function replaced(id: string, version: number) {
   const body = await bodyOfVersion(id, version);
   return body === null ? null : pageOf(body, 0);
@@ -94,6 +97,8 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
     const out = fitting(linkTargets, LINKS_BUDGET);
     const shownTags = fitting(tags, TAGS_BUDGET);
+    // RC-40: the labels of the secrets kept beside the note, never a value.
+    const secrets = (await listSecretLabels(note.id)).map((secret) => secret.label);
     return done({
       ...rest,
       tags: shownTags.items,
@@ -104,6 +109,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
       nextOffset: page.nextOffset,
       linksOut: out.items,
       linksIn: linksIn.items,
+      secrets,
       ...(out.cut || linksIn.cut || shownTags.cut ? { listsCut: true } : {}),
     });
   },
@@ -160,6 +166,35 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const result = await renameNote({ id: note.id, baseVersion: input.baseVersion, title: parsed.data.title }, "claude");
     if (!result.ok) return refusalOf(result);
     return done({ status: result.status, previousTitle: note.title, ...stateOf(result.note), linksRewrittenIn: result.changed ?? 0 });
+  },
+
+  // RC-40: the value goes in encrypted and never comes back in an answer of a write.
+  async save_secret(input) {
+    const note = await openNote(input.note, { body: false, backlinks: false });
+    if (!note) return refuse(say("mcp.errors.notFound"));
+    const parsed = saveSecretSchema.safeParse({ noteId: note.id, label: input.label, value: input.value });
+    if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
+    try {
+      const status = await saveSecret(parsed.data);
+      return status === "note_not_found" ? refuse(say("mcp.errors.notFound")) : done({ status, note: note.title, label: parsed.data.label });
+    } catch (error) {
+      if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
+      throw error;
+    }
+  },
+
+  async read_secret(input) {
+    const note = await openNote(input.note, { body: false, backlinks: false });
+    if (!note) return refuse(say("mcp.errors.notFound"));
+    const parsed = secretRefSchema.safeParse({ noteId: note.id, label: input.label });
+    if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
+    try {
+      const value = await revealSecret(parsed.data.noteId, parsed.data.label);
+      return value === null ? refuse(say("mcp.errors.noSecret")) : done({ note: note.title, label: parsed.data.label, value });
+    } catch (error) {
+      if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
+      throw error;
+    }
   },
 
   async list_backlinks(input) {

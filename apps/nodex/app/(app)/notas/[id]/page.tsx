@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { MarkdownBody, type KnownEntries } from "@/components/screens/markdown-body";
 import { NoteEditor } from "@/components/screens/note-editor";
 import { NoteList } from "@/components/screens/note-list";
+import { SecretsPanel } from "@/components/screens/secrets-panel";
 import { NoteMenu } from "@/components/screens/note-menu";
 import { BacklinkRow, ButtonLink, EmptyState, FolderChip, LocalMap, MarginSection, NoteFrame, NoteTitle, Row, Text } from "@/components/ui";
 import { buildGraph } from "@/lib/map/graph";
@@ -14,6 +15,7 @@ import { readNote } from "@/lib/notes/note-queries";
 import { readIndex } from "@/lib/notes/queries";
 import { idSchema } from "@/lib/notes/schema";
 import { pendingHref } from "@/lib/notes/wikilinks";
+import { listSecretLabels } from "@/lib/secrets/queries";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -26,15 +28,17 @@ export default async function NotePage({ params, searchParams }: Props) {
   // Next hands the segment already decoded.
   const { id } = await params;
   const known = idSchema.safeParse(id).success;
-  const [t, tMap, tNotes, format, note, index, { rows }, query] = await Promise.all([
+  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets] = await Promise.all([
     getTranslations("note"),
     getTranslations("map"),
     getTranslations("notes"),
+    getTranslations("secrets"),
     getFormatter(),
     known ? readNote(id) : Promise.resolve(null),
     readIndex({ folder: "", tag: "" }),
     readMap(),
     searchParams,
+    known ? listSecretLabels(id) : Promise.resolve([]),
   ]);
 
   if (!note) {
@@ -66,7 +70,7 @@ export default async function NotePage({ params, searchParams }: Props) {
 
   return (
     <NoteFrame
-      list={<NoteList notes={index} connections={connections} currentId={note.id} />}
+      list={<NoteList notes={index} connections={connections} current={note} relatedIds={me?.neighbours ?? []} />}
       margin={
         <>
           <MarginSection title={t("localMap")}>
@@ -84,6 +88,9 @@ export default async function NotePage({ params, searchParams }: Props) {
             {note.backlinks.map((link) => (
               <BacklinkRow key={link.id} href={`/notas/${link.id}`} title={link.title} line={link.line} />
             ))}
+          </MarginSection>
+          <MarginSection title={tSecrets("title")}>
+            <SecretsPanel noteId={note.id} labels={secrets.map((secret) => secret.label)} />
           </MarginSection>
         </>
       }

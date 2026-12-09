@@ -7,3 +7,4 @@ export * from "./notes";
 export * from "./oauth-calls";
 export * from "./oauth-clients";
 export * from "./oauth-codes";
+export * from "./secrets";
