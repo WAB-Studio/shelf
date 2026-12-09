@@ -48,11 +48,19 @@ async function seedPayment(description: string | null): Promise<void> {
 // «Pagar» through the dialog, from the row's own button.
 async function settleThroughApp(page: Page, label: string): Promise<string> {
   await page.goto("/es/planning/upcoming");
-  await page
-    .locator(".rt-Card")
+  const button = page
+    .getByRole("row")
     .filter({ hasText: label })
-    .getByRole("button", { name: upcoming.act.pay, exact: true })
-    .click();
+    .getByRole("button", { name: upcoming.act.pay, exact: true });
+  if ((await button.count()) > 0) await button.click();
+  else {
+    // The phone's rows lead their menu with the action.
+    await page
+      .getByRole("button", { name: common.actionsFor.replace("{name}", label), exact: true })
+      .filter({ visible: true })
+      .click();
+    await page.getByRole("menuitem", { name: upcoming.act.pay, exact: true }).click();
+  }
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: upcoming.act.pay, exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -129,7 +137,7 @@ test.describe("confirming the delete of a settling movement", () => {
 
     await page.goto("/es/planning/upcoming");
     await expect(
-      page.locator(".rt-Card").filter({ hasText: NAME }).getByRole("button", { name: upcoming.act.pay, exact: true }),
+      page.getByRole("row").filter({ hasText: NAME }).getByRole("button", { name: upcoming.act.pay, exact: true }),
     ).toBeVisible();
   });
 });

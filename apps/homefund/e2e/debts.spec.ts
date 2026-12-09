@@ -324,17 +324,11 @@ function cardOwed(page: Page, name: string): Locator {
 }
 
 /**
- * The open period's own balance, read inside the panel that names it: the same
- * word labels the statements column and the detail's first tile, and only this
- * one moves with a movement recorded after the last cut-off. The heading
- * sits in the panel's head, so the panel is two levels up.
+ * The open period's own balance, which is the figure the header states: it moves with a movement recorded after
+ * the last cut-off, while a statement's stays as it was frozen.
  */
 function openPeriodBalance(page: Page): Locator {
-  return page
-    .getByRole("heading", { name: installments.currentPeriod, exact: true })
-    .locator("xpath=../..")
-    .getByText(installments.statementBalance, { exact: true })
-    .locator("xpath=following-sibling::*[1]");
+  return page.getByRole("heading", { level: 1 }).locator("xpath=following-sibling::*[1]");
 }
 
 /**
@@ -658,7 +652,7 @@ test.describe("the row menus", () => {
       .getByRole("textbox", { name: installments.amountLabel })
       .fill("250000");
     await dialog
-      .getByRole("button", { name: installments.paymentSave, exact: true })
+      .getByRole("button", { name: installments.paymentSaveCard, exact: true })
       .click();
 
     await expect(
@@ -728,7 +722,7 @@ test.describe("paying a card", () => {
       pesos(PAY_MINIMUM_CENTS),
     );
 
-    await dialog.getByRole("button", { name: installments.paymentSave, exact: true }).click();
+    await dialog.getByRole("button", { name: installments.paymentSaveCard, exact: true }).click();
     await expect(page.getByText(installments.paymentSaved, { exact: true })).toBeVisible();
 
     await expect(page.getByText(/^Mínimo de .+ pagado$/).first()).toBeVisible();
@@ -745,7 +739,7 @@ test.describe("paying a card", () => {
       .poll(async () => digitsIn(await dialog.getByRole("textbox", { name: installments.amountLabel }).inputValue()))
       .toBe(pesos(PAY_OWED_CENTS));
 
-    await dialog.getByRole("button", { name: installments.paymentSave, exact: true }).click();
+    await dialog.getByRole("button", { name: installments.paymentSaveCard, exact: true }).click();
     await expect(page.getByText(installments.paymentSaved, { exact: true })).toBeVisible();
 
     await expect
@@ -768,7 +762,7 @@ test.describe("paying a card", () => {
     await expect(warning).toBeVisible();
     expect(digitsIn(await warning.innerText())).toBe(10_000);
 
-    await dialog.getByRole("button", { name: installments.paymentSave, exact: true }).click();
+    await dialog.getByRole("button", { name: installments.paymentSaveCard, exact: true }).click();
     await expect(page.getByText(installments.paymentSaved, { exact: true })).toBeVisible();
 
     await expect

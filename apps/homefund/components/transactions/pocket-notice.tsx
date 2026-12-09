@@ -58,7 +58,7 @@ export function OverdraftNotice({
         <InfoIcon size={16} />
       </Callout.Icon>
       <Callout.Text>
-        {t("overdraftNotice", { account: accountName, amount: `${signPrefix(balanceCents)}${moneyText(balanceCents, currency, locale)}` })}
+        {t("overdraftNotice", { account: accountName, amount: `${signPrefix(balanceCents)}\u2060${moneyText(balanceCents, currency, locale)}` })}
       </Callout.Text>
     </Callout.Root>
   );

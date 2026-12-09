@@ -21,7 +21,7 @@ flowchart TD
     Dash --> Rec["Recurring"]
     Dash --> Aju["Settings"]
     Dash --> Bandeja["Inbox (phone bottom bar tab, with a count)"]
-    Aju --> Plan["Planning (first row, phone)"]
+    Aju --> Plan["Planning pages: Budgets, Goals, Upcoming, Debts (rows, phone)"]
 
     Tx --> TxNew(["Quick entry"])
     Cta --> TxNew
@@ -171,6 +171,10 @@ automatic movements remain unreviewed, until the user confirms them or corrects
 the amount (RF-31). Utility bills never arrive at exactly the rule's amount.
 
 These writes land in the audit log identified as system writes (RF-45).
+
+«Lo que viene» (RF-340) lists the rules beside the payments and the cards' and loans' next payment, and nothing guessed.
+«Saltar este mes» asks first, naming the day the rule moves from and to; confirmed, it writes nothing but the next
+date, and the notice that follows offers «Deshacer».
 
 ---
 

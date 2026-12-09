@@ -31,7 +31,13 @@ export type LimitBudget = {
   limitCents: number;
   spentCents: number;
   currency: string;
+  period?: "weekly" | "monthly" | "yearly";
 };
+
+// A goal whose date has passed with the target unmet: it is late, not paced, and no monthly figure can reach a past date.
+export function goalPastDue(goal: { targetDate: string | null; reachedTarget: boolean }, today: string): boolean {
+  return goal.targetDate !== null && !goal.reachedTarget && goal.targetDate < today;
+}
 
 // The budgets closest to (or past) their limit, fullest first. A budget with no
 // limit reads nothing, so it never competes.
@@ -49,6 +55,8 @@ export type DueDebt = {
   currency: string;
   owedCents: number;
   minimumPaymentCents: number | null;
+  // What paying the latest statement in full asks: the figure a card whose minimum is paid still owes on its day.
+  totalDueCents?: number;
   // What was paid this period covers its minimum: nothing is due on this debt until the next one.
   minimumPaid?: boolean;
   nextDueDate: string | null;
@@ -70,17 +78,20 @@ export type NextDebtPayment = {
 // badges as «próximo pago» and Inicio names. `row` is the debt it came from.
 export function nextDebtPayment<T extends DueDebt>(
   rows: T[],
+  // A card whose minimum is paid still owes its total on the due day; Deudas counts it, Inicio does not.
+  { countMinimumPaid = false }: { countMinimumPaid?: boolean } = {},
 ): (NextDebtPayment & { row: T }) | null {
   let next: (NextDebtPayment & { row: T }) | null = null;
   for (const row of rows) {
     const cuota = row.nextInstalment ?? null;
     const date = cuota?.dueOn ?? row.nextDueDate;
-    if (date === null || row.owedCents <= 0 || (cuota === null && row.minimumPaid)) continue;
+    const settled = cuota === null && row.minimumPaid === true;
+    if (date === null || row.owedCents <= 0 || (settled && !countMinimumPaid)) continue;
     if (next !== null && next.date <= date) continue;
     next = {
       accountId: row.accountId,
       currency: row.currency,
-      amountCents: cuota?.amountCents ?? row.minimumPaymentCents,
+      amountCents: cuota?.amountCents ?? (settled ? (row.totalDueCents ?? null) : row.minimumPaymentCents),
       date,
       ...(cuota ? { instalmentNumber: cuota.number } : {}),
       row,
@@ -159,13 +170,27 @@ export function budgetPercent(spentCents: number, limitCents: number): number {
   return Math.floor((spentCents * 2 * 100 + limitCents) / (limitCents * 2));
 }
 
-export type BudgetTotal = { currency: string; limitCents: number; spentCents: number };
+export type BudgetTotal = {
+  currency: string;
+  period: "weekly" | "monthly" | "yearly";
+  limitCents: number;
+  spentCents: number;
+};
 
-// Limit and spend per currency (RF-124).
+// Limit and spend per currency (RF-124) and per period: a week's limit is no part of a month's, so each period
+// has its own total.
 export function budgetTotals(rows: LimitBudget[]): BudgetTotal[] {
-  return sumByCurrency(rows, (row) => [row.currency, [row.limitCents, row.spentCents]]).map(
-    ([currency, [limitCents, spentCents]]) => ({ currency, limitCents, spentCents }),
-  );
+  const order = { monthly: 0, weekly: 1, yearly: 2 } as const;
+  const totals = new Map<string, BudgetTotal>();
+  for (const row of rows) {
+    const period = row.period ?? "monthly";
+    const key = `${row.currency}|${period}`;
+    const running = totals.get(key) ?? { currency: row.currency, period, limitCents: 0, spentCents: 0 };
+    running.limitCents += row.limitCents;
+    running.spentCents += row.spentCents;
+    totals.set(key, running);
+  }
+  return [...totals.values()].sort((a, b) => order[a.period] - order[b.period]);
 }
 
 // A day's net per currency: income in, expense out. A transfer moves money between

@@ -216,7 +216,6 @@ test.describe("a loan with a plan of payments and a payer", () => {
     await page.goto(`/es/planning/debts/${loanId}`);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: messages.debts.settlement.title })).toHaveCount(0);
-    await expect(main.getByText(messages.installments.currentPeriod, { exact: true })).toHaveCount(0);
     await expect(main.getByRole("heading", { name: messages.installments.statementsTitle })).toHaveCount(0);
 
     const cardId = randomUUID();

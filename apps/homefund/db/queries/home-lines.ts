@@ -255,8 +255,8 @@ function instalmentsOf(loanRows: LoanRow[], today: string, before?: string): Upc
 }
 
 /**
- * Each debt's next payment for «Lo que viene» (RF-308), in two parallel reads. A card that still owes, whose period's
- * minimum is not paid, asks its latest statement's total and minimum on the statement's due day; a statement older than
+ * Each debt's next payment for «Lo que viene», in two parallel reads. A card that still owes asks its latest
+ * statement's total on the statement's due day, and its minimum while that is not paid; a statement older than
  * this month is not this month's, so the card says its extract is missing and takes its own payment day. A loan that
  * still owes asks the first cuota its schedule has not paid in full, less what already landed on it; with no schedule,
  * the cuota and day its terms name. A debt with no day to name is left out.
@@ -271,7 +271,6 @@ export async function getUpcomingDebts(): Promise<UpcomingDebts> {
   ]);
 
   const cards = cardRows.flatMap((row): UpcomingDebts["cards"] => {
-    if (row.minimum_paid) return [];
     const counts = row.due_date !== null && row.due_date >= start;
     const dueDate = counts
       ? row.due_date
@@ -280,12 +279,12 @@ export async function getUpcomingDebts(): Promise<UpcomingDebts> {
         : nextDayOfMonthOnOrAfter(row.payment_due_day, today);
     if (dueDate === null) return [];
 
-    const base = { accountId: row.account_id, name: row.name, currency: row.currency, dueDate };
+    const base = { accountId: row.account_id, name: row.name, currency: row.currency, dueDate, minimumPaid: row.minimum_paid };
     if (!counts) return [{ ...base, totalCents: null, minimumCents: null }];
     const total = Math.min(-Number(row.closing_cents), Number(row.owed_cents));
     if (total <= 0) return [];
     const minimum = row.minimum_cents === null ? null : Number(row.minimum_cents);
-    return [{ ...base, totalCents: total, minimumCents: minimum !== null && minimum > 0 && minimum < total ? minimum : null }];
+    return [{ ...base, totalCents: total, minimumCents: !row.minimum_paid && minimum !== null && minimum > 0 && minimum < total ? minimum : null }];
   });
 
   const loans = instalmentsOf(loanRows, today);

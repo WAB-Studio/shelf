@@ -174,7 +174,13 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
       landsOn: `/${LOCALE}/reports`,
       why: "«Revisar el mes» became a section of Reportes",
     },
-    { path: `/${LOCALE}/planning`, status: 200, title: title("planning.title") },
+    {
+      path: `/${LOCALE}/planning`,
+      status: 200,
+      title: title("upcoming.title"),
+      landsOn: `/${LOCALE}/planning/upcoming`,
+      why: "Planeación's hub was removed; it opens on «Lo que viene»",
+    },
     {
       path: `/${LOCALE}/planning/budgets`,
       status: 200,

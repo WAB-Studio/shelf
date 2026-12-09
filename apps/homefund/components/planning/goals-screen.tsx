@@ -10,7 +10,7 @@ import {
 import { EllipsisVertical, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -35,7 +35,6 @@ import {
   Flex,
   FundChip,
   IconButton,
-  Money,
   Progress,
   ScreenHeader,
   SegmentedControl,
@@ -44,7 +43,8 @@ import {
 import type { GoalProgress } from "@/db/queries/savings-goals";
 import type { TransactionFormOptions } from "@/db/queries/transaction-form";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { civilDateToDate } from "@/lib/dates";
+import { civilDateToDate, todayInBogota } from "@/lib/dates";
+import { goalPastDue } from "@/lib/fund/glance";
 import { useMoneyText } from "@/lib/use-privacy";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
@@ -97,6 +97,8 @@ export function GoalsScreen({
 
   const router = useRouter();
   const pathname = usePathname();
+  const moneyText = useMoneyText();
+  const locale = useLocale();
 
   // "new" and a row share one dialog instance; its own key resets the form.
   const [formTarget, setFormTarget] = useState<GoalProgress | "new" | null>(
@@ -156,8 +158,8 @@ export function GoalsScreen({
     </Button>
   );
 
-  // The band's datum spans every goal on this side of the tabs, not the page's,
-  // and one pair per currency, so it never adds two of them together (RF-124).
+  // The headline spans every goal on this side of the tabs, not the page's, and one pair per currency, so it never
+  // adds two of them together (RF-124).
   const bandTotals = new Map<string, { savedCents: number; targetCents: number }>();
   for (const goal of goals) {
     const running = bandTotals.get(goal.currency) ?? {
@@ -168,6 +170,9 @@ export function GoalsScreen({
     running.targetCents += goal.targetAmountCents;
     bandTotals.set(goal.currency, running);
   }
+
+  // Which currency a figure counts is said only when the list holds more than one.
+  const manyCurrencies = bandTotals.size > 1;
 
   function emptyState() {
     if (archived) {
@@ -202,84 +207,25 @@ export function GoalsScreen({
 
   return (
     <Flex direction="column" gap="4">
-      {/* The laptop's band and table, and the phone's header and cards: exactly
-          one set is displayed at any width. */}
-      <Box display={{ initial: "none", lg: "block" }}>
-        <ScreenHeader
-          title={t("title")}
+      <ScreenHeader
+        figureFirst
+        title={t("title")}
+        meta={hasGroup ? <FundChip label={tKey("fund.label")} /> : undefined}
         figure={
-          !archived && goals.length > 0 ? (
-            <>
-              {t("headlineSaved")}{" "}
-              {[...bandTotals.entries()].map(([currency, sums], index) => (
-                <Fragment key={currency}>
-                  {index > 0 && " · "}
-                  <Money minor={sums.savedCents} currency={currency} size="inherit" signed={false} />
-                </Fragment>
-              ))}
-            </>
-          ) : undefined
+          !archived && goals.length > 0
+            ? [...bandTotals.entries()]
+                .map(([currency, sums]) =>
+                  t("headline", {
+                    saved: moneyText(sums.savedCents, currency, locale),
+                    target: moneyText(sums.targetCents, currency, locale),
+                  }),
+                )
+                .join(" · ")
+            : undefined
         }
-          meta={
-            <>
-              {t("listMeta", { count: goals.length })}
-              {[...bandTotals.entries()].map(([currency, sums]) => (
-                <Fragment key={currency}>
-                  {" · "}
-                  <Money
-                    minor={sums.savedCents}
-                    currency={currency}
-                    size="inherit"
-                    signed={false}
-                  />{" "}
-                  {t("savedOf")}{" "}
-                  <Money
-                    minor={sums.targetCents}
-                    currency={currency}
-                    size="inherit"
-                    signed={false}
-                  />
-                </Fragment>
-              ))}
-            </>
-          }
-          actions={
-            !archived && goals.length > 0 && (
-              <Button
-                type="button"
-                variant="surface"
-                color="gray"
-                onClick={() => setFormTarget("new")}
-              >
-                <Plus size={15} />
-                {t("add")}
-              </Button>
-            )
-          }
-        />
-      </Box>
-
-      <Box display={{ initial: "block", lg: "none" }}>
-        <ScreenHeader
-          title={t("title")}
-        figure={
-          !archived && goals.length > 0 ? (
-            <>
-              {t("headlineSaved")}{" "}
-              {[...bandTotals.entries()].map(([currency, sums], index) => (
-                <Fragment key={currency}>
-                  {index > 0 && " · "}
-                  <Money minor={sums.savedCents} currency={currency} size="inherit" signed={false} />
-                </Fragment>
-              ))}
-            </>
-          ) : undefined
-        }
-          meta={hasGroup ? <FundChip label={tKey("fund.label")} /> : undefined}
-          actions={!archived && goals.length > 0 ? addButton : undefined}
-        />
-      </Box>
-
+        // The empty state carries its own «add», so the header's would be a second.
+        actions={!archived && goals.length > 0 ? addButton : undefined}
+      />
 
       {/* The band the header and the table carry from `lg` up, where the page
           hands the gutter over; below it the page's own padding still holds. */}
@@ -326,6 +272,7 @@ export function GoalsScreen({
                 key={goal.id}
                 goal={goal}
                 archived={archived}
+                manyCurrencies={manyCurrencies}
                 {...rowHandlers(goal)}
               />
             ))}
@@ -406,6 +353,7 @@ export function GoalsScreen({
 function GoalCard({
   goal,
   archived,
+  manyCurrencies,
   onContribute,
   onUndo,
   onEdit,
@@ -415,6 +363,7 @@ function GoalCard({
 }: {
   goal: GoalProgress;
   archived: boolean;
+  manyCurrencies: boolean;
   onContribute: () => void;
   onUndo: () => void;
   onEdit: () => void;
@@ -427,6 +376,12 @@ function GoalCard({
   const tKey = useTranslations();
   const locale = useLocale();
   const format = useFormatter();
+  const today = todayInBogota();
+  const pastDue = goalPastDue(goal, today);
+  const dateText =
+    goal.targetDate === null
+      ? ""
+      : format.dateTime(civilDateToDate(goal.targetDate), { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <Card>
@@ -436,10 +391,8 @@ function GoalCard({
             <Text weight="medium" truncate>
               {goal.name}
             </Text>
-            {/* Which aportes the meta counts: the ones set aside in this one
-                currency and no other (RF-124). */}
-            <Text size="1" color="gray">
-              {t("metaInCurrency", {
+            <Text size="2" color="gray">
+              {t(manyCurrencies ? "metaInCurrency" : "meta", {
                 amount: moneyText(
                   goal.targetAmountCents,
                   goal.currency,
@@ -526,33 +479,21 @@ function GoalCard({
           </Text>
           {/* Archiving is what stops money reaching the goal, so it stops here too. */}
           {!archived && !goal.foreignOwner && (
-            <Button
-              type="button"
-              tap
-              variant="ghost"
-              size="2"
-              onClick={onContribute}
-            >
+            <Button type="button" variant="surface" size="2" onClick={onContribute}>
               {t("contribute")}
             </Button>
           )}
         </Flex>
 
-        {/* The same date and monthly pace the desktop table reads. */}
+        {/* The same date and monthly pace the desktop table reads; a missed date says so in words, with its year,
+            and names no monthly pace. */}
         {!archived && goal.targetDate !== null && !goal.reachedTarget && (
-          <Text size="1" color={goal.behindPace ? "amber" : "gray"}>
-            {format.dateTime(civilDateToDate(goal.targetDate), {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-            {goal.requiredMonthlyCents !== null && (
-              <>
-                {" · "}
-                {moneyText(goal.requiredMonthlyCents, goal.currency, locale)}
-                {t("perMonth")}
-              </>
-            )}
+          <Text size="2" color={goal.behindPace || pastDue ? "amber" : "gray"}>
+            {pastDue
+              ? t("overdueSince", { date: dateText })
+              : goal.requiredMonthlyCents === null
+                ? dateText
+                : `${dateText} · ${moneyText(goal.requiredMonthlyCents, goal.currency, locale)}${t("perMonth")}`}
           </Text>
         )}
       </Flex>

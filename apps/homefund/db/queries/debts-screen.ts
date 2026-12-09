@@ -302,7 +302,7 @@ export async function getDebtsScreenData(
   // that carries the badge is named rather than matched back by hand. Only a debt
   // that owes in the pocket it bills in competes: one at zero or in credit has
   // nothing to pay, whatever date its terms name.
-  const next = nextDebtPayment(withTerms);
+  const next = nextDebtPayment(withTerms, { countMinimumPaid: true });
   const nextPayment: DebtsScreenData["totals"]["nextPayment"] =
     next === null
       ? null
@@ -323,6 +323,7 @@ export async function getDebtsScreenData(
     .map((account) => ({
       id: account.id,
       name: account.name,
+      currency: account.settlementCurrency,
       // What the source settles in, never a sum across the currencies it holds
       // (RF-124). The roster orders the settlement pocket first.
       balanceCents: account.balances[0]?.balanceCents ?? 0,

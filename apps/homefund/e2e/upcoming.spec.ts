@@ -1,8 +1,9 @@
 /**
- * «Lo que viene» (RF-290, RF-291, RF-292): one list ordered by date that holds the payments, the expected
- * incomes and the rules that repeat; one «Agregar» form that asks «¿Pagas o recibes?» and «¿Una vez o se
- * repite?»; «Ya llegó» on an expected income; «Saltar» on a rule; and the three old routes sending the person
- * here.
+ * «Lo que viene» (RF-290, RF-291, RF-292, RF-340, RF-341): one list ordered by date, a table of one line per row
+ * on a laptop, that holds the payments, the expected incomes, the rules that repeat and the cards' and loans'
+ * next payment, and nothing HomeFund guessed; one «Agregar» form that asks «¿Pagas o recibes?» and «¿Una vez o se
+ * repite?»; «Ya llegó» on an expected income; «Saltar» on a rule, which asks first; and the old routes, Planeación's
+ * hub among them, sending the person here.
  *
  * Written from the contract, not from the components: the words on a row are the ones the user decided.
  */
@@ -46,7 +47,7 @@ test.afterEach(async () => {
 });
 
 const card = (page: Page, text: string): Locator =>
-  page.locator(".rt-Card").filter({ hasText: text }).filter({ visible: true });
+  page.getByRole("row").filter({ hasText: text }).filter({ visible: true });
 
 async function seedPayment(description: string, due: string, kind: "payment" | "income") {
   await asHarnessUser(async (tx) => {
@@ -87,7 +88,7 @@ test("the list holds every kind in date order, each row saying what it is and of
   await page.goto("/es/planning/upcoming");
   await expect(page.getByRole("heading", { name: copy.title, level: 1 })).toBeVisible();
 
-  const order = (await page.locator(".rt-Card").filter({ visible: true }).allInnerTexts()).map((text) =>
+  const order = (await page.getByRole("row").filter({ visible: true }).allInnerTexts()).map((text) =>
     [income, payment, rule].findIndex((name) => text.includes(name)),
   );
   expect(order.filter((index) => index >= 0)).toEqual([0, 1, 2]);
@@ -106,7 +107,7 @@ test("with nothing coming, the screen says what to add and shows no section", as
 
   await expect(page.getByText(copy.emptyTitle, { exact: true })).toBeVisible();
   await expect(page.getByText(copy.emptyDescription, { exact: true })).toBeVisible();
-  await expect(page.locator(".rt-Card").filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ visible: true })).toHaveCount(0);
 });
 
 test("one «Agregar» form adds a payment, an income, a rule and a repeating income", async ({ page }) => {
@@ -209,6 +210,7 @@ test("«Saltar esta semana» moves a rule one period on without booking anything
 
   await page.goto("/es/planning/upcoming");
   await card(page, rule).getByRole("button", { name: copy.act.skip.weekly, exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: copy.act.skip.weekly, exact: true }).click();
 
   await expect
     .poll(async () => {
@@ -233,10 +235,78 @@ test("«Saltar esta semana» offers «Deshacer», which gives the run back", asy
 
   await page.goto("/es/planning/upcoming");
   await card(page, rule).getByRole("button", { name: copy.act.skip.weekly, exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: copy.act.skip.weekly, exact: true }).click();
   await expect.poll(nextRun).toBe(addCivilDays(next, 7));
 
   await page.getByRole("button", { name: messages.transactions.undo, exact: true }).click();
   await expect.poll(nextRun).toBe(next);
+});
+
+test("«Saltar esta semana» says where the rule goes and writes nothing until it is confirmed", async ({ page }) => {
+  // Kills: a skip that wrote on the first press, with only a notice to take it back.
+  const rule = `Clase confirmar ${stamp}`;
+  const next = addCivilDays(today, 3);
+  await seedRule(rule, next);
+  const nextRun = async () =>
+    (await fixtureSql<{ next_run_on: string }[]>`
+      select next_run_on::text from recurring_rules where owner_user_id = ${scope.userId} and description = ${rule}`)[0]
+      .next_run_on;
+
+  await page.goto("/es/planning/upcoming");
+  await card(page, rule).getByRole("button", { name: copy.act.skip.weekly, exact: true }).click();
+
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(rule);
+  await dialog.getByRole("button", { name: messages.common.cancel, exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await nextRun()).toBe(next);
+});
+
+test("detected subscriptions are not listed and no filter offers them", async ({ page }) => {
+  // Kills: a guessed charge shown as if the person had scheduled it, with a figure of its own.
+  const series = `Streaming ${stamp}`;
+  const ids: string[] = [];
+  await asHarnessUser(async (tx) => {
+    for (const monthsBack of [1, 2, 3, 4]) {
+      const id = randomUUID();
+      ids.push(id);
+      await tx`
+        insert into transactions (id, from_account_id, amount_cents, occurred_at, description)
+        values (${id}, ${scope.accountId}, 4490000,
+          ((now() at time zone 'America/Bogota')::date - make_interval(months => ${monthsBack}))::date, ${`${series} ${monthsBack}`})`;
+      await tx`
+        insert into transaction_splits (transaction_id, category_id, amount_cents)
+        values (${id}, ${scope.categoryId}, 4490000)`;
+    }
+  });
+  try {
+    await page.goto("/es/planning/upcoming");
+    await expect(page.getByText(copy.emptyTitle, { exact: true })).toBeVisible();
+    await expect(page.getByText(series)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Suscripciones/ })).toHaveCount(0);
+  } finally {
+    await fixtureSql`delete from transactions where id in ${fixtureSql(ids)}`;
+  }
+});
+
+test("a table row lines its amount up with every other row's", async ({ page }) => {
+  // Kills: an amount that ends on one edge with a menu and on another without.
+  await seedPayment(`Con menu ${stamp}`, addCivilDays(today, 4), "payment");
+  await seedRule(`Regla ${stamp}`, addCivilDays(today, 6));
+
+  await page.goto("/es/planning/upcoming");
+  const edges = await page
+    .getByRole("row")
+    .filter({ visible: true })
+    .filter({ hasText: stamp })
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const cell = row.querySelector('[role="cell"][data-numeric]');
+        return Math.round((cell as HTMLElement).getBoundingClientRect().right);
+      }),
+    );
+  expect(edges).toHaveLength(2);
+  expect(new Set(edges).size).toBe(1);
 });
 
 test("a repeating plan asks for a category and never offers «Sin categoría»", async ({ page }) => {
@@ -250,7 +320,7 @@ test("a repeating plan asks for a category and never offers «Sin categoría»",
   await expect(dialog.locator("#upcoming-category")).toContainText(copy.form.categoryPlaceholder);
 });
 
-for (const old of ["payments", "recurring", "subscriptions"]) {
+for (const old of ["", "payments", "recurring", "subscriptions"]) {
   test(`the old /planning/${old} address lands on «Lo que viene»`, async ({ page }) => {
     await page.goto(`/es/planning/${old}`);
 

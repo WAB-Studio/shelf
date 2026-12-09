@@ -80,7 +80,7 @@ test("two whole cuotas leave two rows paid, the capital where the schedule says 
     // The amount opens at what the next cuota asks, interest and capital together.
     await expect(dialog.getByRole("textbox", { name: messages.installments.amountLabel })).toHaveValue(/336\.793|336,793/);
     await dialog.getByLabel(messages.installments.dateLabel).fill(typed(on));
-    await dialog.getByRole("button", { name: messages.installments.paymentSave, exact: true }).click();
+    await dialog.getByRole("button", { name: messages.installments.paymentSaveLoan, exact: true }).click();
     await expect(dialog).toBeHidden();
   }
 
