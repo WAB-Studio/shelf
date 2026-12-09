@@ -21,3 +21,8 @@ test("a long opening is cut at a word with an ellipsis", () => {
 test("a note with only a heading has no excerpt", () => {
   assert.equal(excerpt("# Solo título\n"), "");
 });
+
+test("an underscore inside an identifier stays; emphasis in a pair comes off", () => {
+  assert.equal(excerpt("costo en STA12.PRECIO_U_L y snake_case_name, _énfasis_ y __fuerte__ y `código`"), "costo en STA12.PRECIO_U_L y snake_case_name, énfasis y fuerte y código");
+  assert.equal(excerpt("2 * 3 * 4 y una_suelta"), "2 * 3 * 4 y una_suelta");
+});

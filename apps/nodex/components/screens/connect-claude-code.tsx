@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { mintClaudeCodeKey, type MintResult } from "@/app/actions/keys";
-import { Button, Command, CopyButton, Details, Field, Form, Text } from "@/components/ui";
+import { Button, Command, CopyButton, Details, Field, Form, Row, Text } from "@/components/ui";
 import { claudeCodeCommand, keyNameSchema } from "@/lib/key-format";
 
 // RC-17: mints a key by hand and shows it once, inside the command that uses it.
@@ -37,13 +37,17 @@ export function ConnectClaudeCode({ site }: { site: string }) {
           <Text>{t("connectCodeIntro")}</Text>
           <Field label={t("keyName")} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
           {failure ? <Text error>{t(failure)}</Text> : null}
-          <Button type="submit" disabled={pending}>{pending ? t("minting") : t("mint")}</Button>
+          <Row>
+            <Button type="submit" disabled={pending}>{pending ? t("minting") : t("mint")}</Button>
+          </Row>
         </Form>
       ) : (
         <>
           <Text>{t("shownOnce")}</Text>
           <Command>{command}</Command>
-          <CopyButton text={command} label={t("copy")} copiedLabel={t("copied")} failedLabel={t("copyFailed")} />
+          <Row>
+            <CopyButton text={command} label={t("copy")} copiedLabel={t("copied")} failedLabel={t("copyFailed")} />
+          </Row>
         </>
       )}
     </Details>

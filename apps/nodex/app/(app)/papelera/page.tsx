@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { TrashActions } from "@/components/screens/trash-actions";
-import { EmptyState, NoteRow, Page, PageHeader, Stack, Text } from "@/components/ui";
+import { EmptyState, ListRow, Page, PageHeader, Stack, Text } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { readTrash } from "@/lib/notes/note-queries";
 
@@ -17,23 +17,23 @@ export default async function TrashPage() {
   const now = new Date();
   return (
     <Page>
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} meta={t("count", { count: notes.length })} />
       {notes.length === 0 ? (
         <EmptyState>
           <Text>{t("empty")}</Text>
         </EmptyState>
       ) : (
-        notes.map((note) => (
-          <Stack key={note.id}>
-            <NoteRow
+        <Stack>
+          {notes.map((note) => (
+            <ListRow
+              key={note.id}
               href={`/papelera/${note.id}`}
               title={note.title}
               meta={t(note.folder ? "deletedIn" : "deleted", { folder: note.folder, when: format.relativeTime(note.deletedAt, { now, unit: agoUnit(note.deletedAt, now) }) })}
-              tags={[]}
+              action={<TrashActions id={note.id} title={note.title} />}
             />
-            <TrashActions id={note.id} title={note.title} />
-          </Stack>
-        ))
+          ))}
+        </Stack>
       )}
     </Page>
   );

@@ -38,3 +38,11 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* Phone: a button is a 44 px target (the lessons' floor), whatever its size. */
+@media (max-width: 699px) {
+  .rt-Button:where(:not(.rt-variant-ghost)),
+  .rt-IconButton {
+    min-height: 44px;
+  }
+}

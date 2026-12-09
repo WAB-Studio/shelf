@@ -64,7 +64,7 @@ export function SignInForm({ initialFailure, next }: { initialFailure: Failure |
     return (
       <Stack>
         <Text>{t("codeSent")}</Text>
-        <Form onSubmit={sendCode}>
+        <Form noValidate onSubmit={sendCode}>
           <Field label={t("code")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} required />
           {refusal}
           <Button type="submit" disabled={pending}>{pending ? t("verifying") : t("verify")}</Button>
@@ -77,7 +77,7 @@ export function SignInForm({ initialFailure, next }: { initialFailure: Failure |
   return (
     <Stack>
       <Text>{t("intro")}</Text>
-      <Form onSubmit={askCode}>
+      <Form noValidate onSubmit={askCode}>
         <Field type="email" autoComplete="email" label={t("email")} value={email} onChange={(event) => setEmail(event.target.value)} required />
         {refusal}
         <Button type="submit" disabled={pending}>{pending ? t("sending") : t("sendCode")}</Button>

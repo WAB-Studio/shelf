@@ -7,8 +7,8 @@ import { appendDiary } from "@/app/actions/diary";
 import { Composer, Form, Text } from "@/components/ui";
 import { type DiaryEntryFailure, parseDiaryEntry } from "@/lib/notes/diary";
 
-// RC-12: Enter adds the line to today's note.
-export function DiaryForm() {
+// RC-12, RC-70: Enter adds the line to the day's note: today's, or the past day `day` names.
+export function DiaryForm({ day }: { day?: string }) {
   const t = useTranslations("today");
   const [text, setText] = useState("");
   const [failure, setFailure] = useState<DiaryEntryFailure | "entryRefused" | null>(null);
@@ -25,7 +25,7 @@ export function DiaryForm() {
     }
     startTransition(async () => {
       try {
-        const result = await appendDiary(text);
+        const result = await appendDiary(text, day);
         setFailure(result.ok ? null : result.error);
         if (result.ok) setText("");
       } catch {
@@ -35,8 +35,8 @@ export function DiaryForm() {
   }
 
   return (
-    <Form onSubmit={add}>
-      <Composer label={t("add")} hint={t("hint")} value={text} onChange={(event) => setText(event.target.value)} aria-busy={pending} />
+    <Form docked onSubmit={add}>
+      <Composer label={t("add")} value={text} onChange={(event) => setText(event.target.value)} aria-busy={pending} />
       {failure ? <Text error>{t(failure)}</Text> : null}
     </Form>
   );

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blobs, type Island, islands, layout, positionsSchema, savedPointSchema, stampPositions } from "./layout";
+import { blobs, type Island, islands, layout, pointRadius, positionsSchema, savedPointSchema, stampPositions } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -178,4 +178,19 @@ test("the saved positions schema takes note ids and finite numbers only", () => 
   assert.ok(positionsSchema.safeParse({ [id]: { x: 1, y: -2.5 } }).success);
   assert.ok(!positionsSchema.safeParse({ "pending:x": { x: 1, y: 2 } }).success);
   assert.ok(!positionsSchema.safeParse({ [id]: { x: Infinity, y: 2 } }).success);
+});
+
+test("no point lies over another, a point dropped on a saved one included", () => {
+  // A hub with many links is drawn large; a note dropped right on it and a new note beside both.
+  const hubNodes = [{ id: "hub", folder: "Diario" }, ...Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, folder: "Diario" }))];
+  const hubEdges = hubNodes.slice(1).map((node) => ({ from: "hub", to: node.id }));
+  const saved = { hub: { x: 0, y: 0 }, d0: { x: 3, y: 2 } };
+  const at = layout({ nodes: hubNodes, edges: hubEdges, saved });
+  const degree = (id: string) => hubEdges.filter((edge) => edge.from === id || edge.to === id).length;
+  for (const a of hubNodes) {
+    for (const b of hubNodes) {
+      if (a.id >= b.id) continue;
+      assert.ok(dist(at[a.id], at[b.id]) >= pointRadius(degree(a.id)) + pointRadius(degree(b.id)), `${a.id} and ${b.id} touch`);
+    }
+  }
 });

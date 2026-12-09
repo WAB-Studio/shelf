@@ -10,7 +10,7 @@ const items: ReviewItem[] = [
   { kind: "hint", noteId: "a", title: "Plan A", otherId: "b", otherTitle: "Plan B", touched },
   { kind: "stale", noteId: "c", title: "Pendientes", lines: 3, since: "2026-01-10", touched },
   { kind: "replaced", noteId: "d", title: "Cita", replacedId: "e", replacedTitle: "Vieja", byId: "f", byTitle: "Nueva", touched },
-  { kind: "pending", noteId: "g", title: "Enlazadora", targets: ["Uno", "Dos"], touched },
+  { kind: "pending", noteId: "g", title: "Enlazadora", folder: "", targets: ["Uno", "Dos"], touched },
 ];
 
 test("the mail counts the things, names each note and links «Cambios»", () => {

@@ -36,6 +36,8 @@ const ISLAND_GAP = 90;
 // A note's title sits to the right of its point, so an island reaches this far past its points.
 const LABEL_REACH = 190;
 const PENDING_SPACE = 36;
+// Air between two points' edges.
+const POINT_GAP = 10;
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -297,8 +299,38 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
     if (!moved) break;
   }
 
+  // No point lies over another, a saved one included (a drop can land on a neighbour): a pair that touches is pushed
+  // apart along the line between them, a placed point giving way before a saved one.
+  const radius = nodes.map((_, i) => pointRadius(near[i].length));
+  for (let pass = 0; pass < 30; pass++) {
+    let moved = false;
+    for (let i = 0; i < count; i++) {
+      for (let j = i + 1; j < count; j++) {
+        const reach = radius[i] + radius[j] + POINT_GAP;
+        let [vx, vy] = [x[j] - x[i], y[j] - y[i]];
+        let d = Math.hypot(vx, vy);
+        if (d >= reach) continue;
+        moved = true;
+        if (d < 0.01) {
+          const angle = unit(nodes[j].id, 6) * Math.PI * 2;
+          [vx, vy, d] = [Math.cos(angle), Math.sin(angle), 1];
+        }
+        const gap = reach - d;
+        const share = fixed[i] === fixed[j] ? 0.5 : fixed[i] ? 1 : 0;
+        x[i] -= (vx / d) * gap * (1 - share);
+        y[i] -= (vy / d) * gap * (1 - share);
+        x[j] += (vx / d) * gap * share;
+        y[j] += (vy / d) * gap * share;
+      }
+    }
+    if (!moved) break;
+  }
+
   return Object.fromEntries(nodes.map((node, i) => [node.id, { x: x[i], y: y[i] }]));
 }
+
+/** A point's radius in layout units for a note with `degree` connections, as the map draws it. */
+export const pointRadius = (degree: number) => (12 + 5 * degree) / 2;
 
 
 /** An ellipse around each folder's points, every one of them inside it (RC-69). */

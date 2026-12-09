@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { createNoteVault, deleteNoteSecret, readNoteBrowserSecret, revealNoteSecret, saveNoteBrowserSecret, saveNoteSecret, type SecretOutcome } from "@/app/actions/secrets";
-import { Button, Field, Form, ListRow, Menu, Modal, Row, Text } from "@/components/ui";
+import { Button, Field, Form, ListRow, Menu, Modal, Row, Segmented, Text } from "@/components/ui";
 import { valueSchema } from "@/lib/secrets/schema";
 import { createVault, openValue, sealValue, unlockVault, type VaultRecord } from "@/lib/vault/crypto";
 import { currentKey, isUnlocked, lock, subscribe, unlockWith } from "@/lib/vault/keyring";
@@ -244,12 +244,13 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
 
   return (
     <>
-      {secrets.length === 0 ? <Text>{t("none")}</Text> : null}
       {secrets.map(({ label: name, onlyMe }) => {
         const open = name in shown && (!onlyMe || unlocked);
         return (
           <ListRow
             key={name}
+            margin
+            revealed={open}
             title={name}
             lockLabel={onlyMe ? t("onlyMeBadge") : undefined}
             meta={open ? shown[name] : MASK}
@@ -286,14 +287,16 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
       {message ? <Text error>{message}</Text> : null}
       {adding ? (
         <Form onSubmit={submit}>
-          <Row>
-            <Button type="button" size="1" variant={kind === "server" ? "solid" : "soft"} aria-pressed={kind === "server"} onClick={() => setKind("server")}>
-              {t("kindServer")}
-            </Button>
-            <Button type="button" size="1" variant={kind === "browser" ? "solid" : "soft"} aria-pressed={kind === "browser"} onClick={() => setKind("browser")}>
-              {t("kindBrowser")}
-            </Button>
-          </Row>
+          <Segmented
+            label={t("kind")}
+            value={kind}
+            options={[
+              { value: "server", label: t("kindServer") },
+              { value: "browser", label: t("kindBrowser") },
+            ]}
+            onChange={setKind}
+            hint={t(kind === "server" ? "hintServer" : "hintBrowser")}
+          />
           <Field label={t("label")} value={label} maxLength={80} autoComplete="off" autoFocus onChange={(event) => setLabel(event.target.value)} />
           <Field label={t("value")} type="password" value={value} autoComplete="new-password" onChange={(event) => setValue(event.target.value)} />
           <Row>

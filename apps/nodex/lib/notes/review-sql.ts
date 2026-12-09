@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { REVIEW_LIMIT } from "./review";
 
-// The diary is the person's own log: no review asks about it.
+// The diary lives in «Hoy»: neither a review nor «Cambios» asks about it.
 const notDiary = (alias: "k" | "n" | "o") => sql.raw(`${alias}.folder <> 'Diario' and ${alias}.folder not like 'Diario/%'`);
 // A body past this is cut before the diff, so one huge note never weighs a whole page.
 const BODY_CUT = 30_000;
@@ -17,18 +17,18 @@ export type ChangeRow = { note_id: string; title: string; folder: string; versio
 export type HintRow = { id: string; title: string; other_id: string; other_title: string; touched: string };
 export type StateRow = { id: string; title: string; body: string; saved_at: string; versions: { body: string; savedAt: string }[] };
 export type ReplacedRow = { id: string; title: string; replaced_id: string; replaced_title: string; by_id: string; by_title: string; touched: string };
-export type PendingRow = { id: string; title: string; targets: string[]; touched: string };
+export type PendingRow = { id: string; title: string; folder: string; targets: string[]; touched: string };
 
 // The versions Claude saved lately, the note's own current one included, each with the version before it.
 export const changesSql = () => sql`
   with v as (
         select k.id as note_id, k.title, k.folder, k.version, k.saved_at, left(k.body, ${BODY_CUT}) as body
           from nodex.notes k
-         where k.deleted_at is null and k.saved_from = 'claude' and k.saved_at >= now() - ${`${CHANGES_DAYS} days`}::interval
+         where k.deleted_at is null and ${notDiary("k")} and k.saved_from = 'claude' and k.saved_at >= now() - ${`${CHANGES_DAYS} days`}::interval
         union all
         select k.id, k.title, k.folder, b.version, b.saved_at, left(b.body, ${BODY_CUT})
           from nodex.note_versions b join nodex.notes k on k.id = b.note_id
-         where k.deleted_at is null and b.saved_from = 'claude' and b.saved_at >= now() - ${`${CHANGES_DAYS} days`}::interval)
+         where k.deleted_at is null and ${notDiary("k")} and b.saved_from = 'claude' and b.saved_at >= now() - ${`${CHANGES_DAYS} days`}::interval)
   select v.*, p.body as prev_body
     from (select * from v order by saved_at desc limit ${CHANGES_LIMIT}) v
     left join lateral (select left(pv.body, ${BODY_CUT}) as body from nodex.note_versions pv where pv.note_id = v.note_id and pv.version = v.version - 1) p on true
@@ -75,7 +75,7 @@ export const replacedSql = () => sql`
 
 // [[Links]] to a title no live note has.
 export const pendingSql = () => sql`
-  select k.id, k.title, array_agg(distinct t order by t) as targets, k.saved_at as touched
+  select k.id, k.title, k.folder, array_agg(distinct t order by t) as targets, k.saved_at as touched
     from nodex.notes k cross join lateral unnest(k.link_targets) t
    where k.deleted_at is null and ${notDiary("k")}
      and not exists (select 1 from nodex.notes m where m.deleted_at is null and lower(m.title) = lower(t))

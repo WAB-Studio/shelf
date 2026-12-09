@@ -3,9 +3,10 @@ import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 import { Dialog, DropdownMenu, IconButton } from "@radix-ui/themes";
 import { Ellipsis } from "lucide-react";
 
+import { folderColour } from "./theme";
 import styles from "./note.module.css";
 
-// A note's two columns: the note and its margin (from 1100).
+// A note's two columns: the note and its margin (from 1100), centred in the 1040 every reading screen shares.
 export function NoteFrame({ margin, children }: { margin: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.frame}>
@@ -34,7 +35,7 @@ export function Unsaved({ children }: { children: ReactNode }) {
   return <span className={styles.dirty} role="status">{children}</span>;
 }
 
-// A margin's section: «Vecinos · N», «Secretos».
+// A margin's section: «Vecinos», «Secretos».
 export function MarginSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -56,15 +57,42 @@ export function NeighbourRow({ href, title, direction, directionLabel, line }: {
   );
 }
 
-// A note's tags, each a link to the notes that carry it.
-export function TagLinks({ label, tags }: { label: string; tags: string[] }) {
+// A `#tag` in the text: a teal link to the notes that carry it.
+export function TagLink({ href, children }: { href: string; children?: ReactNode }) {
+  return <Link href={href} className={styles.tagLink}>{children}</Link>;
+}
+
+// The note's folder in its colour, a link to the notes in it; the root is the whole list.
+export function NoteFolderChip({ folder, children }: { folder: string; children: ReactNode }) {
+  const colour = folderColour(folder);
   return (
-    <p className={styles.tagLinks} aria-label={label}>
-      {tags.map((tag) => (
-        <Link key={tag} href={`/notas?tag=${encodeURIComponent(tag)}`} className={styles.tagLink}>{`#${tag}`}</Link>
-      ))}
-    </p>
+    <Link href={folder ? `/notas?folder=${encodeURIComponent(folder)}` : "/notas"} className={styles.folderLink} style={{ color: colour, ["--chip" as string]: colour }}>
+      <span className={styles.folderDot} aria-hidden="true" />
+      {children}
+    </Link>
   );
+}
+
+// Two or three choices of which one holds, drawn quietly: the chosen one lifts, none turns teal like a primary action.
+// `hint` is the one line that says what the chosen one means.
+export function Segmented<T extends string>({ label, value, options, onChange, hint }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; hint?: string }) {
+  return (
+    <div className={styles.segmentedField}>
+      <div role="group" aria-label={label} className={styles.segmented}>
+        {options.map((option) => (
+          <button key={option.value} type="button" aria-pressed={option.value === value} className={styles.segment} onClick={() => onChange(option.value)}>
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {hint ? <p className={styles.segmentHint}>{hint}</p> : null}
+    </div>
+  );
+}
+
+// A heading inside a note's screen, below its title.
+export function SubTitle({ children }: { children: ReactNode }) {
+  return <h2 className={styles.subTitle}>{children}</h2>;
 }
 
 // The editing field: mono, on the raised ground. `ref` lets the screen put the caret on a refused line.
@@ -97,8 +125,9 @@ export function Notice({ text, links, warn, children }: { text: string; links?: 
   );
 }
 
-export function Compare({ children }: { children: ReactNode }) {
-  return <div className={styles.compare}>{children}</div>;
+// Two columns of the same width; `list` makes the first a narrow list beside the wide one (the history).
+export function Compare({ list, children }: { list?: boolean; children: ReactNode }) {
+  return <div className={list ? styles.compareList : styles.compare}>{children}</div>;
 }
 
 // One text under its caption, kept as written.
@@ -116,14 +145,17 @@ export function Prose({ inline, children }: { inline?: boolean; children: ReactN
   return <div className={inline ? styles.inline : styles.prose}>{children}</div>;
 }
 
+// The screen's title is the page's one `h1`: a first-level heading in the text is an `h2` drawn a size larger.
 export function Heading({ level, children }: { level: 1 | 2 | 3 | 4 | 5 | 6; children?: ReactNode }) {
+  if (level === 1) return <h2 className={styles.top}>{children}</h2>;
   const Tag = `h${level}` as const;
   return <Tag>{children}</Tag>;
 }
 
 export const Paragraph = ({ children }: { children?: ReactNode }) => <p>{children}</p>;
 export const Bullets = ({ ordered, children }: { ordered?: boolean; children?: ReactNode }) => (ordered ? <ol>{children}</ol> : <ul>{children}</ul>);
-export const Item = ({ children }: { children?: ReactNode }) => <li>{children}</li>;
+// A task item loses its bullet: its box is the marker.
+export const Item = ({ task, children }: { task?: boolean; children?: ReactNode }) => <li className={task ? styles.task : undefined}>{children}</li>;
 export const Quote = ({ children }: { children?: ReactNode }) => <blockquote>{children}</blockquote>;
 export const Rule = () => <hr />;
 export const Code = ({ children }: { children?: ReactNode }) => <code>{children}</code>;
@@ -143,6 +175,7 @@ export function ExternalLink({ href, children }: { href: string; children?: Reac
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
+      <span className={styles.external} aria-hidden="true">↗</span>
     </a>
   );
 }

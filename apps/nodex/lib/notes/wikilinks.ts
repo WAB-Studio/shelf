@@ -54,3 +54,44 @@ function walk(node: Nodes, known: KnownNotes) {
 export function remarkWikiLinks({ known }: { known: KnownNotes }) {
   return (tree: Root) => walk(tree, known);
 }
+
+// RC-52: the tags a note carries, as `nodex.tags_of` reads them: a `#` after a space or the line's start, then a letter.
+const TAG = /(^|\s)#([A-Za-zÀ-ÖØ-öø-ɏ][0-9A-Za-zÀ-ÖØ-öø-ɏ_/-]*)/g;
+
+function splitTags(value: string): PhrasingContent[] | null {
+  const parts: PhrasingContent[] = [];
+  let last = 0;
+  for (const match of value.matchAll(TAG)) {
+    const start = match.index + match[1].length;
+    if (start > last) parts.push({ type: "text", value: value.slice(last, start) });
+    parts.push({
+      type: "link",
+      url: `/notas?tag=${encodeURIComponent(match[2].toLowerCase())}`,
+      children: [{ type: "text", value: `#${match[2]}` }],
+      data: { hProperties: { dataTag: "true" } },
+    });
+    last = start + match[2].length + 1;
+  }
+  if (parts.length === 0) return null;
+  if (last < value.length) parts.push({ type: "text", value: value.slice(last) });
+  return parts;
+}
+
+function walkTags(node: Nodes) {
+  if (!("children" in node) || node.type === "link" || node.type === "linkReference") return;
+  const parent = node as Parents;
+  const next: Nodes[] = [];
+  for (const child of parent.children as Nodes[]) {
+    if (child.type === "text") next.push(...(splitTags(child.value) ?? [child]));
+    else {
+      walkTags(child);
+      next.push(child);
+    }
+  }
+  (parent as { children: Nodes[] }).children = next;
+}
+
+/** A remark plugin that turns each `#tag` in running text into a link to the notes that carry it. Runs after the wiki links. */
+export function remarkTags() {
+  return (tree: Root) => walkTags(tree);
+}

@@ -10,6 +10,7 @@
 }
 
 .center {
+  box-sizing: border-box;
   min-height: 100dvh;
   display: grid;
   place-items: center;
@@ -17,6 +18,7 @@
 }
 
 .card {
+  box-sizing: border-box;
   width: 100%;
   max-width: 400px;
   display: flex;
@@ -38,6 +40,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* A form's fields sit apart; a label sits close above its input. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldHint {
+  margin: 0;
+  color: var(--cb-muted);
+  font-size: 13px;
 }
 
 a.brand:hover {
@@ -76,6 +97,21 @@ a.brand:hover {
   gap: 16px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--cb-panel-edge);
+}
+
+/* The screen's main action: last at the right on a wide screen, first on the phone. */
+.primary {
+  order: -1;
+}
+
+.sectionLabel {
+  margin: 0;
+  color: var(--cb-muted);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .pageTitle {
@@ -130,14 +166,14 @@ a.brand:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-width: 76ch;
   display: flex;
   flex-direction: column;
 }
 
 .entry {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: baseline;
   gap: 16px;
   padding: 12px 0;
   border-bottom: 1px solid rgba(37, 48, 66, 0.6);
@@ -148,7 +184,6 @@ a.brand:hover {
 }
 
 .entryTime {
-  padding-top: 3px;
   color: var(--cb-accent);
   font-family: var(--font-mono), monospace;
   font-size: 13px;
@@ -158,30 +193,31 @@ a.brand:hover {
   color: var(--cb-body);
   font-size: 16px;
   line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+/* A form that rides the bottom of the viewport, above the phone's bar; opaque, so the lines it passes over do not show through. */
+.docked {
+  position: sticky;
+  bottom: 96px;
+  z-index: 5;
+}
+
+.docked .composer {
+  background: var(--cb-raised);
+  box-shadow: 0 -12px 24px rgba(11, 14, 19, 0.9);
 }
 
 .composer {
-  position: sticky;
-  bottom: 96px;
-  max-width: 76ch;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
   height: 54px;
-  padding: 0 12px 0 18px;
+  padding: 0 18px;
   border: 1px solid var(--cb-panel-edge);
   border-radius: 18px;
   background: var(--cb-panel);
   backdrop-filter: blur(12px);
-}
-
-.hint {
-  padding: 3px 8px;
-  border: 1px solid var(--cb-panel-edge);
-  border-radius: 8px;
-  color: var(--cb-muted);
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
 }
 
 .title {
@@ -271,12 +307,6 @@ a.brand:hover {
   gap: 10px;
 }
 
-.groupCount {
-  margin-left: 8px;
-  color: var(--cb-muted);
-  font-weight: 500;
-}
-
 .groupLink:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -306,9 +336,13 @@ a.brand:hover {
 }
 
 .noteRow:hover {
-  background: var(--cb-raised);
-  border-color: var(--cb-panel-edge);
+  background: #202938;
+  border-color: var(--cb-muted);
   border-left-color: var(--group);
+}
+
+.noteRow:hover a.noteTitle {
+  color: var(--cb-accent);
 }
 
 /* The whole card answers the title's link. */
@@ -355,10 +389,10 @@ a.brand:hover {
   text-underline-offset: 3px;
 }
 
-.tags {
-  margin: 0;
-  color: var(--cb-accent);
-  font-size: 13px;
+.match {
+  background: transparent;
+  color: var(--cb-ink);
+  font-weight: 700;
 }
 
 .lines {
@@ -392,7 +426,7 @@ a.brand:hover {
 }
 
 .dockLink {
-  width: 62px;
+  width: 68px;
   height: 52px;
   display: flex;
   flex-direction: column;
@@ -436,9 +470,9 @@ a.brand:hover {
   .dock {
     gap: 8px;
     left: 16px;
-    top: 50%;
+    top: 48px;
     bottom: auto;
-    transform: translateY(-50%);
+    transform: none;
     flex-direction: column;
   }
 
@@ -446,8 +480,12 @@ a.brand:hover {
     padding: 48px 40px 40px 112px;
   }
 
-  .composer {
+  .docked {
     bottom: 24px;
+  }
+
+  .primary {
+    order: 0;
   }
 }
 
@@ -489,7 +527,64 @@ a.brand:hover {
   background: var(--cb-panel);
 }
 
+.listRowMargin {
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--cb-panel-edge);
+}
+
+.revealed {
+  margin: 0;
+  color: var(--cb-ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .grow {
   flex: 1 1 110px;
   min-width: 0;
+}
+
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.logLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(37, 48, 66, 0.6);
+}
+
+.logLine:last-child {
+  border-bottom: 0;
+}
+
+.logTitle {
+  color: var(--cb-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+a.logTitle:hover {
+  color: var(--cb-accent);
+}
+
+.logMeta {
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+.blocked .logTitle {
+  color: var(--cb-pending-text);
 }

@@ -158,7 +158,8 @@ model does not stop a second.
 
 - [x] **RC-26** A save from the web or from Claude is refused when the body or title pairs a secret with its value:
   a label such as «contraseña», «clave», «password», «pin», «cvv», «token», «api key» or «secret» followed by `:` or `=`
-  and a value on the same line («PIN: 1234», «contraseña = …»); a run of 13 to 19 digits (spaces or dashes allowed) that
+  and a value on the same line («PIN: 1234», «contraseña = …»), also with up to four words between when one word of four
+  characters or more closes the line («clave del wifi: hunter22»; a sentence after the colon is prose); a run of 13 to 19 digits (spaces or dashes allowed) that
   passes Luhn; a key-shaped token (`sk-…`, `ghp_…`, a JWT `eyJ….….…`, `-----BEGIN … KEY-----`); or a run of 9 to 20
   digits next to «cuenta», «ahorros» or «corriente». A word alone is never refused («nunca guardes contraseñas», «el PIN
   del teclado se cambia en VIA»). The refusal names the line and what it looked like, never echoes the value, and stores
@@ -168,7 +169,13 @@ model does not stop a second.
 
 #### Web
 
-- [x] **RC-31** «Nueva nota» asks for a title and a folder (the open folder by default, the existing ones offered, «Carpeta nueva» said when the name is none of them) and opens it in edit. «Mover» offers the same.
+- [x] **RC-31** (retired 2026-12-09, successor RC-80) «Nueva nota» asks for a title and a folder (the open folder by default, the existing ones offered, «Carpeta nueva» said when the name is none of them) and opens it in edit. «Mover» offers the same.
+- [x] **RC-80** *(successor of RC-31)* «Nueva nota» is the editor: a title, a folder (the open one by default, the existing ones offered, «Raíz» when empty, «Se creará la carpeta «X»» when new) and the text. Nothing is written until «Guardar», which stays off until there is a title; «Cancelar» leaves nothing. «Mover» offers the same folder field.
+- [x] **RC-81** «Guardar» stays off until the text differs, and `save_note` writes nothing, no version and no change of `saved_from`, when body and folder equal the saved ones.
+- [x] **RC-82** Ticking a task box on a note's page saves the note with that box flipped (`tick_note`). Ticks by the same source less than a minute after the current version rewrite that version instead of numbering another, so a run of ticks is one version.
+- [x] **RC-83** A body that starts with «# Título» shows without that line (render only, the text is unchanged); the MCP instructions and `write_note` tell Claude not to start a note with its title. A `#tag` in the text is a teal link to «Notas» filtered by it, and there is no row of tags. The page has one `h1`.
+- [x] **RC-84** A day of the diary (folder «Diario», titled by its date) never opens as a note: it redirects to «Hoy» on that day; «Editar» there (`?editar=1`) still opens the note in edit.
+- [x] **RC-85** Every reading screen sits in one 1040 column; a note is its text at 728, a gap of 32 and the margin at 280, and the editor, the preview, the banners and the buttons end where the text ends. «Historial» opens on the current version, with the versions as cards «3 dic, 08:07 · Claude» (then «Versión N · hace…») at 300 beside the chosen one, whose heading is the date with «Restaurar esta» at its right.
 
 - [x] **RC-56** A note that was replaced opens with «Esta nota fue reemplazada por [[X]]» at the top, and «Vigente: [[C]]»
   when the chain runs past it. A note with open hints (RC-55) shows «Posible contradicción con [[Y]]» for each, with
@@ -176,9 +183,9 @@ model does not stop a second.
   ver» (dismisses the pair). Both are server actions that validate with the same Zod schema as the form.
 - [x] **RC-59** *(successor of RC-29 and RC-35)* A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to
   their note, a pending link (RC-03) offers to create it, raw HTML in a body is shown as text, never run. It stands in one
-  column with a right margin of 280: «Vecinos · N», each note it links to (→), that links here (←, with the line that holds
+  column with a right margin of 280: «Vecinos» (absent when empty), each note it links to (→), that links here (←, with the line that holds
   the link) or both (↔), then «Secretos» (RC-68). There is no list of other notes and no local map. A tag is a link to «Notas»
-  filtered by it. The browser tab is the note's title («Historial · título» on its history). «Editar» turns the body into a
+  filtered by it (RC-83). The browser tab is the note's title («Historial · título» on its history). «Editar» turns the body into a
   plain text field that grows with its text, with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
   with the current text; leaving with unsaved changes asks first. «desde Claude» in «Guardada hace… · desde Claude» opens its
   history at that version (RC-63). Moving a note to the trash returns to «Notas» with «Movida a la papelera · Deshacer», and
@@ -190,10 +197,6 @@ model does not stop a second.
   more than 90 days (RC-57), with how many and since when; (c) a live note that links a note someone replaced (RC-53), naming
   the note that replaced it; (d) a live note with `[[links]]` to notes that do not exist (RC-03), naming them. Asked by the
   user 2026-12-09.
-- [x] **RC-61** «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
-  the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
-  added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
-  «Claude no ha escrito nada en los últimos 14 días.» Asked by the user 2026-12-09.
 - [x] **RC-62** Every Monday at 13:00 UTC a Vercel cron (`/api/revision`, bearer `CRON_SECRET`, compared in constant time) mails each
   person on the allow-list who has something in «Por revisar» (RC-60) «Nodex: N cosas por revisar»: one line per item naming
   its notes, never their text, and the link to «Cambios». With nothing to review no mail goes out; a mail that cannot be sent
@@ -201,17 +204,29 @@ model does not stop a second.
 - [x] **RC-63** A note's history lists its versions as «hace… · Claude» or «hace… · la web», the version number and size
   beneath. The chosen version shows the lines it added and removed against the one before it (a first version: all new),
   with the whole text under «Ver la versión completa», and «Restaurar esta» (RC-07). Asked by the user 2026-12-09.
-- [x] **RC-64** «Hoy» shows a day's diary note (RC-11) with «← Ayer» and «Mañana →» in its header (`/hoy?dia=AAAA-MM-DD`: a real
-  day no later than tomorrow, otherwise today) and «Editar», which opens that day's note in edit when it exists. The entry field
-  (RC-12) is on today alone. Asked by the user 2026-12-09.
-- [x] **RC-65** *(successor of RC-30)* «Descargar .zip» in the header of «Notas» downloads the whole vault as one `.zip`: each live
+- [x] **RC-70** *(successor of RC-64)* «Hoy» shows a day's diary note (RC-11) as lines. The title is «Hoy» for today, «Ayer» for yesterday and the
+  day's date for any other (`/hoy?dia=AAAA-MM-DD`: a real day no later than today, otherwise today); under «Hoy» and «Ayer» the date. The
+  header has «← Ayer» and, except on today, «Mañana →», as quiet text links, and «Editar» (soft) when the note exists. No count of entries
+  and no hint of the key. The entry field (RC-12) rides the bottom of the screen on every day up to today: on a past day it appends to that
+  day's note, creating it, and the line carries no hour; a later day is refused. Each line wraps long words; the hour shares its first
+  line's baseline. Asked by the user 2026-12-09.
+- [x] **RC-71** *(successor of RC-66)* «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
+  of the title, «hace…» and two lines of the note's opening without Markdown or its tags. A folder's label links to it and prints no
+  count; with no folder chosen each shows its 6 latest and «Ver todas las notas de…». A folder chosen is the page's title (its path
+  and count as meta), with no label of its own and a chip «Todas las notas» that clears it. «Diario» is one door to «Hoy»: no list of dates,
+  and `/notas?folder=Diario` goes to `/hoy`. A search shows each hit's fragment with «…» where it was cut, its words bold and its Markdown
+  off. «Nueva nota» is the header's main action (first on the phone); from a search with no hits it brings the words as the title, from a
+  folder the folder. The tag chips offer only tags used by two notes or more, the 10 most used, the rest behind «Más…»; the tag being
+  filtered by always shows. Asked by the user 2026-12-09.
+- [x] **RC-72** *(successor of RC-61)* «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days outside the diary,
+  newest first, at most 40: the note's title (a link), its folder, «editada · hace…» or «creada · hace…» in muted text, and for an edit the
+  lines it added and removed against the version before it (at most 12, «Ver todo» to that version); for a note Claude created, its
+  opening without Markdown. «Por revisar» lists the pending `[[links]]` as amber links that open «Nueva nota» with that title and the
+  folder of the note that names it, and a contradiction links both notes. With none: «Claude no ha escrito nada en los últimos 14 días.»
+  Asked by the user 2026-12-09.
+- [x] **RC-65** *(successor of RC-30)* «Descargar .zip» in «Conexiones» downloads the whole vault as one `.zip`: each live
   note as `Carpeta/Título.md` holding its body exactly as stored, so the folder opens as an Obsidian vault with every link
   resolved. The trash and the histories are not exported. There is no «Exportar» screen. Asked by the user 2026-12-09.
-- [x] **RC-66** *(successor of RC-28)* «Notas» has the search field (RC-51) and lists the notes by folder with their tags and last
-  saved, newest first inside each. Each folder's label is a link that chooses that folder (RC-15), and a chip «Quitar «Carpeta»»
-  takes it off; with no folder chosen each shows its 6 latest (Diario 3) and «Ver las N de…». The tag chips offer only tags used
-  by two notes or more, the 10 most used, the rest behind «Más…»; the tag being filtered by always shows. Asked by the user
-  2026-12-09.
 - [x] **RC-68** *(successor of RC-46)* The note page's right margin has «Secretos» (RC-59): a row per label with «••••••», «Mostrar»
   (opens on the press, «Ocultar» drops it) and «Copiar» (opens to the clipboard without showing), and a `⋯` menu with «Pasar a
   solo yo» and «Borrar» (a confirm that names the label). «Agregar secreto» opens the form: a label and a value, chosen as
@@ -232,13 +247,19 @@ model does not stop a second.
   enters next to the notes it links to.
 - [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
   never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
-- [x] **RC-67** *(successor of RC-32)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+- [x] **RC-90** *(successor of RC-67)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
   RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
-  notes are drawn dimmed unless one is selected or beside the selected note. Touching a point selects it: its lines and
-  neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
-  link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
-  for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus. (2026-11-28: «lo que vemos en obsidian que
-  las conexiones se ven se haga en la misma aplicacion»)
+  notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
+  characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
+  folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
+  dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
+  (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
+  saved, and «Abrir nota», or «Crear "Título"» for a pending link, which says only that no note has the title yet. The card closes
+  with Escape, by touching the empty map or, on the phone, by the grip. «Mapa» is the screen Nodex opens on; the mark in the dock
+  leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
+  ven se haga en la misma aplicacion»)
+- [x] **RC-91** The map's search takes the keyboard: Enter picks the first match (or the highlighted one), ↑ and ↓ move the
+  highlight, Escape clears the search and, with it empty, closes the card. Two fingers pinch the map to zoom on a touch screen.
 - [x] **RC-40** A note keeps secrets beside its text: a label (1 to 80 characters, one line, unique per note, and
   itself not a line RC-26 refuses) and a value of 1 to 2 000 characters, stored encrypted with AES-256-GCM, a random
   12-byte IV per write and the note and label as authenticated data, under the key `NODEX_SECRETS_KEY` (base64 of
@@ -310,6 +331,24 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-61** (retired 2026-12-09, successor RC-72) «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
+  the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
+  added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
+  «Claude no ha escrito nada en los últimos 14 días.» Asked by the user 2026-12-09.
+- [x] **RC-64** (retired 2026-12-09, successor RC-70) «Hoy» shows a day's diary note (RC-11) with «← Ayer» and «Mañana →» in its header (`/hoy?dia=AAAA-MM-DD`: a real
+  day no later than tomorrow, otherwise today) and «Editar», which opens that day's note in edit when it exists. The entry field
+  (RC-12) is on today alone. Asked by the user 2026-12-09.
+- [x] **RC-66** (retired 2026-12-09, successor RC-71) «Notas» has the search field (RC-51) and lists the notes by folder with their tags and last
+  saved, newest first inside each. Each folder's label is a link that chooses that folder (RC-15), and a chip «Quitar «Carpeta»»
+  takes it off; with no folder chosen each shows its 6 latest (Diario 3) and «Ver las N de…». The tag chips offer only tags used
+  by two notes or more, the 10 most used, the rest behind «Más…»; the tag being filtered by always shows. Asked by the user
+  2026-12-09.
+- [x] **RC-67** (retired 2026-12-09, successor RC-90) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
+  notes are drawn dimmed unless one is selected or beside the selected note. Touching a point selects it: its lines and
+  neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
+  link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
+  for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus.
 - [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,

@@ -19,12 +19,17 @@ export const narrowing = ({ folder, tag }: Pick<NoteFilter, "folder" | "tag">) =
 
 // The match is made on the folded text, but the snippet is the note's own: the fragment ts_headline picked is
 // located in the folded body and the same range is cut from the original. A fold that changed the length gives no
-// range, so the snippet falls back to the start of the body. Reads the CTE `q (query)` and the note as `k`.
-const SNIPPET_SQL = `
-  (select case when char_length(h.f) > 0 and char_length(nodex.fold(k.body)) = char_length(k.body) and strpos(nodex.fold(k.body), h.f) > 0
-               then substr(k.body, strpos(nodex.fold(k.body), h.f), char_length(h.f))
-               else left(k.body, 160) end
-     from (select replace(replace(ts_headline('nodex.es'::regconfig, nodex.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h)`;
+// range, so the snippet falls back to the start of the body. `snippet_marked` is the folded fragment with its hits
+// between `<<~` and `~>>` and `snippet_at` where it begins in the body (null and 0 on the fallback), so the page can
+// draw the hit and the ellipsis. Reads the CTE `q (query)` and the note as `k`; `SNIPPET_FROM` is the lateral they read.
+const SNIPPET_FROM = `
+  lateral (select s.folded, s.marked, replace(replace(s.marked, '<<~', ''), '~>>', '') as f
+             from (select nodex.fold(k.body) as folded,
+                          ts_headline('nodex.es'::regconfig, nodex.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>') as marked) s) sn`;
+const LOCATED = "char_length(sn.f) > 0 and char_length(sn.folded) = char_length(k.body) and strpos(sn.folded, sn.f) > 0";
+const SNIPPET_SQL = `case when ${LOCATED} then substr(k.body, strpos(sn.folded, sn.f), char_length(sn.f)) else left(k.body, 160) end as snippet,
+       case when ${LOCATED} then sn.marked end as snippet_marked,
+       case when ${LOCATED} then strpos(sn.folded, sn.f) - 1 else 0 end as snippet_at`;
 
 // A note's opening for its card in the list; the body itself never crosses.
 export const LEAD = sql.raw("left(k.body, 240) as lead");
@@ -69,8 +74,8 @@ export const searchSelect = (query: string, narrow: ReturnType<typeof narrowing>
      order by rank desc, k.saved_at desc
      limit ${limit}
   )
-  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${VIGENCIA}, ${sql.raw(SNIPPET_SQL)} as snippet
+  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${VIGENCIA}, ${sql.raw(SNIPPET_SQL)}
     from (select * from text_hits union all select * from typo_hits) h
-    join nodex.notes k on k.id = h.id, q, lateral (select nodex.vigencia_of(k.id) as v) g
+    join nodex.notes k on k.id = h.id, q, lateral (select nodex.vigencia_of(k.id) as v) g, ${sql.raw(SNIPPET_FROM)}
    order by (g.v ? 'replacedBy'), h.tier, h.rank desc, k.saved_at desc
    limit ${limit}`;
