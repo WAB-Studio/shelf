@@ -1,4 +1,4 @@
-import { authorizeIngest, bearerOf, deliver } from "@/app/api/webhooks/respond";
+import { authorizeIngest, authorizeKeyOrSession, deliver } from "@/app/api/webhooks/respond";
 import { env } from "@/lib/env";
 import type { ResolvedWebhookCredential } from "@/db/queries/webhook-credentials";
 import { classifyBankEmail } from "@/lib/ingest/classify";
@@ -15,7 +15,7 @@ import { webhookPayloadSchema } from "@/lib/validation/webhook";
 
 // RF-187: a forwarded bank email lands in the inbox as one more delivery (RF-90).
 // Two callers: Resend Inbound, signed with Svix, whose recipient carries the
-// webhook key; or any forwarder that sends the key as a bearer.
+// webhook key; or any forwarder that sends the key, or the person's access token (RF-369), as a bearer.
 export const runtime = "nodejs";
 
 const RESEND_RECEIVED_EMAIL_URL = "https://api.resend.com/emails/receiving/";
@@ -48,7 +48,7 @@ async function fetchReceivedEmail(emailId: string): Promise<unknown> {
 function finish(
   cred: ResolvedWebhookCredential,
   email: InboundEmail,
-  externalRef?: string,
+  externalRef?: unknown,
 ): Promise<Response> | Response {
   const parsed = webhookPayloadSchema.safeParse({
     text: emailToMessage(email),
@@ -64,11 +64,13 @@ export async function POST(request: Request): Promise<Response> {
 
   // A bearer caller is resolved before its body is read, as on the ingest route.
   if (signature === null) {
-    const cred = await authorizeIngest(bearerOf(request));
+    const cred = await authorizeKeyOrSession(request);
     if (cred instanceof Response) return cred;
-    const email = readInboundEmail(parseJson(await request.text()));
+    const payload = parseJson(await request.text());
+    const email = readInboundEmail(payload);
     if (email === null) return Response.json({ error: "invalid_payload" }, { status: 422 });
-    return finish(cred, email);
+    // The forwarder's own id for the message (Gmail's), so a resend is one delivery even when its words differ.
+    return finish(cred, email, (payload as { external_ref?: unknown }).external_ref);
   }
 
   const body = await request.text();

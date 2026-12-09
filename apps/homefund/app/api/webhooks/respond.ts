@@ -1,14 +1,17 @@
 import "server-only";
 
+import { unavailable } from "@repo/supabase-auth/bearer";
 import { after } from "next/server";
 
 import { recordDeliveryPlace, recordIngestDelivery } from "@/db/queries/webhook-ingest";
 import {
   resolveWebhookCredential,
+  sessionIngestCredential,
   type ResolvedWebhookCredential,
 } from "@/db/queries/webhook-credentials";
 import type { EmailVerdict } from "@/lib/ingest/classify";
 import { reverseGeocode } from "@/lib/ingest/geocode";
+import { signedInUser } from "@/lib/supabase/access-token";
 import type { WebhookPayloadInput } from "@/lib/validation/webhook";
 
 // As `/mcp` reads it: any case, any spacing, a header typed by hand in an iOS Shortcut included.
@@ -30,6 +33,20 @@ export async function authorizeIngest(
   if (cred === null) return Response.json({ error: "unauthorized" }, { status: 401 });
   if (cred.throttled) return Response.json({ error: "rate_limited" }, { status: 429 });
   return cred;
+}
+
+/**
+ * An ingest key, or an invited person's Supabase access token as `/mcp` takes it (RF-366), resolved to their own
+ * key (RF-369). A token that opens nothing is the same 401; Auth or the allow-list out of reach, a 503.
+ */
+export async function authorizeKeyOrSession(
+  request: Request,
+): Promise<ResolvedWebhookCredential | Response> {
+  const signedIn = await signedInUser(request.headers.get("authorization"));
+  if (signedIn === "unavailable") return unavailable();
+  if (signedIn === null) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (signedIn) return sessionIngestCredential(signedIn.id);
+  return authorizeIngest(bearerOf(request));
 }
 
 // Stores the delivery as a pending proposal (RF-90) and answers its id and status.

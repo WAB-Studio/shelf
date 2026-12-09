@@ -1,11 +1,10 @@
-import { accessTokenVerifier, unavailable } from "@repo/supabase-auth/bearer";
+import { unavailable } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
-import { isEmailAllowed } from "@/db/queries/allowlist";
 import { resolveWebhookCredential } from "@/db/queries/webhook-credentials";
-import { env } from "@/lib/env";
 import { buildHandler, ISSUER, RESOURCE_METADATA_PATH } from "@/lib/mcp/server";
 import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
+import { signedInUser } from "@/lib/supabase/access-token";
 
 export const runtime = "nodejs";
 
@@ -22,11 +21,6 @@ async function verify(request: Request) {
   if (!caller) return undefined;
   return { token: "redacted", clientId: caller.clientId, scopes: [], extra: { ownerUserId: caller.ownerUserId } };
 }
-
-const signedInUser = accessTokenVerifier(
-  { url: env.NEXT_PUBLIC_SUPABASE_URL, publishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY },
-  isEmailAllowed,
-);
 
 const handler = buildHandler();
 
