@@ -156,14 +156,6 @@ model does not stop a second.
   existing label overwrites it; a note purged takes its secrets with it; a trashed note's secrets are not reached.
   The same Zod schema runs on the form, the server action and `save_secret`. RC-26 for a note's text and title is
   unchanged. Asked by the user 2026-12-09: «guardar contraseñas cifradas que Claude pueda leer».
-- [x] **RC-43** Every reveal of a secret is logged: the web's «Mostrar» and «Copiar» and Claude's `read_secret`
-  each write one row to `secret_reveals` (the note, the label, the source `web` or `claude`, for Claude the key's or the
-  connector's name, and the time), in the same transaction as the read and before the value is opened, so a read that
-  cannot be logged returns no value. The person alone reads the log; no one updates or deletes a row; a purged note
-  takes its rows. A reveal by Claude also mails the owner, in Spanish: which label, which note, which key or connector,
-  when (America/Bogota) and a link to the log. A web reveal is only logged. A mail that cannot be sent (no account
-  configured, the server refuses) never blocks the read and never carries the value; only the error's name is logged.
-  Asked by the user 2026-12-09: «toca mejorar la seguridad de nodex».
 - [x] **RC-44** `/claude/lecturas`, reached from the Claude page, lists the person's last 50 reveals, newest first: the
   label (linking to its note), the note, who read it (the web, or Claude and its key) and how long ago. Asked by the
   user 2026-12-09.
@@ -204,6 +196,31 @@ model does not stop a second.
   value, or refuses a «solo yo» secret in Spanish, saying only the person can open it on the web of Nodex, without
   logging or mailing. `read_note` lists a note's secrets as `{ label }`, with `onlyMe: true` on the «solo yo» ones, never
   a value (RC-40). Asked by the user 2026-12-09.
+- [x] **RC-48** Claude reads at most 10 secrets in a rolling hour and 30 in a rolling day, each key or OAuth connection
+  counted on its own (a connection counts under its client, so re-authorising does not reset it). The check, the log
+  row and the read share one transaction under a lock per caller, so parallel reads count one after the other. The read
+  that would pass either limit returns no value: it is logged as `revoked`, every live key of that caller is revoked in
+  the same transaction, and the answer says, in Spanish, that the key was revoked for reading too many secrets and that
+  the person must connect it again. The owner gets one mail: «Revoqué la llave X: intentó leer N secretos en una
+  hora/un día». A read that is refused for another reason (no such secret, «solo yo») is not counted. The web's reveals
+  are not limited. `/claude/lecturas` (RC-44) shows the revoked read as «llave revocada por exceso de lecturas».
+  Asked by the user 2026-12-09: «va a saturar su gmail».
+- [x] **RC-49** A mail per Claude read goes out only when the owner's last mail is more than 15 minutes old; a read
+  inside that window waits, marked unmailed in `secret_reveals.alerted_at`. The next Claude read after the window
+  closes, and a Vercel cron once a day at 13:00 UTC (the Hobby plan allows no more) (`/api/alertas`, bearer `CRON_SECRET`, compared in constant time and
+  closed when unset), send what waited as one summary: «Se leyeron N secretos más», each with its label, note, key and
+  time (America/Bogota). A read that finds an open window alone is mailed alone, at once. The claim marks the rows
+  in the one statement that returns them, under a lock per owner, so no read is mailed twice. With no mail account
+  nothing is claimed and the reads wait. A failed send is logged by its error's name and never blocks a read.
+  Asked by the user 2026-12-09.
+- [x] **RC-50** *(successor of RC-43)* Every reveal of a secret is logged: the web's «Mostrar» and «Copiar» and Claude's
+  `read_secret` each write one row to `secret_reveals` (the note, the label, the source `web` or `claude`, for Claude the
+  key's or the connector's name and its caller id, the outcome `revealed` or `revoked`, and the time), in the same
+  transaction as the read and before the value is opened, so a read that cannot be logged returns no value. The person
+  alone reads the log; no one updates or deletes a row; a purged note takes its rows. A reveal by Claude is mailed to the
+  owner in Spanish under RC-49: which label, which note, which key or connector, when (America/Bogota) and a link to the
+  log. A web reveal is only logged. A mail that cannot be sent never blocks the read and never carries the value.
+  Asked by the user 2026-12-09: «toca mejorar la seguridad de nodex».
 
 ### Non-functional requirements
 
@@ -225,6 +242,15 @@ model does not stop a second.
   desktop.
 
 ### Retired
+
+- [x] **RC-43** (retired 2026-12-09, successor RC-50) Every reveal of a secret is logged: the web's «Mostrar» and «Copiar» and Claude's `read_secret`
+  each write one row to `secret_reveals` (the note, the label, the source `web` or `claude`, for Claude the key's or the
+  connector's name, and the time), in the same transaction as the read and before the value is opened, so a read that
+  cannot be logged returns no value. The person alone reads the log; no one updates or deletes a row; a purged note
+  takes its rows. A reveal by Claude also mails the owner, in Spanish: which label, which note, which key or connector,
+  when (America/Bogota) and a link to the log. A web reveal is only logged. A mail that cannot be sent (no account
+  configured, the server refuses) never blocks the read and never carries the value; only the error's name is logged.
+  Asked by the user 2026-12-09: «toca mejorar la seguridad de nodex».
 
 - [x] **RC-41** (retired 2026-12-09, successor RC-46) The note page's right margin has «Secretos», after «Enlazan aquí»: each label with «••••••»,
   «Mostrar» (decrypts on the press, «Ocultar» drops it), «Copiar» (decrypts to the clipboard without showing) and
@@ -280,7 +306,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
 | `secrets` | `id` pk, `note_id` fk cascade, `owner_user_id`, `label`, `ciphertext`, `iv`, `auth_tag` (base64), `sealed_by` (`server`/`browser`), `key_version` smallint, `created_at`, `updated_at` | RC-40, RC-45 (`browser` rows carry `key_version` 0, server ones 1 or more; a CHECK pairs them). Unique `(note_id, label)`. Select, insert, update and delete under `owner_user_id = auth.uid()`; a write also needs the person's own live note. |
-| `secret_reveals` | `id` pk, `owner_user_id`, `note_id` fk cascade, `label`, `source` (`web`/`claude`), `via` null, `revealed_at` | RC-43. Select and insert under `owner_user_id = auth.uid()`, an insert only for a secret the person holds; no update or delete grant. `via` is set exactly when `source` is `claude`. |
+| `secret_reveals` | `id` pk, `owner_user_id`, `note_id` fk cascade, `label`, `source` (`web`/`claude`), `via` null, `revealed_at`, `outcome` (`revealed`/`revoked`), `caller_id` null, `alerted_at` null | RC-43, RC-48, RC-49. Select and insert under `owner_user_id = auth.uid()`, an insert only for a secret the person holds; no update or delete grant. `via` is set exactly when `source` is `claude`. |
 | `vault` | `owner_user_id` pk, `kdf` (`pbkdf2-sha256`), `iterations` (at least 600 000), `salt`, `verifier`, `verifier_iv`, `created_at` | RC-45. Select and insert under `owner_user_id = auth.uid()`; no update or delete grant. No passphrase, no key. |
 | `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored; `hash` is its SHA-256 hex and is in no SELECT grant. Minted and revoked through `nodex.mint_key` and `nodex.revoke_key`. |
 | `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at`, `last_active_at` | No owner: registration is anonymous. Reached by definer functions only. |

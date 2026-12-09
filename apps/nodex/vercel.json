@@ -5,7 +5,7 @@
     "cle1"
   ],
   "crons": [
-    { "path": "/api/alertas", "schedule": "*/15 * * * *" }
+    { "path": "/api/alertas", "schedule": "0 13 * * *" }
   ],
   "git": {
     "deploymentEnabled": {
