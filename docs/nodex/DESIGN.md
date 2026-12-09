@@ -60,14 +60,18 @@ ui»), B on its own (light, pills) and C (editorial).
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
 - **Lines.** Soft curves (a quadratic with a slight bend), 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to
   a pending link dashed amber.
-- **Islands** (always drawn): a rounded blob behind each folder's points, the smoothed hull of the points
+- **Islands** (always drawn; nested by folder, see **Levels**): a rounded blob behind each top-level folder's points, its subfolders' included, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
   in capitals, only the folder's last segment and no count («EDNET»), sits just above the blob's top, never outside the free area
   and at the first spot that hides no point and no other label. A label never shapes a blob. A note's title (32 characters at most, then «…»)
   goes to the right of its point, else to the left, below, above or diagonally, and is left out when none is free; zoomed out
-  only the 12 most connected try for one; the most linked notes' titles are bold.
+  only the 8 most connected try for one; the most linked notes' titles are bold.
   (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
-- **Layout.** Points are placed by a force layout run in the browser, folder by folder, with air as in Obsidian: long
+- **Levels.** A subfolder's island sits inside its parent's, the same colour, filled at 7 % and outlined 1 px at 38 %. At the fit only
+  the top-level islands are named and drawn with their points; no subfolder name, 8 titles (5 on the phone). From 1.35× the fit the
+  first level of subfolders fades in (island and name, over half a unit of zoom), the next at 1.9 times that, and so on; the titles
+  allowed grow with the square of the zoom. The selected note's folder chain is drawn and named at any zoom, and its title always.
+- **Layout.** Points are placed by a force layout run in the browser, folder by folder, a folder's subfolders packed together inside it, with air as in Obsidian: long
   links, points pushing each other well apart, and the islands packed with clear empty space between them so none
   meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
   to, and never drags a folder into another. The result is kept per person so the map does not move between visits.
@@ -98,7 +102,7 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Teléfono (under 700)
 
-- «Mapa» full screen with its islands and search at the top.
+- «Mapa» full screen with its islands and search at the top; the same levels of detail as the desktop (top-level names at the fit, subfolders as it zooms, 5 titles).
 - Touching a point raises a sheet over the map: folder, title, the linked notes as a row of chips, «Abrir nota». Its grip closes it
   (a tap or a drag down). Two fingers pinch to zoom.
 - A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the mark for Nexus is on the desktop's dock alone).

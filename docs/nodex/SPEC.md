@@ -210,14 +210,11 @@ model does not stop a second.
   and no hint of the key. The entry field (RC-12) rides the bottom of the screen on every day up to today: on a past day it appends to that
   day's note, creating it, and the line carries no hour; a later day is refused. Each line wraps long words; the hour shares its first
   line's baseline. Asked by the user 2026-12-09.
-- [x] **RC-71** *(successor of RC-66)* «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
-  of the title, «hace…» and two lines of the note's opening without Markdown or its tags. A folder's label links to it and prints no
-  count; with no folder chosen each shows its 6 latest and «Ver todas las notas de…». A folder chosen is the page's title (its path
-  and count as meta), with no label of its own and a chip «Todas las notas» that clears it. «Diario» is one door to «Hoy»: no list of dates,
-  and `/notas?folder=Diario` goes to `/hoy`. A search shows each hit's fragment with «…» where it was cut, its words bold and its Markdown
-  off. «Nueva nota» is the header's main action (first on the phone); from a search with no hits it brings the words as the title, from a
-  folder the folder. The tag chips offer only tags used by two notes or more, the 10 most used, the rest behind «Más…»; the tag being
-  filtered by always shows. Asked by the user 2026-12-09.
+- [x] **RC-95** *(successor of RC-71)* «Notas» groups by folder level: with no folder chosen, one group per top-level folder
+  («Proyectos», «Trabajo»…) holding its subfolders' notes too, its 6 latest, each card naming its subfolder («Turno · hace…»),
+  the child folders as chips under the cards and «Ver todas las notas de…»; inside a chosen folder, «En esta carpeta» for its own
+  notes and one group per child folder, the same way down. Everything else as RC-71. Asked by the user 2026-12-09: «está muy
+  largo», each subfolder with one note made a section of its own.
 - [x] **RC-72** *(successor of RC-61)* «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days outside the diary,
   newest first, at most 40: the note's title (a link), its folder, «editada · hace…» or «creada · hace…» in muted text, and for an edit the
   lines it added and removed against the version before it (at most 12, «Ver todo» to that version); for a note Claude created, its
@@ -239,9 +236,16 @@ model does not stop a second.
 
 #### Map
 
-- [x] **RC-69** *(successor of RC-33)* The map always draws each folder as an island behind its points, named and in its
-  colour; the layout pulls a folder's points together, so no two islands overlap. There is no toggle, no folder legend and
-  no count bar. Asked by the user 2026-12-09: «aca nada me sirve».
+- [x] **RC-92** *(successor of RC-69)* The map draws one island behind each top-level folder, named and in its colour, holding every
+  note of it and of its subfolders at any depth; each subfolder is a lighter island of its own, inside its parent's, in the same
+  colour. The layout keeps a folder's subfolders together inside their top-level island, no two subfolders of one parent overlap
+  and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
+  «Proyectos es el papá; si tiene hijos level 1 se renderizan dentro del level 0».
+- [x] **RC-93** The map shows more as the zoom grows, relative to the fit of «Centrar»: at the fit only the top-level islands are named
+  and only the few most linked notes (8; 5 on the phone) have a title; from 1.35× the subfolders' islands and names fade in, a level
+  further down at 1.9 times the one before; the titles grow with the square of the zoom. The selected note always has its title and
+  its folder chain is named and drawn at any zoom. The phone has the same levels. Asked by the user 2026-12-09: «cuando estamos
+  viendo el general no se vea tanta data».
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.
@@ -331,6 +335,14 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-71** (retired 2026-12-09, successor RC-95) «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
+  of the title, «hace…» and two lines of the note's opening without Markdown or its tags. A folder's label links to it and prints no
+  count; with no folder chosen each shows its 6 latest and «Ver todas las notas de…». A folder chosen is the page's title (its path
+  and count as meta), with no label of its own and a chip «Todas las notas» that clears it. «Diario» is one door to «Hoy»: no list of dates,
+  and `/notas?folder=Diario` goes to `/hoy`. A search shows each hit's fragment with «…» where it was cut, its words bold and its Markdown
+  off. «Nueva nota» is the header's main action (first on the phone); from a search with no hits it brings the words as the title, from a
+  folder the folder. The tag chips offer only tags used by two notes or more, the 10 most used, the rest behind «Más…»; the tag being
+  filtered by always shows. Asked by the user 2026-12-09.
 - [x] **RC-61** (retired 2026-12-09, successor RC-72) «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
   the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
   added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
@@ -349,6 +361,9 @@ model does not stop a second.
   neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
   link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
   for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus.
+- [x] **RC-69** (retired 2026-12-09, successor RC-92) The map always draws each folder as an island behind its points, named and in its
+  colour; the layout pulls a folder's points together, so no two islands overlap. There is no toggle, no folder legend and
+  no count bar. Asked by the user 2026-12-09: «aca nada me sirve».
 - [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,

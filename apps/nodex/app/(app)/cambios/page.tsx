@@ -58,10 +58,11 @@ export default async function ChangesPage() {
       case "pending":
         return (
           <Notice key={reviewKey(entry)} text={tReview("pending")} links={[link(entry.noteId, entry.title)]}>
+            <Text>{tReview("pendingHelp", { count: entry.targets.length })}</Text>
             <Row>
               {entry.targets.map((target) => (
                 <WikiLink key={target} pending href={`/notas/nueva?${new URLSearchParams({ titulo: target, ...(entry.folder ? { folder: entry.folder } : {}) })}`}>
-                  {target}
+                  {tReview("pendingCreate", { title: target })}
                 </WikiLink>
               ))}
             </Row>
