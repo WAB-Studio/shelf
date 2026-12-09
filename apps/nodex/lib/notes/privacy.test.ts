@@ -69,3 +69,18 @@ test("the first offending line wins, and a clean text has none", () => {
   assert.equal(findSecret("a\r\nclave: x\r\n4111111111111111")?.line, 2);
   assert.equal(findSecret("una nota limpia\ncon dos líneas"), null);
 });
+
+test("a label with a few words before its colon is refused when one word follows", () => {
+  assert.equal(kind("clave del wifi: hunter22"), "label");
+  assert.equal(kind("- **Contraseña del router de casa**: casaverde"), "label");
+  assert.equal(kind("Mi API key de Stripe = abcd1234"), "label");
+  assert.equal(kind("el pin de la tarjeta: 4821"), "label");
+});
+
+test("prose that mentions the words with a colon passes", () => {
+  assert.equal(kind("la clave del éxito: constancia y disciplina"), null);
+  assert.equal(kind("El token se renueva cada hora y se guarda en la caja: revisar"), null);
+  assert.equal(kind("clave del wifi: está en la nota de la casa"), null);
+  assert.equal(kind("pin del mapa: ok"), null);
+  assert.equal(kind("Una clave muy larga que no termina nunca en nada: valor"), null);
+});

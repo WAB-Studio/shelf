@@ -72,7 +72,7 @@ export function NoteMenu({ note, folders }: Props) {
   }
 
   const items = [
-    { label: t("history"), href: `/notas/${note.id}/historial` },
+    { label: t("history"), href: `/notas/${note.id}/historial?v=${note.version}` },
     { label: t("rename"), onSelect: () => open("rename") },
     { label: t("move"), onSelect: () => open("move") },
     { label: t("trash"), onSelect: moveToTrash, danger: true },
@@ -96,7 +96,7 @@ export function NoteMenu({ note, folders }: Props) {
             {isRename ? (
               <Field label={t("newTitle")} value={value} onChange={(event) => setValue(event.target.value)} />
             ) : (
-              <FolderField label={t("folder")} folders={folders} isNew={isNewFolder(value, folders)} newHint={t("newFolder")} value={value} onChange={(event) => setValue(event.target.value)} />
+              <FolderField label={t("folder")} folders={folders} isNew={isNewFolder(value, folders)} newHint={t("newFolder", { folder: value.trim() })} value={value} onChange={(event) => setValue(event.target.value)} />
             )}
             {message ? <Text error>{message}</Text> : null}
             <Row>

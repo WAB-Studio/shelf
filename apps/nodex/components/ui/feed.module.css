@@ -43,11 +43,29 @@
   color: var(--cb-accent);
 }
 
+.cardMeta {
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+.excerpt {
+  margin: 0;
+  color: var(--cb-body);
+  font-size: 14px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .diff {
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 8px 0;
+  padding: 0;
+  overflow: hidden;
   border-radius: 10px;
   background: var(--cb-raised);
   font-family: var(--font-mono), monospace;
@@ -59,7 +77,7 @@
 .diffLine {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  padding: 0 12px;
+  padding: 2px 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

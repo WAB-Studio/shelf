@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { saveExisting, type Current } from "@/app/actions/notes";
-import { Bar, Button, Compare, MonoField, Panel, Row, Stack, Text, Unsaved, Version } from "@/components/ui";
+import { Bar, Button, Compare, MonoField, Panel, Row, Segmented, Stack, Text, Unsaved, Version } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { failureOf, saveSchema, type NoteFailure } from "@/lib/notes/schema";
 import { MarkdownBody, type KnownEntries } from "./markdown-body";
@@ -59,7 +59,8 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
 
   // After a conflict the title and folder are the current ones: this edit changed the text alone, never where the note lives.
   function save(over: { version: number; title: string; folder: string } = { version: note.version, title: note.title, folder: note.folder }) {
-    if (pending) return;
+    // Nothing to save until the text differs; the conflict's «Quedarme con la mía» names its own version.
+    if (pending || (!dirty && over.version === note.version)) return;
     const input = { id: note.id, baseVersion: over.version, title: over.title, folder: over.folder, body: text };
     const parsed = saveSchema.safeParse(input);
     if (!parsed.success) {
@@ -158,8 +159,8 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
     <>
       <Bar start={chip}>
         {dirty ? <Unsaved>{t("unsaved")}</Unsaved> : null}
-        {problem && !problem.secret ? <Text error>{problem.message}</Text> : null}
-        <Button disabled={pending} onClick={() => save()}>{t(pending ? "saving" : "save")}</Button>
+        {problem ? <Text error>{problem.message}</Text> : null}
+        <Button disabled={pending || !dirty} onClick={() => save()}>{t(pending ? "saving" : "save")}</Button>
         <Button variant="soft" disabled={pending} onClick={cancel}>{t("cancel")}</Button>
       </Bar>
       {intro}
@@ -187,10 +188,15 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
         </Panel>
       ) : null}
       <Stack>
-        <Row>
-          <Button variant={preview ? "soft" : "solid"} onClick={() => setPreview(false)}>{t("text")}</Button>
-          <Button variant={preview ? "solid" : "soft"} onClick={() => setPreview(true)}>{t("preview")}</Button>
-        </Row>
+        <Segmented
+          label={t("view")}
+          value={preview ? "preview" : "text"}
+          options={[
+            { value: "text", label: t("text") },
+            { value: "preview", label: t("preview") },
+          ]}
+          onChange={(next) => setPreview(next === "preview")}
+        />
         {preview ? <MarkdownBody body={text} known={known} /> : <MonoField ref={field} label={t("body")} value={text} onChange={(event) => setText(event.target.value)} />}
         {problem?.secret ? <Text error>{problem.message}</Text> : null}
       </Stack>

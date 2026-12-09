@@ -33,7 +33,12 @@ export function TopicHints({ noteId, hints, about }: { noteId: string; hints: Hi
   return (
     <>
       {hints.map((hint) => (
-        <Notice key={hint.id} warn text={about ? t("hintAbout", { title: about }) : t("hintTitle")} links={[{ href: `/notas/${hint.id}`, label: hint.title }]}>
+        <Notice
+          key={hint.id}
+          warn
+          text={about ? t("hintBetween") : t("hintTitle")}
+          links={about ? [{ href: `/notas/${noteId}`, label: about }, { href: `/notas/${hint.id}`, label: hint.title, before: t("hintAnd") }] : [{ href: `/notas/${hint.id}`, label: hint.title }]}
+        >
           <Row>
             <Button variant="soft" disabled={pending} onClick={() => answer(replaceFromHint, hint.id)}>{about ? t("hintReplacesNamed", { title: about }) : t("hintReplaces")}</Button>
             <Button variant="soft" disabled={pending} onClick={() => answer(dismissFromHint, hint.id)}>{t("hintDismiss")}</Button>

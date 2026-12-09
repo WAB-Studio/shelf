@@ -218,6 +218,42 @@ test("every save keeps the version it replaced, with where it came from (RC-07)"
   assert.equal((await versionsOf(ana, note.id)).length, 3);
 });
 
+test("a save that changes neither body nor folder writes nothing and keeps where the note came from (RC-81)", async () => {
+  const note = await save(ana, { title: "Quieta", folder: "Equipos", body: "igual", from: "claude" });
+  const again = await save(ana, { id: note.id, base: 1, title: "Quieta", folder: "Equipos", body: "igual", from: "web" });
+  assert.deepEqual([again.status, again.version, again.saved_from], ["saved", 1, "claude"]);
+  assert.equal((await versionsOf(ana, note.id)).length, 0);
+  const moved = await save(ana, { id: note.id, base: 1, title: "Quieta", folder: "Equipos/Sub", body: "igual", from: "web" });
+  assert.deepEqual([moved.version, moved.saved_from], [2, "web"]);
+});
+
+const tick = (who: Person, id: string, base: number, body: string, from = "web") => call(who, sql`select * from nodex.tick_note(${id}::uuid, ${base}::integer, ${body}, ${from})`);
+
+test("ticks under a minute apart by the same source fold into one version; another source or an older version does not (RC-82)", async () => {
+  const note = await save(ana, { title: "Tareas", body: "- [ ] a\n- [ ] b\n- [ ] c", from: "web" });
+  const first = await tick(ana, note.id, 1, "- [x] a\n- [ ] b\n- [ ] c");
+  const second = await tick(ana, note.id, first.version, "- [x] a\n- [x] b\n- [ ] c");
+  assert.deepEqual([first.version, second.version, second.body], [1, 1, "- [x] a\n- [x] b\n- [ ] c"]);
+  assert.equal((await versionsOf(ana, note.id)).length, 0);
+
+  // Claude's tick is another source: it numbers a version and keeps the one it replaced.
+  const claude = await tick(ana, note.id, 1, "- [x] a\n- [x] b\n- [x] c", "claude");
+  assert.equal(claude.version, 2);
+  assert.deepEqual((await versionsOf(ana, note.id)).map((v) => v.version), [1]);
+
+  // A version older than a minute is not folded into.
+  await db.begin(async (tx) => {
+    // Triggers off for this transaction: the clock moves, the version does not.
+    await tx`set local session_replication_role = replica`;
+    await tx`update nodex.notes set saved_at = now() - interval '2 minutes' where id = ${note.id}`;
+  });
+  const late = await tick(ana, note.id, 2, "- [ ] a\n- [x] b\n- [x] c", "claude");
+  assert.equal(late.version, 3);
+
+  // A stale base is a conflict.
+  assert.equal((await tick(ana, note.id, 1, "x")).status, "conflict");
+});
+
 test("a body over 100 000 characters is refused with how much it exceeds, and a bad source is refused (RC-02)", async () => {
   const over = (await save(ana, { title: "Justa", body: "a".repeat(100_000) })).body.length;
   assert.equal(over, 100_000);
@@ -864,10 +900,11 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   const stateV1 = await save(dana, { title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar", from: "claude" });
   await save(dana, { id: stateV1.id, base: 1, title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar\n- pasaportes", from: "claude" });
   await save(dana, { title: "Escrita a mano", body: "la web no entra en «Cambios»", from: "web" });
+  await save(dana, { title: "2026-12-02", folder: "Diario", body: "- 09:00 Claude escribe en el diario, que no entra en «Cambios»", from: "claude" });
 
   const changes = await asPerson(dana, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => [...rows]));
   assert.deepEqual(changes.map((row) => [row.title, row.version]), [["Pendientes de revisión", 2], ["Pendientes de revisión", 1]]);
-  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it");
+  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it; the diary Claude wrote in is left out");
   assert.equal(changes[1].prev_body, null, "a first version has none");
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => rows.filter((row) => row.title === "Pendientes de revisión"))), []);
 
@@ -900,7 +937,7 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
   assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);
 
-  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, targets: row.targets, touched: new Date(row.touched) }))];
+  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, folder: row.folder, targets: row.targets, touched: new Date(row.touched) }))];
   assert.equal(chooseReview(items).length, 1);
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
 });

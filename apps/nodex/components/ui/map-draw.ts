@@ -1,5 +1,5 @@
 import type { MapEdge, MapNode } from "@/lib/map/graph";
-import { type Blob, blobs, type Point, type Positions } from "@/lib/map/layout";
+import { type Blob, blobs, pointRadius, type Positions } from "@/lib/map/layout";
 import { isDiaryFolder } from "@/lib/notes/diary";
 import { folderColour } from "./theme";
 
@@ -18,6 +18,8 @@ export type Scene = {
   compact: boolean;
   fonts: { sans: string; display: string };
   rootName: string;
+  // The panel over the map (the note card or sheet) in canvas pixels: no label goes under it.
+  cover?: Box | null;
 };
 
 // The diary is drawn dimmed unless it is the selected note or beside it, so the notes written on purpose stand out.
@@ -45,22 +47,37 @@ const rgba = (hex: string, alpha: number) => {
 export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
 
 /** A point's diameter: 12 plus 5 per connection (4 and 10 on the phone). */
-export const radiusOf = (node: MapNode, compact: boolean) => (compact ? 10 + 4 * node.degree : 12 + 5 * node.degree) / 2;
+export const radiusOf = (node: MapNode, compact: boolean) => (compact ? (10 + 4 * node.degree) / 2 : pointRadius(node.degree));
 
 /** A point's radius on screen, never under 3 px. */
 export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact">) => Math.max(radiusOf(node, scene.compact) * scene.view.k, 3);
 
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
-// The panels over the map: the search on top, the dock at the left, the toggles and the bar at the bottom.
+// The panels over the map: the dock at the left, the zoom at the right, the search on top and, on a phone, the bar below (the zoom sits at the right there too).
+// The search sits in this same free area (map.module.css `.top`), so the search, the fit and the window share one centre.
 export const mapInsets = (width: number): Insets =>
-  width < 700 ? { top: 150, right: 20, bottom: 112, left: 20 } : { top: 88, right: 48, bottom: 88, left: 104 };
+  width < 700 ? { top: 84, right: 64, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 104 };
 
-// An island's capital label, in screen pixels: it does not scale with the map, so the fit makes room for it.
-const islandLabelWidth = (folder: string, count: number) => (folder.length + String(count).length + 1) * 10 + 16;
+// The rectangle a label may sit in: the free area, with its top reaching just under the search.
+const labelArea = (width: number, height: number): Box => {
+  const inset = mapInsets(width);
+  return { x0: inset.left, y0: inset.top - 20, x1: width - inset.right, y1: height - inset.bottom };
+};
+
+/** An island's name: the last segment of its folder path, in capitals («EDNET» for «Trabajo/Iridian/EdNet»). */
+export const islandName = (folder: string, rootName: string) => (folder === "" ? rootName : (folder.split("/").pop() ?? folder)).toUpperCase();
+
+const TITLE_LENGTH = 32;
+
+/** A title as drawn on the canvas: past 32 characters it ends in «…». */
+export const clipTitle = (title: string) => (title.length > TITLE_LENGTH ? `${title.slice(0, TITLE_LENGTH - 1).trimEnd()}…` : title);
+
+// An island name's width in screen pixels: it does not scale with the map, so the fit makes room for it.
+const islandLabelWidth = (name: string) => name.length * 10 + 16;
 
 /** The view that shows every point, island and island label inside the panels; a map of one to three notes is not blown up. */
-export function fitView(nodes: MapNode[], positions: Positions, width: number, height: number, inset: number | Insets = 40): View {
+export function fitView(nodes: MapNode[], positions: Positions, width: number, height: number, inset: number | Insets = 40, rootName = "Raíz"): View {
   const pad = typeof inset === "number" ? { top: inset, right: inset, bottom: inset, left: inset } : inset;
   const points = nodes.flatMap((node) => (positions[node.id] ? [positions[node.id]] : []));
   if (points.length === 0 || width === 0) return { x: width / 2, y: height / 2, k: 1 };
@@ -76,10 +93,10 @@ export function fitView(nodes: MapNode[], positions: Positions, width: number, h
       const ring = island.outlines.flat();
       const ix = ring.map((p) => p.x);
       const centre = (Math.min(...ix) + Math.max(...ix)) / 2;
-      const half = islandLabelWidth(island.folder, island.count) / 2 / k;
+      const half = islandLabelWidth(islandName(island.folder, rootName)) / 2 / k;
       x0 = Math.min(x0, centre - half);
       x1 = Math.max(x1, centre + half);
-      y0 = Math.min(y0, Math.min(...ring.map((p) => p.y)) - 10 / k);
+      y0 = Math.min(y0, Math.min(...ring.map((p) => p.y)) - 24 / k);
     }
     return { x0, x1, y0, y1 };
   };
@@ -171,72 +188,78 @@ function rankedNodes(nodes: MapNode[], selectedId: string | null, near: Set<stri
   return entry;
 }
 
-const shapesOf = new WeakMap<Positions, { nodes: MapNode[]; signature: number; shapes: Blob[] }>();
+const shapesOf = new WeakMap<Positions, { nodes: MapNode[]; shapes: Blob[] }>();
+
+// The islands change only when a point moves in map units, not when the view pans. Labels never shape them.
+function shapesFor(scene: Scene) {
+  const cached = shapesOf.get(scene.positions);
+  if (cached && cached.nodes === scene.nodes) return cached.shapes;
+  const shapes = blobs(scene.nodes, scene.positions);
+  shapesOf.set(scene.positions, { nodes: scene.nodes, shapes });
+  return shapes;
+}
 
 /**
- * Decides every label before anything is drawn. Each island's name is reserved first, centred above its topmost
- * point; then note titles by priority, beside their point if they can, below or above or none when no spot is free;
- * then each island is shaped round its points, its title boxes and its name, so nothing sits outside its island.
+ * Decides every label before anything is drawn. Each island's name is reserved first, centred on the top of its
+ * outline and never outside the free area; then note titles by priority, beside their point if they can, below or
+ * above, and left out when no spot is free. The islands are shaped by the points alone.
  */
 export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<string>) {
   const { view, positions, selectedId } = scene;
   const { sx, sy } = toScreen(view);
   const onScreen = (x: number, y: number) => x > -MARGIN && x < scene.width + MARGIN && y > -MARGIN / 2 && y < scene.height + MARGIN / 2;
+  const area = labelArea(scene.width, scene.height);
+  const inside = (box: Box) => box.x0 >= area.x0 && box.x1 <= area.x1 && box.y0 >= area.y0 && box.y1 <= area.y1;
   const taken = new Taken();
+  if (scene.cover) taken.add(scene.cover);
   for (const node of scene.nodes) {
     const at = positions[node.id];
     if (!at || !onScreen(sx(at.x), sy(at.y))) continue;
     const r = screenRadius(node, scene) + 2;
     taken.add({ x0: sx(at.x) - r, y0: sy(at.y) - r, x1: sx(at.x) + r, y1: sy(at.y) + r });
   }
-  // A box as the map units the island is shaped in: a line along its middle.
-  const extra = new Map<string, Point[]>();
-  // On a phone the map is drawn small and a title's box would string the island into beads: it hugs its points only.
-  const shape = (folder: string | null, box: Box) => {
-    if (folder === null || scene.compact) return;
-    const spots = extra.get(folder) ?? [];
-    extra.set(folder, spots);
-    for (let x = box.x0; x < box.x1 + 20; x += 20) spots.push({ x: (Math.min(x, box.x1) - view.x) / view.k, y: ((box.y0 + box.y1) / 2 - view.y) / view.k });
-  };
 
+  const shapes = scene.groups ? shapesFor(scene) : [];
   const groups: { folder: string; text: string; x: number; y: number }[] = [];
   const size = scene.compact ? 10 : 12;
   ctx.letterSpacing = GROUP_SPACING;
-  const members = new Map<string, MapNode[]>();
-  for (const node of scene.nodes) if (node.folder !== null && positions[node.id]) members.set(node.folder, [...(members.get(node.folder) ?? []), node]);
-  if (scene.groups) {
-    for (const [folder, notes] of members) {
-      const text = `${(folder === "" ? scene.rootName : folder).toUpperCase()}  ${notes.length}`;
-      const w = widthOf(ctx, groupFont(scene), text);
-      const top = notes.reduce((best, node) => (positions[node.id].y < positions[best.id].y ? node : best));
-      const x = Math.min(Math.max(sx(positions[top.id].x), w / 2 + 8), scene.width - w / 2 - 8);
-      const y = sy(positions[top.id].y) - screenRadius(top, scene) - size / 2 - 12;
-      // Centred above the topmost point; sideways or higher only when that spot is taken.
-      const spots = [0, 1, 2].flatMap((rung) => [0, 0.55, -0.55, 1.1, -1.1].map((side) => ({ x: x + side * w, y: y - rung * (size + 8) })));
-      const boxOf = (c: Point): Box => ({ x0: c.x - w / 2 - 4, y0: c.y - size / 2 - 3, x1: c.x + w / 2 + 4, y1: c.y + size / 2 + 3 });
-      const spot = spots.find((candidate) => taken.free(boxOf(candidate))) ?? spots[0];
-      taken.add(boxOf(spot));
-      shape(folder, boxOf(spot));
-      groups.push({ folder, text, x: spot.x, y: spot.y });
+  for (const shape of shapes) {
+    const text = islandName(shape.folder, scene.rootName);
+    const w = widthOf(ctx, groupFont(scene), text);
+    const ring = shape.outlines.flat().map((p) => ({ x: sx(p.x), y: sy(p.y) }));
+    if (ring.length === 0) continue;
+    const [minX, maxX] = [Math.min(...ring.map((p) => p.x)), Math.max(...ring.map((p) => p.x))];
+    const top = ring.reduce((best, p) => (p.y < best.y ? p : best));
+    // Hugging the outline's top; sideways or one rung higher only when that spot is taken.
+    const spots = [0, 1].flatMap((rung) => [0, 0.55, -0.55, 1.1, -1.1].map((side) => ({ x: top.x + side * w, rung })));
+    for (const spot of spots) {
+      const x = Math.min(Math.max(spot.x, area.x0 + w / 2 + 4), area.x1 - w / 2 - 4);
+      const reach = ring.filter((p) => Math.abs(p.x - x) <= w / 2);
+      const y = Math.min(...(reach.length > 0 ? reach : ring).map((p) => p.y)) - 8 - size / 2 - spot.rung * (size + 8);
+      const box: Box = { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 };
+      if (box.x1 <= minX || box.x0 >= maxX || !inside(box) || !taken.free(box)) continue;
+      taken.add(box);
+      groups.push({ folder: shape.folder, text, x, y });
+      break;
     }
   }
   ctx.letterSpacing = "0px";
 
-  const titles: { node: MapNode; x: number; y: number; size: number; bold: boolean }[] = [];
-  let hiding = false;
-  let seen = 0;
+  const titles: { node: MapNode; text: string; x: number; y: number; size: number; bold: boolean }[] = [];
+  const limit = scene.compact ? TITLES_ON_PHONE : TITLES_ZOOMED_OUT;
+  let plain = 0;
   const { order, hub } = rankedNodes(scene.nodes, selectedId, near);
   for (const node of order) {
     if (!positions[node.id]) continue;
-    const important = node.id === selectedId || near.has(node.id);
-    // Zoomed out, only the most connected notes are named.
-    if (!important && (hiding || (view.k < 0.5 && ++seen > (scene.compact ? TITLES_ON_PHONE : TITLES_ZOOMED_OUT)))) continue;
+    const selected = node.id === selectedId;
+    // Zoomed out, only so many of the most connected notes are named; the selected note and its neighbours always are.
+    if (!selected && !near.has(node.id) && view.k < 0.5 && plain >= limit) continue;
     const [x, y] = [sx(positions[node.id].x), sy(positions[node.id].y)];
     if (!onScreen(x, y)) continue;
-    const selected = node.id === selectedId;
     const bold = selected || node.degree >= hub;
     const fontSize = selected ? 15 : scene.compact ? 12 : 13;
-    const half = widthOf(ctx, labelFont(node, bold, fontSize, scene), node.title) / 2 + 2;
+    const text = clipTitle(node.title);
+    const half = widthOf(ctx, labelFont(node, bold, fontSize, scene), text) / 2 + 2;
     const r = screenRadius(node, scene);
     const [w, h] = [half * 2, fontSize + 2];
     // Beside the point first (right, left), then below, above and the four diagonals.
@@ -247,23 +270,15 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
       { x0: x - half, y0: y - r - 7 - h, x1: x + half, y1: y - r - 7 },
       ...[1, -1].flatMap((side) => [1, -1].map((down) => ({ x0: x + side * (r + 4) - (side < 0 ? w : 0), y0: down > 0 ? y + r + 2 : y - r - 2 - h, x1: x + side * (r + 4) + (side > 0 ? w : 0), y1: down > 0 ? y + r + 2 + h : y - r - 2 })))
     ];
-    const box = spots.find((candidate) => candidate.x0 >= 4 && candidate.x1 <= scene.width - 4 && taken.free(candidate)) ?? (selected ? spots[0] : null);
-    if (!box) {
-      hiding = true;
-      continue;
-    }
+    // The selected note is named even where a spot is crowded: it takes the first spot on the canvas.
+    const box =
+      spots.find((candidate) => inside(candidate) && taken.free(candidate)) ??
+      (selected ? (spots.find((candidate) => candidate.x0 >= 4 && candidate.x1 <= scene.width - 4 && candidate.y0 >= 0 && candidate.y1 <= scene.height) ?? spots[0]) : null);
+    if (!box) continue;
     taken.add(box);
-    shape(node.folder, box);
-    titles.push({ node, x: (box.x0 + box.x1) / 2, y: box.y0 + 1, size: fontSize, bold });
+    if (!selected && !near.has(node.id)) plain++;
+    titles.push({ node, text, x: (box.x0 + box.x1) / 2, y: box.y0 + 1, size: fontSize, bold });
   }
-
-  if (!scene.groups) return { groups, titles, shapes: [] as Blob[] };
-  // The islands change only when a point or a title box moves in map units, not when the view pans.
-  const signature = [...extra.values()].reduce((sum, spots) => sum + spots.reduce((inner, p) => inner + Math.round(p.x) * 3 + Math.round(p.y) * 7, spots.length), 0);
-  const cached = shapesOf.get(positions);
-  if (cached && cached.nodes === scene.nodes && cached.signature === signature) return { groups, titles, shapes: cached.shapes };
-  const shapes = blobs(scene.nodes, positions, extra);
-  shapesOf.set(positions, { nodes: scene.nodes, signature, shapes });
   return { groups, titles, shapes };
 }
 
@@ -353,11 +368,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   }
   ctx.letterSpacing = "0px";
   ctx.textBaseline = "top";
-  for (const { node, x, y, size, bold } of labels.titles) {
+  for (const { node, text, x, y, size, bold } of labels.titles) {
     ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
     ctx.font = labelFont(node, bold, size, scene);
     ctx.fillStyle = node.folder === null ? PENDING_TEXT : bold ? INK : BODY;
-    ctx.fillText(node.title, x, y);
+    ctx.fillText(text, x, y);
   }
   ctx.globalAlpha = 1;
 }

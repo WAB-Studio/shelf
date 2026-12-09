@@ -10,7 +10,7 @@ export type ReviewItem =
   | ({ kind: "hint"; noteId: string; title: string; otherId: string; otherTitle: string } & Touched)
   | ({ kind: "stale"; noteId: string; title: string; lines: number; since: string } & Touched)
   | ({ kind: "replaced"; noteId: string; title: string; replacedId: string; replacedTitle: string; byId: string; byTitle: string } & Touched)
-  | ({ kind: "pending"; noteId: string; title: string; targets: string[] } & Touched);
+  | ({ kind: "pending"; noteId: string; title: string; folder: string; targets: string[] } & Touched);
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

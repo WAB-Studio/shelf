@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { agoUnit } from "./ago";
+import { agoUnit, isJustNow } from "./ago";
 
 const now = new Date("2026-11-28T12:00:00Z");
 const before = (seconds: number) => new Date(now.getTime() - seconds * 1000);
@@ -23,4 +23,10 @@ test("360 to 364 days is already a year", () => {
 test("a moment ago, or a clock a little ahead, stays in minutes", () => {
   assert.equal(agoUnit(before(20), now), "minute");
   assert.equal(agoUnit(before(-90), now), "minute");
+});
+
+test("under a minute is just now", () => {
+  assert.equal(isJustNow(before(0), now), true);
+  assert.equal(isJustNow(before(59), now), true);
+  assert.equal(isJustNow(before(60), now), false);
 });

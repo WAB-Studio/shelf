@@ -134,3 +134,8 @@ cómo funciona todo, nada es simple».
 - El diseño «móvil primero» estirado a tablet y escritorio. (#4)
 - Un tipo de cliente premarcado («Uñas») y textos atados a un solo oficio. (#160)
 - Un interruptor encendido por defecto que perjudica al usuario real: se retiró por ser «una medida vaga que perjudica al salón». (4213536, D64)
+- En Nodex, los controles y cifras que nadie pidió: «Ver grupos», «Solo vecinas», la leyenda de carpetas y la barra
+  «42 notas · 73 conexiones» del mapa («aca nada me sirve»); la columna de la nota que repetía los vecinos del margen;
+  el mapa local sin clic. Regla: un elemento entra solo si responde a una tarea que la persona hace; un contador, una
+  leyenda o un interruptor «por si acaso» es el defecto típico de una interfaz hecha con IA («cosas que no dan ningún
+  valor, que es el problema de la IA», 2026-12-09).

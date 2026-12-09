@@ -6,8 +6,15 @@ export type SecretHit = { line: number; kind: SecretKind };
 // Accents folded away, so «contraseña» and «contrasena» are one word.
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+// The words that name a secret.
+const WORDS = "contrasena|clave|password|passcode|passphrase|pin|cvv|token|api[ _-]?key|secret|secreto";
+
 // A word that names a secret, then `:` or `=` and something on the same line. The word alone never matches.
-const LABEL = /(?<![\p{L}\p{N}])(?:contrasena|clave|password|pin|cvv|token|api[ _-]?key|secret|secreto)[\s*_"']*[:=]\s*[^\s*_"']/u;
+const LABEL = new RegExp(`(?<![\\p{L}\\p{N}])(?:${WORDS})[\\s*_"']*[:=]\\s*[^\\s*_"']`, "u");
+
+// The same with up to four words between («clave del wifi: hunter22»). A sentence after the colon is prose, so the value
+// must be one word of four characters or more that closes the line.
+const NAMED = new RegExp(`(?<![\\p{L}\\p{N}])(?:${WORDS})(?:\\s+[\\p{L}\\p{N}_-]+){1,4}[\\s*_"']*[:=]\\s*[^\\s*_"']{4,}[*_"'.,;]*\\s*$`, "u");
 
 const TOKENS = [/(?<![\p{L}\p{N}])sk-[\w-]{16,}/u, /(?<![\p{L}\p{N}])gh[pousr]_\w{20,}/u, /eyJ[\w-]+\.[\w-]+\.[\w-]+/u, /-----BEGIN [A-Z ]*KEY-----/u];
 
@@ -51,7 +58,7 @@ function hasAccount(line: string): boolean {
 
 function kindOf(line: string): SecretKind | null {
   const folded = fold(line);
-  if (LABEL.test(folded)) return "label";
+  if (LABEL.test(folded) || NAMED.test(folded)) return "label";
   if (hasCard(line)) return "card";
   if (TOKENS.some((pattern) => pattern.test(line))) return "token";
   if (hasAccount(folded)) return "account";
