@@ -1,5 +1,8 @@
+import { accessTokenVerifier, unavailable } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
+import { isEmailAllowed } from "@/lib/auth";
+import { supabaseConfig } from "@/lib/env";
 import { bearerOf } from "@/lib/key-format";
 import { sha256Hex } from "@/lib/hash";
 import { keyOwner } from "@/lib/keys";
@@ -9,14 +12,17 @@ import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 export const runtime = "nodejs";
 
 // The owner each request resolved, read back by `verify`: resolving twice would stamp the key twice.
-const resolved = new WeakMap<Request, { owner: string; keyHash: string }>();
+const resolved = new WeakMap<Request, { owner: string; keyHash?: string }>();
 
-// Only a Nodex key opens this door (RNC-07), and no cookie is read. An unknown and a revoked key answer the same 401.
+// A Nodex key (RNC-07) or an invited person's Supabase access token opens this door, and no cookie is read. An unknown
+// and a revoked key answer the same 401. A token carries no key hash, so `read_secret`, whose log names the key, refuses it.
 async function verify(request: Request) {
   const caller = resolved.get(request);
   if (!caller) return undefined;
   return { token: "redacted", clientId: caller.owner, scopes: [], extra: { ownerUserId: caller.owner, keyHash: caller.keyHash } };
 }
+
+const signedInUser = accessTokenVerifier(supabaseConfig, isEmailAllowed);
 
 const handler = buildHandler();
 
@@ -35,6 +41,10 @@ function doorFor(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
+  const signedIn = await signedInUser(request.headers.get("authorization"));
+  if (signedIn === "unavailable") return unavailable();
+  if (signedIn) resolved.set(request, { owner: signedIn.id });
+
   const bearer = bearerOf(request.headers.get("authorization"));
   let owner: string | null = null;
   try {

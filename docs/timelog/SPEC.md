@@ -138,6 +138,10 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   «Por clase», then Sitios, Proyectos and Claude; under 1100 they stack in that order. The top line holds ‹ title › and
   «Actualizado hace…»; the total is no longer written beside the title. Durations are set in the sans with tabular figures; a
   site's bar takes its site's class colour. Extends RT-34. (2026-11-19, variant «A · Tablero»: «A es el mejor»)
+- [x] **RT-36** An invited person's Supabase access token (`Authorization: Bearer <token>`, the shared project's email
+  sign-in) opens the upload and the MCP server as that person, as their key does: signature, expiry, issuer, audience and
+  role are checked, and an address off RT-08's list is refused. Widens RT-03 and RT-07, whose key path is unchanged.
+  (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
 
 ### Non-functional requirements
 

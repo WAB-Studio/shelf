@@ -31,6 +31,7 @@ import {
 import {
   HARNESS_BASE_URL,
   HARNESS_EMAIL,
+  HARNESS_MEMBER_EMAIL,
   cookieHeader,
   harnessSession,
   mintedThisRun,
@@ -1018,6 +1019,7 @@ void (async () => {
     await alertDescriptionSuite();
     await mcpClassesSuite();
     await deliveryLocationSuite();
+    await mcpAccessTokenSuite();
   } catch (error) {
     assert(
       next("the run completed"),
@@ -1988,28 +1990,41 @@ async function alertDescriptionSuite(): Promise<void> {
   );
 }
 
+// One JSON-RPC call to /mcp and the frame it answered, whether the server replied in JSON or as an event stream.
+async function mcpPost(authorization: string, method: string, params?: unknown): Promise<{ status: number; frame: string }> {
+  const response = await fetch(`${HARNESS_BASE_URL}/mcp`, {
+    method: "POST",
+    headers: { authorization, "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }),
+  });
+  const raw = await response.text();
+  const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+  return { status: response.status, frame };
+}
+
+// A Claude key of the harness user's, tracked for the cleanup.
+async function mcpKey(userId: string): Promise<string> {
+  const claims = JSON.stringify({ sub: userId, role: "authenticated", aud: "authenticated" });
+  const id = randomUUID();
+  const token = `whk_${randomBytes(32).toString("base64url")}`;
+  await fixtureSql.begin(async (tx) => {
+    await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+    await tx`
+      insert into webhook_credentials (id, owner_user_id, name, token_hash, purpose)
+      values (${id}, ${userId}, ${"Harness HTTP mcp key"}, ${createHash("sha256").update(token).digest("hex")}, 'mcp')`;
+  });
+  track("webhook_credentials", id);
+  return token;
+}
+
 // RF-225: the live server declares the classes a client's permission prompt reads. Its own suite, called last, so its H numbers
 // land after every other one.
 async function mcpClassesSuite(): Promise<void> {
   const userId = httpUserId;
   if (!userId) throw new Error("mcpClassesSuite ran before the session was read");
-  const claims = JSON.stringify({ sub: userId, role: "authenticated", aud: "authenticated" });
-  const id = randomUUID();
-  const mcpToken = `whk_${randomBytes(32).toString("base64url")}`;
-  await fixtureSql.begin(async (tx) => {
-    await tx`select set_config('request.jwt.claims', ${claims}, true)`;
-    await tx`
-      insert into webhook_credentials (id, owner_user_id, name, token_hash, purpose)
-      values (${id}, ${userId}, ${"Harness HTTP mcp key"}, ${createHash("sha256").update(mcpToken).digest("hex")}, 'mcp')`;
-  });
-  track("webhook_credentials", id);
-  const listed = await fetch(`${HARNESS_BASE_URL}/mcp`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${mcpToken}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-  });
-  const raw = await listed.text();
-  const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+  const mcpToken = await mcpKey(userId);
+  const listed = await mcpPost(`Bearer ${mcpToken}`, "tools/list");
+  const frame = listed.frame;
   const exposed: { name: string; title?: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } }[] =
     frame ? (JSON.parse(frame).result?.tools ?? []) : [];
   const destructive = (name: string) => exposed.find((one) => one.name === name)?.annotations?.destructiveHint === true;
@@ -2159,5 +2174,53 @@ async function deliveryLocationSuite(): Promise<void> {
     );
   } finally {
     await new Promise<void>((done) => stub.close(() => done()));
+  }
+}
+
+// One sign-in for every app: an invited person's Supabase access token opens /mcp as that person, with the scope their
+// own Claude key has, for the owner and the member alike; a token of someone off the list, or one altered after Auth
+// signed it to name someone else, opens nothing.
+async function mcpAccessTokenSuite(): Promise<void> {
+  const [owner, member] = await Promise.all([harnessSession(), harnessSession(HARNESS_MEMBER_EMAIL)]);
+  const [ownerKey, memberKey] = await Promise.all([mcpKey(owner.user.id), mcpKey(member.user.id)]);
+  const listAccounts = async (authorization: string): Promise<{ status: number; ids: string[] | null }> => {
+    const { status, frame } = await mcpPost(authorization, "tools/call", { name: "list_accounts", arguments: {} });
+    const text = frame ? JSON.parse(frame).result?.content?.[0]?.text : undefined;
+    const rows: unknown = text ? JSON.parse(text) : null;
+    return { status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
+  };
+
+  // This lane's two addresses leave the list for the uninvited probe and are put back for the rest; the finally
+  // leaves the list as it found them.
+  const emails = [HARNESS_EMAIL, HARNESS_MEMBER_EMAIL];
+  const listed = (await fixtureSql<{ email: string }[]>`
+    delete from allowed_emails where email in ${fixtureSql(emails)} returning email`).map((row) => row.email);
+  try {
+    const uninvited = await listAccounts(`Bearer ${owner.access_token}`);
+    await fixtureSql`insert into allowed_emails (email) select unnest(${emails}::text[])`;
+    const [head, payload, signature] = owner.access_token.split(".");
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
+    const altered = `${head}.${Buffer.from(JSON.stringify({ ...claims, sub: member.user.id })).toString("base64url")}.${signature}`;
+    const [byToken, byKey, byMember, byMemberKey, byAltered] = await Promise.all([
+      listAccounts(`Bearer ${owner.access_token}`),
+      listAccounts(`Bearer ${ownerKey}`),
+      listAccounts(`Bearer ${member.access_token}`),
+      listAccounts(`Bearer ${memberKey}`),
+      listAccounts(`Bearer ${altered}`),
+    ]);
+    const same = (a: { ids: string[] | null }, b: { ids: string[] | null }) => a.ids !== null && JSON.stringify(a.ids) === JSON.stringify(b.ids);
+    assert(
+      next("/mcp opens to an invited person's access token with exactly the accounts their own key sees, owner and member alike"),
+      byToken.status === 200 && byMember.status === 200 && (byToken.ids?.length ?? 0) > 0 && same(byToken, byKey) && same(byMember, byMemberKey),
+      `owner: token ${byToken.status} with ${byToken.ids?.length} accounts, key ${byKey.ids?.length}; member: token ${byMember.status} with ${byMember.ids?.length}, key ${byMemberKey.ids?.length}`,
+    );
+    assert(
+      next("/mcp refuses with 401 an access token altered after signing, and one of a person off the list"),
+      byAltered.status === 401 && uninvited.status === 401,
+      `altered ${byAltered.status}, uninvited ${uninvited.status}`,
+    );
+  } finally {
+    await fixtureSql`delete from allowed_emails where email in ${fixtureSql(emails)}`;
+    if (listed.length > 0) await fixtureSql`insert into allowed_emails (email) select unnest(${listed}::text[])`;
   }
 }

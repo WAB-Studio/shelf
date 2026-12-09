@@ -337,6 +337,10 @@ model does not stop a second.
   renderer (`rehype-raw` or any other) is installed. (2026-11-28, the user)
 - [x] **RNC-09** The map stays interactive (a frame under 32 ms while dragging) with 2 000 points and 6 000 lines on the
   desktop.
+- [x] **RNC-10** An invited person's Supabase access token (`Authorization: Bearer <token>`, the shared project's email
+  sign-in) also opens the MCP door as that person: signature, expiry, issuer, audience and role are checked, an address off
+  RC-27's list is refused, and `read_secret`, whose log names a key, still asks for one. Widens RNC-07, whose key path is
+  unchanged. (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
 
 ### Retired
 

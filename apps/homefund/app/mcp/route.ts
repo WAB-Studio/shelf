@@ -1,6 +1,9 @@
+import { accessTokenVerifier, unavailable } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
-import { resolveWebhookCredential, type ResolvedWebhookCredential } from "@/db/queries/webhook-credentials";
+import { isEmailAllowed } from "@/db/queries/allowlist";
+import { resolveWebhookCredential } from "@/db/queries/webhook-credentials";
+import { env } from "@/lib/env";
 import { buildHandler, ISSUER, RESOURCE_METADATA_PATH } from "@/lib/mcp/server";
 import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 
@@ -8,17 +11,22 @@ export const runtime = "nodejs";
 
 const BEARER = /^Bearer\s+(.+)$/i;
 
-// The credential each request resolved, read back by `verify`: resolving twice would count twice
-// against the key's per-minute window.
-const resolved = new WeakMap<Request, ResolvedWebhookCredential>();
+// Who each request resolved to, read back by `verify`: resolving twice would count twice against the key's
+// per-minute window.
+const resolved = new WeakMap<Request, { clientId: string; ownerUserId: string }>();
 
-// Only a key minted for Claude opens this door (RF-144): a webhook key never does, and no cookie is
-// read. An unknown and a revoked key answer the same 401, so a key's state never leaks.
+// A key minted for Claude (RF-144) or an invited person's Supabase access token opens this door: a webhook key
+// never does, and no cookie is read. An unknown and a revoked key answer the same 401, so a key's state never leaks.
 async function verify(request: Request) {
-  const credential = resolved.get(request);
-  if (!credential) return undefined;
-  return { token: "redacted", clientId: credential.credentialId, scopes: [], extra: { ownerUserId: credential.ownerUserId } };
+  const caller = resolved.get(request);
+  if (!caller) return undefined;
+  return { token: "redacted", clientId: caller.clientId, scopes: [], extra: { ownerUserId: caller.ownerUserId } };
 }
+
+const signedInUser = accessTokenVerifier(
+  { url: env.NEXT_PUBLIC_SUPABASE_URL, publishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY },
+  isEmailAllowed,
+);
 
 const handler = buildHandler();
 
@@ -33,17 +41,21 @@ function doorFor(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
+  const signedIn = await signedInUser(request.headers.get("authorization"));
+  if (signedIn === "unavailable") return unavailable();
+  if (signedIn) resolved.set(request, { clientId: "supabase-session", ownerUserId: signedIn.id });
+
   // claude.ai keeps `Authorization` for its own OAuth and drops a custom one, so a connector there
   // carries the key in `X-API-Key`.
   const bearer =
     request.headers.get("authorization")?.match(BEARER)?.[1]?.trim() ||
     request.headers.get("x-api-key")?.trim();
-  const credential = bearer ? await resolveWebhookCredential(bearer, "mcp") : null;
+  const credential = signedIn === undefined && bearer ? await resolveWebhookCredential(bearer, "mcp") : null;
   // A live key over its window is not a bad key: 429 tells the client to wait, not to sign in again.
   if (credential?.throttled) {
     return Response.json({ error: "rate_limited" }, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } });
   }
-  if (credential) resolved.set(request, credential);
+  if (credential) resolved.set(request, { clientId: credential.credentialId, ownerUserId: credential.ownerUserId });
   const response = await doorFor(request)(request);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");

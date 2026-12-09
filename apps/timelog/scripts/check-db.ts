@@ -301,3 +301,16 @@ test("a person reads no allowed email, and anon reads no table of the app (RNT-0
     );
   }
 });
+
+test("an upload under a verified session writes that person's days alone, and no API role can name a person (RT-02, RNT-01)", async () => {
+  const on = "2026-10-25";
+  const uploadFor = (who: Person, days: unknown) =>
+    db<{ written: number }[]>`select timelog.replace_days_for(${who.id}, 'nexus', ${JSON.stringify(days)}::jsonb) as written`.then((rows) => rows[0].written);
+
+  assert.equal(await uploadFor(ana, [{ day: on, apps: [{ app: "Nexus.exe", seconds: 30 }, { app: "Code.exe", seconds: 60 }] }]), 2);
+  assert.equal(await uploadFor(ana, [{ day: on, apps: [{ app: "Nexus.exe", seconds: 90 }] }]), 1);
+  assert.deepEqual(await appsOf(ana, on), [{ app: "Nexus.exe", seconds: 90 }]);
+  assert.deepEqual(await appsOf(beto, on), []);
+
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`select timelog.replace_days_for(${beto.id}, 'pc', '[]'::jsonb)`)), denied);
+});
