@@ -84,6 +84,11 @@ export function PageHeader({ title, meta, actions }: { title: string; meta?: str
   );
 }
 
+// A link inside a sentence.
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className={styles.inlineLink}>{children}</Link>;
+}
+
 // A GET search: one field with its glass; Enter sends it. `keep` are the filters that travel along.
 export function SearchBar({ action, label, defaultValue, keep }: { action: string; label: string; defaultValue: string; keep: Record<string, string> }) {
   return (

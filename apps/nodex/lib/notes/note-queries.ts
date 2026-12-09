@@ -70,20 +70,21 @@ export async function readNote(id: string, { backlinks: withBacklinks = true, bo
 }
 
 export type VersionEntry = { version: number; savedAt: Date; savedFrom: Source; size: number; title: string; folder: string };
-export type History = { id: string; title: string; current: number; versions: VersionEntry[]; chosen: { version: number; body: string } | null };
+export type History = { id: string; title: string; current: number; versions: VersionEntry[]; chosen: { version: number; body: string; previous: string | null } | null };
 
-// RC-07: every version of a live note, the current one first, and the body of the one asked for.
+// RC-07, RC-63: every version of a live note, the current one first, and the body of the one asked for with the one before it.
 export async function readHistory(id: string, chosen: number | null): Promise<History | null> {
   if (!idSchema.safeParse(id).success) return null;
   const [row] = await withNodexDb((tx) =>
-    tx.execute<{ title: string; current: number; versions: { version: number; saved_at: string; saved_from: Source; size: number; title: string; folder: string }[]; body: string | null }>(
+    tx.execute<{ title: string; current: number; versions: { version: number; saved_at: string; saved_from: Source; size: number; title: string; folder: string }[]; body: string | null; previous: string | null }>(
       sql`with v as (
                 select k.version, k.saved_at, k.saved_from, char_length(k.body) as size, k.title, k.folder, k.body from nodex.notes k where k.id = ${id}
                 union all
                 select b.version, b.saved_at, b.saved_from, char_length(b.body), b.title, b.folder, b.body from nodex.note_versions b where b.note_id = ${id})
           select n.title, n.version as current,
                  coalesce((select jsonb_agg(to_jsonb(v) - 'body' order by v.version desc) from v), '[]'::jsonb) as versions,
-                 (select v.body from v where v.version = ${chosen}) as body
+                 (select v.body from v where v.version = ${chosen}) as body,
+                 (select v.body from v where v.version = ${chosen}::integer - 1) as previous
             from nodex.notes n
            where n.id = ${id} and n.deleted_at is null`,
     ),
@@ -94,7 +95,7 @@ export async function readHistory(id: string, chosen: number | null): Promise<Hi
     title: row.title,
     current: row.current,
     versions: row.versions.map((entry) => ({ version: entry.version, savedAt: new Date(entry.saved_at), savedFrom: entry.saved_from, size: entry.size, title: entry.title, folder: entry.folder })),
-    chosen: chosen !== null && row.body !== null ? { version: chosen, body: row.body } : null,
+    chosen: chosen !== null && row.body !== null ? { version: chosen, body: row.body, previous: row.previous } : null,
   };
 }
 

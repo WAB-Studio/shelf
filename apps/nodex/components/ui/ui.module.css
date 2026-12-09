@@ -344,6 +344,12 @@ a.brand:hover {
   overflow: hidden;
 }
 
+.inlineLink {
+  color: var(--cb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .tags {
   margin: 0;
   color: var(--cb-accent);

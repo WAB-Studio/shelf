@@ -7,7 +7,7 @@ import { NoteEditor } from "@/components/screens/note-editor";
 import { TopicHints } from "@/components/screens/topic-hints";
 import { SecretsPanel } from "@/components/screens/secrets-panel";
 import { NoteMenu } from "@/components/screens/note-menu";
-import { ButtonLink, EmptyState, FolderChip, MarginSection, NeighbourRow, NoteFrame, NoteTitle, Notice, Row, TagLinks, Text } from "@/components/ui";
+import { ButtonLink, EmptyState, FolderChip, MarginSection, NeighbourRow, NoteFrame, NoteTitle, Notice, Row, TagLinks, Text, TextLink } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { readHints } from "@/lib/notes/hint-queries";
 import { neighboursOf } from "@/lib/notes/neighbours";
@@ -102,7 +102,13 @@ export default async function NotePage({ params, searchParams }: Props) {
             {longer ? <Notice text={t("current")} links={current.map(ref)} /> : null}
             <TopicHints noteId={note.id} hints={hints} />
             <NoteTitle>{note.title}</NoteTitle>
-            <Text>{t("saved", { when: format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) }), from })}</Text>
+            <Text>
+              {t.rich("saved", {
+                when: format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) }),
+                from,
+                history: (chunks) => <TextLink href={`/notas/${noteId}/historial?v=${version}`}>{chunks}</TextLink>,
+              })}
+            </Text>
             {note.tags.length > 0 ? <TagLinks label={t("tags")} tags={note.tags} /> : null}
           </>
         }

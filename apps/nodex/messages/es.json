@@ -155,7 +155,7 @@
     "back": "Volver al mapa"
   },
   "note": {
-    "saved": "Guardada {when} · desde {from}",
+    "saved": "Guardada {when} · <history>desde {from}</history>",
     "fromWeb": "la web",
     "fromClaude": "Claude",
     "edit": "Editar",
@@ -222,14 +222,21 @@
     "creating": "Creando…"
   },
   "history": {
-    "title": "Historial de «{title}»",
-    "entry": "{when} · desde {from} · {size} caracteres",
     "restore": "Restaurar esta",
     "restoring": "Restaurando…",
-    "chosen": "Versión {version}",
     "pick": "Elige una versión para leerla.",
     "back": "Volver a la nota",
-    "currentVersion": "Versión {version} · actual"
+    "title": "Historial de «{title}»",
+    "tab": "Historial · {title}",
+    "entryTitle": "{when} · {from}",
+    "entryMeta": "Versión {version} · {size} caracteres",
+    "entryMetaCurrent": "Versión {version} · actual · {size} caracteres",
+    "version": "Versión {version}",
+    "diffLabel": "Líneas cambiadas",
+    "first": "Primera versión: todo el texto es nuevo.",
+    "noChange": "El texto es el mismo que el de la versión anterior.",
+    "counts": "{added, plural, =0 {sin líneas nuevas} one {# línea nueva} other {# líneas nuevas}} · {removed, plural, =0 {ninguna quitada} one {# quitada} other {# quitadas}}",
+    "full": "Ver la versión completa"
   },
   "trash": {
     "title": "Papelera",
