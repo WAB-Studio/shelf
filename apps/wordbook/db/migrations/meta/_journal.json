@@ -85,6 +85,13 @@
       "when": 1794464313200,
       "tag": "0011_review_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796822042392,
+      "tag": "0012_pin_devices_retired_search_path",
+      "breakpoints": true
     }
   ]
 }
