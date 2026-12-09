@@ -1,5 +1,8 @@
-import { replaceDays } from "@/lib/ingest";
+import { accessTokenOf } from "@repo/supabase-auth/bearer";
+
+import { replaceDays, replaceDaysFor } from "@/lib/ingest";
 import { bearerOf } from "@/lib/key-format";
+import { resolveAccessToken } from "@/lib/keys";
 import { uploadSchema } from "@/lib/upload";
 
 export const runtime = "nodejs";
@@ -10,10 +13,11 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// The uploader's door (RT-02, RT-03, RT-13..RT-19): a key, a JSON body, one statement.
+// The uploader's door (RT-02, RT-03, RT-13..RT-19): a key or an invited person's access token, a JSON body, one statement.
 export async function POST(request: Request): Promise<Response> {
   const key = bearerOf(request.headers.get("authorization"));
-  if (key === null) return json(401, { error: "key" });
+  const accessToken = accessTokenOf(request.headers.get("authorization"));
+  if (key === null && accessToken === null) return json(401, { error: "key" });
 
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return json(413, { error: "size" });
@@ -33,9 +37,13 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { error: "shape", issues: parsed.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })) });
   }
 
-  let written: number | null;
+  let written: number | null = null;
   try {
-    written = await replaceDays(key, parsed.data);
+    if (key !== null) written = await replaceDays(key, parsed.data);
+    else if (accessToken !== null) {
+      const person = await resolveAccessToken(accessToken);
+      if (person !== null) written = await replaceDaysFor(person, parsed.data);
+    }
   } catch (error) {
     // The name only: a driver's message carries the statement and its parameters.
     console.error("ingest failed:", error instanceof Error ? error.name : "unknown");

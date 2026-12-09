@@ -1,15 +1,16 @@
 import { withMcpAuth } from "mcp-handler";
 
-import { resolveKey } from "@/lib/keys";
+import { resolveAccessToken, resolveKey } from "@/lib/keys";
 import { isKey } from "@/lib/key-format";
 import { buildHandler } from "@/lib/mcp/server";
 
 export const runtime = "nodejs";
 
-// The `tl_` key is the only way in (RT-07): no cookie is read, so a browser session alone reaches nothing.
+// A `tl_` key (RT-07) or an invited person's Supabase access token is the way in: no cookie is read, so a browser
+// session alone reaches nothing.
 async function verify(_request: Request, bearer?: string) {
-  if (!bearer || !isKey(bearer)) return undefined;
-  const person = await resolveKey(bearer);
+  if (!bearer) return undefined;
+  const person = isKey(bearer) ? await resolveKey(bearer) : await resolveAccessToken(bearer);
   if (person === null) return undefined;
 
   return { token: "redacted", clientId: "timelog-key", scopes: [], extra: { person } };

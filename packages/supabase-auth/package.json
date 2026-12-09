@@ -1,13 +1,18 @@
 {
   "name": "@repo/supabase-auth",
   "private": true,
+  "scripts": {
+    "check:unit": "node --import tsx --test \"src/**/*.test.ts\""
+  },
   "exports": {
     ".": "./src/index.ts",
+    "./bearer": "./src/bearer.ts",
     "./settle": "./src/settle.ts",
     "./settled-transaction": "./src/settled-transaction.ts"
   },
   "peerDependencies": {
     "@supabase/ssr": "^0.12.5",
+    "@supabase/supabase-js": "^2.112.4",
     "drizzle-orm": "^0.45.2",
     "next": "16.4.6",
     "react": "19.2.8"

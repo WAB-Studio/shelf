@@ -55,6 +55,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm run check:unit -w packages/mcp-oauth
         if: ${{ !cancelled() }}
+      - run: npm run check:unit -w packages/supabase-auth
+        if: ${{ !cancelled() }}
       # Pure functions: they pass with no `.env.local` and no stack.
       - run: npm run check:unit -w apps/homefund
         if: ${{ !cancelled() }}

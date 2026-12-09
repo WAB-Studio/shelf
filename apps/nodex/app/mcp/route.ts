@@ -1,5 +1,8 @@
+import { accessTokenOf, accessTokenVerifier } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
+import { isEmailAllowed } from "@/lib/auth";
+import { supabaseConfig } from "@/lib/env";
 import { bearerOf } from "@/lib/key-format";
 import { sha256Hex } from "@/lib/hash";
 import { keyOwner } from "@/lib/keys";
@@ -9,14 +12,17 @@ import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 export const runtime = "nodejs";
 
 // The owner each request resolved, read back by `verify`: resolving twice would stamp the key twice.
-const resolved = new WeakMap<Request, { owner: string; keyHash: string }>();
+const resolved = new WeakMap<Request, { owner: string; keyHash?: string }>();
 
-// Only a Nodex key opens this door (RNC-07), and no cookie is read. An unknown and a revoked key answer the same 401.
+// A Nodex key (RNC-07) or an invited person's Supabase access token opens this door, and no cookie is read. An unknown
+// and a revoked key answer the same 401. A token carries no key hash, so `read_secret`, whose log names the key, refuses it.
 async function verify(request: Request) {
   const caller = resolved.get(request);
   if (!caller) return undefined;
   return { token: "redacted", clientId: caller.owner, scopes: [], extra: { ownerUserId: caller.owner, keyHash: caller.keyHash } };
 }
+
+const signedInUser = accessTokenVerifier(supabaseConfig, isEmailAllowed);
 
 const handler = buildHandler();
 
@@ -35,15 +41,17 @@ function doorFor(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
+  const accessToken = accessTokenOf(request.headers.get("authorization"));
   const bearer = bearerOf(request.headers.get("authorization"));
   let owner: string | null = null;
   try {
-    owner = bearer ? await keyOwner(bearer) : null;
+    if (accessToken) owner = (await signedInUser(accessToken))?.id ?? null;
+    else owner = bearer ? await keyOwner(bearer) : null;
   } catch {
     // The database did not answer: not a bad key, so not a 401 that would send the client to sign in again.
     return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  if (owner && bearer) resolved.set(request, { owner, keyHash: sha256Hex(bearer) });
+  if (owner) resolved.set(request, { owner, keyHash: bearer ? sha256Hex(bearer) : undefined });
   const response = await doorFor(request)(request);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");

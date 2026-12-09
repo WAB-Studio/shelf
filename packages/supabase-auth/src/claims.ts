@@ -2,7 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 
-export type SessionUser = { id: string; email: string };
+import { userOf, type SessionUser } from "./user";
+
+export type { SessionUser };
 
 // The one shape this module needs from a Supabase client: verified claims.
 // Narrow to `auth.getClaims()` alone, so a stub that never builds a real
@@ -32,14 +34,9 @@ const getVerifiedClaims = cache(async function getVerifiedClaims(
   const { data, error } = await supabase.auth.getClaims();
 
   if (error || !data) return null;
-  const claims = data.claims;
-  // An anonymous sign-in also carries the `authenticated` role.
-  if (claims.is_anonymous) return null;
+  const user = userOf(data.claims);
 
-  const { sub, email } = claims;
-  if (typeof sub !== "string" || typeof email !== "string") return null;
-
-  return { claims, user: { id: sub, email } satisfies SessionUser };
+  return user ? { claims: data.claims, user } : null;
 });
 
 export async function verifiedClaims(createClient: ClientFactory): Promise<{

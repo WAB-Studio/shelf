@@ -29,6 +29,13 @@
       "when": 1793670634207,
       "tag": "0003_day_index_and_bare_urls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796854491425,
+      "tag": "0004_replace_days_for",
+      "breakpoints": true
     }
   ]
 }

@@ -69,7 +69,7 @@ The why: `docs/agentes/historia.md` § Verification.
   when the change reaches `apps/homefund`, `packages/` or the lockfile, and always on the push to `main`. Merge on
   `fast` and `voyager-e2e`; read a red on `main` and fix forward.
 - `fast` is the one seconds-long job: `next typegen` for each app, `typecheck`, `lint`, `check:dict` and `check:unit`
-  (HomeFund, WordBook, TimeLog, `packages/harness-registry`, `packages/mcp-oauth`). It has no database, browser or secret. Name it, never `typecheck`
+  (HomeFund, WordBook, TimeLog, `packages/harness-registry`, `packages/mcp-oauth`, `packages/supabase-auth`). It has no database, browser or secret. Name it, never `typecheck`
   or `lint` alone.
 - `voyager-e2e` runs on a pull request only when it reaches `apps/wordbook`, `packages/`, the lockfile or `ci.yml`, and
   always on a push. Skipped, it does not block the merge.

@@ -31,6 +31,7 @@ import {
 import {
   HARNESS_BASE_URL,
   HARNESS_EMAIL,
+  HARNESS_MEMBER_EMAIL,
   cookieHeader,
   harnessSession,
   mintedThisRun,
@@ -1018,6 +1019,7 @@ void (async () => {
     await alertDescriptionSuite();
     await mcpClassesSuite();
     await deliveryLocationSuite();
+    await mcpAccessTokenSuite();
   } catch (error) {
     assert(
       next("the run completed"),
@@ -1988,21 +1990,27 @@ async function alertDescriptionSuite(): Promise<void> {
   );
 }
 
+// A Claude key of the harness user's, tracked for the cleanup.
+async function mcpKey(userId: string): Promise<string> {
+  const claims = JSON.stringify({ sub: userId, role: "authenticated", aud: "authenticated" });
+  const id = randomUUID();
+  const token = `whk_${randomBytes(32).toString("base64url")}`;
+  await fixtureSql.begin(async (tx) => {
+    await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+    await tx`
+      insert into webhook_credentials (id, owner_user_id, name, token_hash, purpose)
+      values (${id}, ${userId}, ${"Harness HTTP mcp key"}, ${createHash("sha256").update(token).digest("hex")}, 'mcp')`;
+  });
+  track("webhook_credentials", id);
+  return token;
+}
+
 // RF-225: the live server declares the classes a client's permission prompt reads. Its own suite, called last, so its H numbers
 // land after every other one.
 async function mcpClassesSuite(): Promise<void> {
   const userId = httpUserId;
   if (!userId) throw new Error("mcpClassesSuite ran before the session was read");
-  const claims = JSON.stringify({ sub: userId, role: "authenticated", aud: "authenticated" });
-  const id = randomUUID();
-  const mcpToken = `whk_${randomBytes(32).toString("base64url")}`;
-  await fixtureSql.begin(async (tx) => {
-    await tx`select set_config('request.jwt.claims', ${claims}, true)`;
-    await tx`
-      insert into webhook_credentials (id, owner_user_id, name, token_hash, purpose)
-      values (${id}, ${userId}, ${"Harness HTTP mcp key"}, ${createHash("sha256").update(mcpToken).digest("hex")}, 'mcp')`;
-  });
-  track("webhook_credentials", id);
+  const mcpToken = await mcpKey(userId);
   const listed = await fetch(`${HARNESS_BASE_URL}/mcp`, {
     method: "POST",
     headers: { authorization: `Bearer ${mcpToken}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
@@ -2159,5 +2167,56 @@ async function deliveryLocationSuite(): Promise<void> {
     );
   } finally {
     await new Promise<void>((done) => stub.close(() => done()));
+  }
+}
+
+// One sign-in for every app: an invited person's Supabase access token opens /mcp as that person, with the scope their
+// own Claude key has, for the owner and the member alike; a token of someone off the list, or one altered after Auth
+// signed it to name someone else, opens nothing.
+async function mcpAccessTokenSuite(): Promise<void> {
+  const [owner, member] = await Promise.all([harnessSession(), harnessSession(HARNESS_MEMBER_EMAIL)]);
+  const [ownerKey, memberKey] = await Promise.all([mcpKey(owner.user.id), mcpKey(member.user.id)]);
+  const listAccounts = async (authorization: string): Promise<{ status: number; ids: string[] | null }> => {
+    const response = await fetch(`${HARNESS_BASE_URL}/mcp`, {
+      method: "POST",
+      headers: { authorization, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_accounts", arguments: {} } }),
+    });
+    const raw = await response.text();
+    const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+    const text = frame ? JSON.parse(frame).result?.content?.[0]?.text : undefined;
+    const rows: unknown = text ? JSON.parse(text) : null;
+    return { status: response.status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
+  };
+
+  const emails = [HARNESS_EMAIL, HARNESS_MEMBER_EMAIL];
+  const listed = await fixtureSql<{ email: string }[]>`select email from allowed_emails where email in ${fixtureSql(emails)}`;
+  const uninvited = listed.length === 0 ? await listAccounts(`Bearer ${owner.access_token}`) : null;
+  const invited = await fixtureSql<{ email: string }[]>`
+    insert into allowed_emails (email) select unnest(${emails}::text[]) on conflict do nothing returning email`;
+  try {
+    const [head, payload, signature] = owner.access_token.split(".");
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
+    const altered = `${head}.${Buffer.from(JSON.stringify({ ...claims, sub: member.user.id })).toString("base64url")}.${signature}`;
+    const [byToken, byKey, byMember, byMemberKey, byAltered] = await Promise.all([
+      listAccounts(`Bearer ${owner.access_token}`),
+      listAccounts(`Bearer ${ownerKey}`),
+      listAccounts(`Bearer ${member.access_token}`),
+      listAccounts(`Bearer ${memberKey}`),
+      listAccounts(`Bearer ${altered}`),
+    ]);
+    const same = (a: { ids: string[] | null }, b: { ids: string[] | null }) => a.ids !== null && JSON.stringify(a.ids) === JSON.stringify(b.ids);
+    assert(
+      next("/mcp opens to an invited person's access token with exactly the accounts their own key sees, owner and member alike"),
+      byToken.status === 200 && byMember.status === 200 && (byToken.ids?.length ?? 0) > 0 && same(byToken, byKey) && same(byMember, byMemberKey),
+      `owner: token ${byToken.status} with ${byToken.ids?.length} accounts, key ${byKey.ids?.length}; member: token ${byMember.status} with ${byMember.ids?.length}, key ${byMemberKey.ids?.length}`,
+    );
+    assert(
+      next("/mcp refuses with 401 an access token altered after signing, and one of a person off the list"),
+      byAltered.status === 401 && (uninvited === null || uninvited.status === 401),
+      `altered ${byAltered.status}, uninvited ${uninvited?.status ?? "not driven: the harness addresses were already invited"}`,
+    );
+  } finally {
+    if (invited.length > 0) await fixtureSql`delete from allowed_emails where email in ${fixtureSql(invited.map((row) => row.email))}`;
   }
 }
