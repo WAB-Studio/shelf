@@ -3,6 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
+import { setTask } from "./body";
 import { replacesLine } from "./replaces";
 import { answer, refusalOf, type Row, type Source, type WriteResult } from "./results";
 
@@ -22,6 +23,19 @@ async function call(run: (tx: Parameters<Parameters<typeof withNodexDb>[0]>[0]) 
 /** Creates a note (`id` null) or replaces one whole under the version it was edited from (RC-07, RC-09). */
 export const saveNote = (input: { id: string | null; baseVersion: number | null; title: string; folder: string; body: string }, from: Source = "web") =>
   call((tx) => tx.execute<Row>(sql`select * from nodex.save_note(${input.id}, ${input.baseVersion}, ${input.title}, ${input.folder}, ${input.body}, ${from})`));
+
+/**
+ * RC-83: one task box of a note ticked or unticked. The body is read and written in one settle, so the only text that
+ * changes is that box; `tick_note` folds ticks under a minute apart into one version.
+ */
+export const tickTask = (input: { id: string; baseVersion: number; line: number; done: boolean }, from: Source = "web") =>
+  call(async (tx) => {
+    const [row] = await tx.execute<{ body: string }>(sql`select k.body from nodex.notes k where k.id = ${input.id} and k.deleted_at is null`);
+    if (!row) throw new Error("note_not_found");
+    const body = setTask(row.body, input.line, input.done);
+    if (body === null) throw new Error("note_not_found");
+    return tx.execute<Row>(sql`select * from nodex.tick_note(${input.id}, ${input.baseVersion}, ${body}, ${from})`);
+  });
 
 /** RC-06: rewrites the links to the note in the same transaction; `changed` says how many notes it touched. */
 export const renameNote = (input: { id: string; baseVersion: number; title: string }, from: Source = "web") =>

@@ -1,8 +1,12 @@
-/* A note's screen (DESIGN «Nota»): the note and its margin from 1100; one column below. */
+/* A note's screen (DESIGN «Nota»): the note and its margin from 1100, centred in the 1040 column every reading screen shares;
+   one column below. At 1040 the text is 728, the gap 32, the margin 280. */
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
 }
 
 .main {
@@ -39,6 +43,7 @@
 }
 
 .barEnd {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -101,14 +106,10 @@
   color: var(--cb-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-
-.tagLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: 13px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .tagLink {
@@ -157,7 +158,8 @@
   text-underline-offset: 3px;
 }
 
-.compare {
+.compare,
+.compareList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -166,6 +168,11 @@
 @media (min-width: 700px) {
   .compare {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compareList {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 32px;
   }
 }
 
@@ -201,9 +208,10 @@
   background: var(--cb-raised);
   color: var(--cb-body);
   font-family: var(--font-mono), monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  resize: vertical;
+  font-size: 15px;
+  line-height: 26px;
+  font-variant-ligatures: none;
+  resize: none;
 }
 
 .mono:focus-visible {
@@ -211,13 +219,12 @@
   outline-offset: 2px;
 }
 
-/* The rendered body: 17/28, measure 68ch. */
+/* The rendered body: 17/28, as wide as its column. */
 .prose {
-  max-width: 68ch;
   color: var(--cb-body);
   font-size: 17px;
   line-height: 28px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .prose > :first-child {
@@ -246,7 +253,8 @@
   line-height: 1.25;
 }
 
-.prose h1 { font-size: 28px; }
+.prose h1,
+.prose .top { font-size: 28px; }
 .prose h2 { font-size: 23px; }
 .prose h3 { font-size: 19px; }
 .prose h4,
@@ -280,6 +288,7 @@
   background: var(--cb-raised);
   font-family: var(--font-mono), monospace;
   font-size: 14px;
+  font-variant-ligatures: none;
 }
 
 .prose pre {
@@ -287,7 +296,9 @@
   padding: 14px;
   border-radius: 14px;
   background: var(--cb-raised);
+  font-size: 14px;
   line-height: 1.6;
+  font-variant-ligatures: none;
 }
 
 .prose pre code {
@@ -332,4 +343,118 @@
 /* A line of the diary: its words without a paragraph's margin. */
 .inline p {
   margin: 0;
+}
+
+/* A task item: its box is the marker, hung where the bullet would be. */
+.task {
+  list-style: none;
+  margin-left: -22px;
+}
+
+.prose input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0 10px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--cb-accent);
+}
+
+.prose input[type="checkbox"]:not(:disabled) {
+  cursor: pointer;
+}
+
+.external {
+  margin-left: 2px;
+  font-size: 0.8em;
+  vertical-align: 0.15em;
+  text-decoration: none;
+  display: inline-block;
+}
+
+/* The folder chip: a link to the folder's notes, centred on the bar's line. */
+.folderLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.folderLink:hover {
+  background: color-mix(in srgb, var(--chip) 22%, transparent);
+}
+
+.folderDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.segmentedField {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.segmentHint {
+  margin: 0;
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 12px;
+  background: var(--cb-field);
+}
+
+.segment {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cb-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--cb-ink);
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--cb-raised);
+  color: var(--cb-ink);
+  box-shadow: inset 0 0 0 1px var(--cb-panel-edge);
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .segment {
+    min-height: 44px;
+  }
+}
+
+.subTitle {
+  margin: 0;
+  color: var(--cb-ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
 }

@@ -144,7 +144,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
-export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, TagLinks, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
+export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFolderChip, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Segmented, SubTitle, TagLink, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
 export { DiffView, FeedCard, FeedSection } from "./feed-parts";
 export { MapCanvas } from "./map-canvas";
@@ -161,7 +161,7 @@ export function ButtonLink({ href, solid, pending, download, children }: { href:
 }
 
 export function Form(props: ComponentProps<"form">) {
-  return <form {...props} className={styles.stack} />;
+  return <form {...props} className={styles.form} />;
 }
 
 // The values a GET form carries along unseen; an empty one is left out of the address.
@@ -172,7 +172,7 @@ export function Hidden({ values }: { values: Record<string, string> }) {
 // An input with its label always visible above it.
 export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style"> & { label: string }) {
   return (
-    <label className={styles.stack}>
+    <label className={styles.field}>
       <span className={styles.meta}>{label}</span>
       <TextField.Root size="3" {...props} />
     </label>
@@ -183,14 +183,14 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
 export function FolderField({ label, folders, isNew, newHint, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style" | "list"> & { label: string; folders: string[]; isNew: boolean; newHint: string }) {
   const list = useId();
   return (
-    <div className={styles.stack}>
+    <div className={styles.field}>
       <Field label={label} list={list} autoComplete="off" {...props} />
       <datalist id={list}>
         {folders.map((folder) => (
           <option key={folder} value={folder} />
         ))}
       </datalist>
-      {isNew ? <Text>{newHint}</Text> : null}
+      {isNew ? <p className={styles.fieldHint}>{newHint}</p> : null}
     </div>
   );
 }
@@ -300,14 +300,15 @@ export function Command({ children }: { children: ReactNode }) {
 }
 
 // A titled line with what is said about it and its action beside it: a key, a connection. `lockLabel` draws a lock
-// after the title, named for a screen reader: the row is kept under a key only the person holds.
-export function ListRow({ title, meta, action, lockLabel }: { title: string; meta: string; action: ReactNode; lockLabel?: string }) {
+// after the title, named for a screen reader: the row is kept under a key only the person holds. `margin` draws it for a
+// note's margin (a hairline, no ground); `revealed` shows `meta` as a value to copy: mono, ink, selected whole by a click.
+export function ListRow({ title, meta, action, lockLabel, margin, revealed }: { title: string; meta: string; action: ReactNode; lockLabel?: string; margin?: boolean; revealed?: boolean }) {
   return (
-    <article className={styles.listRow}>
+    <article className={join(styles.listRow, margin && styles.listRowMargin)}>
       <div className={styles.grow}>
         <span className={styles.noteTitle}>{title}</span>
         {lockLabel ? <Lock size={14} role="img" aria-label={lockLabel} className={styles.lockBadge} /> : null}
-        <p className={styles.meta}>{meta}</p>
+        <p className={revealed ? styles.revealed : styles.meta}>{meta}</p>
       </div>
       {action}
     </article>
