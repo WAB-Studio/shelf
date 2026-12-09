@@ -1,5 +1,7 @@
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { createSupabaseServerClient, settleSessionSql, verifiedClaims } from "@repo/supabase-auth";
 
 import { db } from "@/db/client";
@@ -9,7 +11,7 @@ export type Reader = { id: string; email: string };
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const supabaseConfig = {
+export const supabaseConfig = {
   url: env.NEXT_PUBLIC_SUPABASE_URL,
   publishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 };
@@ -28,6 +30,17 @@ export async function getReader(): Promise<Reader | null> {
   return session?.user ?? null;
 }
 
+const acting = new AsyncLocalStorage<{ claims: Record<string, unknown> }>();
+
+/**
+ * Runs `fn` as the reader a verified access token named at `/mcp` (RL-100), with no cookie: inside it
+ * `withReaderDb` settles on that reader's claims, so the policies scope a tool as they scope the copy.
+ */
+export function actAsReader<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  if (!userId) throw new Error("actAsReader called without a user id");
+  return acting.run({ claims: { sub: userId, role: "authenticated", aud: "authenticated" } }, fn);
+}
+
 /**
  * The only path from the server to `reading`. Opens a transaction that runs as
  * `authenticated` — a role that neither owns the schema nor holds BYPASSRLS —
@@ -39,7 +52,7 @@ export async function getReader(): Promise<Reader | null> {
 export async function withReaderDb<T>(
   fn: (tx: Transaction) => Promise<T>,
 ): Promise<T> {
-  const session = await verifiedClaims(createClient);
+  const session = acting.getStore() ?? (await verifiedClaims(createClient));
   if (!session) throw new Error("withReaderDb called without a verified session");
 
   const claims = JSON.stringify(session.claims);

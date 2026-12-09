@@ -7,6 +7,7 @@ import { z } from "zod";
 import { elapsed } from "@/lib/format/elapsed";
 import { deviceZone, yearWhenDifferent } from "@/lib/format/zone";
 import { markRetired, readSyncState } from "@/lib/log/record";
+import { MCP_DEVICE_LABEL } from "@/lib/sync/device-label";
 import { Button, Flex, Grid, Heading, MetaLabel, Separator, Spinner, Text } from "@/components/ui";
 
 // A client-side reparse of `lib/sync/devices.ts`'s `DeviceRow`, not an import
@@ -80,13 +81,15 @@ function DeviceRowItem({
   const timeZone = deviceZone();
   const { browser, platform } = parseLabel(row.label);
   const name =
-    browser && platform
-      ? t("label", { browser: t(`browser.${browser}`), platform: t(`platform.${platform}`) })
-      : browser
-        ? t("labelBrowserOnly", { browser: t(`browser.${browser}`) })
-        : platform
-          ? t("labelPlatformOnly", { platform: t(`platform.${platform}`) })
-          : t("labelUnknown");
+    row.label === MCP_DEVICE_LABEL
+      ? t("labelClaude")
+      : browser && platform
+        ? t("label", { browser: t(`browser.${browser}`), platform: t(`platform.${platform}`) })
+        : browser
+          ? t("labelBrowserOnly", { browser: t(`browser.${browser}`) })
+          : platform
+            ? t("labelPlatformOnly", { platform: t(`platform.${platform}`) })
+            : t("labelUnknown");
 
   return (
     <Flex direction="column" gap="2">

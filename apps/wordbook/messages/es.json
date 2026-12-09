@@ -324,6 +324,7 @@
       "confirmBodyLastDevice": "Es tu único dispositivo copiando: la copia de tu cuenta queda vacía. Tu registro se queda entero aquí.",
       "label": "{browser} en {platform}",
       "labelUnknown": "Dispositivo desconocido",
+      "labelClaude": "Claude, desde otras apps",
       "browser": {
         "chrome": "Chrome",
         "safari": "Safari",

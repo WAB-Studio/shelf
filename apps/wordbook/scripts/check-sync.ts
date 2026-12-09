@@ -425,6 +425,68 @@ async function checkRolledBackRounds(only?: string): Promise<void> {
     const theirs = (await tx<{ n: string }[]>`select count(*)::text as n from reading.review_entries where user_id = ${other}`)[0].n;
     assert("S58", response.status === 200 && mine === "0" && theirs === "1", `status = ${response.status}, caller's rows = ${mine}, another reader's = ${theirs}`);
   });
+
+  // S59 (RL-100): `/mcp`'s save, search and read, the real statements under the caller's settled role. A save lands
+  // on the reader's Claude device on the next number, its sentence as a phrase the word's read finds; another reader
+  // reads none of it; a retired Claude device keeps its rows gone and the next save starts a new device.
+  if (!only || only === "S59") await rolledBack("S59", async ({ reader, tx }) => {
+    const { getWord, saveWord, searchWords } = await import("../lib/mcp/queries");
+    const { tools } = await import("../lib/mcp/tools");
+    const { retireDevice } = await import("../lib/sync/devices");
+    const { MCP_DEVICE_LABEL } = await import("../lib/sync/device-label");
+    const other = randomUUID();
+    await tx`insert into auth.users (id) values (${other})`;
+    const as = async <T,>(who: string, fn: (db: Transaction) => Promise<T>): Promise<T> => {
+      await enterUserContext(tx, who);
+      return fn(readerTx(tx));
+    };
+    const input = (extra: Record<string, unknown> = {}) =>
+      tools.save_word.input.parse({ word: "Grudge", translations: ["rencor"], definition: "Ill will.", ...extra });
+    // Read as the owner, past the policies, so what is counted is what was written.
+    const rows = async () => {
+      await tx`reset role`;
+      return tx<{ device_id: string; local_id: number; kind: string; outcome: string; label: string }[]>`
+        select l.device_id, l.local_id, l.kind, l.outcome, d.label from reading.lookups l
+        join reading.devices d using (user_id, device_id) where l.user_id = ${reader} order by l.received_at, l.local_id`;
+    };
+
+    const first = await as(reader, (db) =>
+      saveWord(db, reader, input({ sentence: "He held a grudge for years.", sentenceTranslation: "Le guardó rencor años." })),
+    );
+    const second = await as(reader, (db) => saveWord(db, reader, input()));
+    const saved = await rows();
+    const device = saved[0]?.device_id;
+    const found = await as(reader, (db) => searchWords(db, "RENCÓR", 20));
+    const word = await as(reader, (db) => getWord(db, "grudge"));
+    const foreign = await as(other, (db) => Promise.all([searchWords(db, undefined, 20), getWord(db, "grudge")]));
+    await as(reader, (db) => retireDevice(db, reader, device));
+    const afterRetire = (await rows()).length;
+    await as(reader, (db) => saveWord(db, reader, input()));
+    const fresh = await rows();
+    assert(
+      "S59",
+      first.status === "ok" &&
+        second.status === "ok" &&
+        saved.map((row) => `${row.local_id}:${row.kind}:${row.outcome}`).join() === "1:word:unlisted,2:phrase:translated,3:word:unlisted" &&
+        saved.every((row) => row.device_id === device && row.label === MCP_DEVICE_LABEL) &&
+        found.length === 1 &&
+        found[0].word === "grudge" &&
+        found[0].times === 2 &&
+        word.found &&
+        word.searches.length === 2 &&
+        word.phrases.map((phrase) => phrase.text).join() === "He held a grudge for years." &&
+        foreign[0].length === 0 &&
+        !foreign[1].found &&
+        foreign[1].phrases.length === 0 &&
+        afterRetire === 0 &&
+        fresh.length === 1 &&
+        fresh[0].device_id !== device &&
+        fresh[0].local_id === 1,
+      `saved = ${saved.map((row) => `${row.local_id}:${row.kind}:${row.outcome}:${row.label}`).join()}, search = ${JSON.stringify(found)}, ` +
+        `word searches = ${word.searches.length}, phrases = ${word.phrases.length}, another reader sees = ${foreign[0].length}/${foreign[1].searches.length}, ` +
+        `after retiring = ${afterRetire}, next save = ${fresh.map((row) => `${row.device_id === device ? "same" : "new"}:${row.local_id}`).join()}`,
+    );
+  });
 }
 
 // The slice of IndexedDB the device's log, its sync row and its drain reach,
