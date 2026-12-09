@@ -2282,6 +2282,12 @@ async function emailAccessTokenSuite(): Promise<void> {
       `altered ${forged.status}, uninvited ${uninvited.status}`,
     );
 
+    // A key a run before left live would take these emails, so the mint is measured from none.
+    await asOwner(owner.user.id, async (tx) => {
+      await tx`
+        update webhook_credentials set revoked_at = now()
+        where owner_user_id = ${owner.user.id} and purpose = 'ingest' and kind = 'bank_emails' and revoked_at is null`;
+    });
     const [first, second] = await Promise.all([
       post(owner.access_token, "11.300", `gmail-${tag}-1`),
       post(owner.access_token, "11.400", `gmail-${tag}-2`),

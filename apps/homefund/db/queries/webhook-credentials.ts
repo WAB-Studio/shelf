@@ -12,6 +12,7 @@ import { callerGroupInfo } from "@/db/queries/groups";
 import type { ScopedCategoryNode } from "@/db/queries/categories";
 import { ingestDeliveries, webhookCredentials } from "@/db/schema";
 import { requireUser, withImpersonatedDb, withUserDb, type Transaction } from "@/db/session";
+import { pgErrorCode } from "@/lib/db-error";
 import { sha256Hex } from "@/lib/hash";
 import type { CredentialKind } from "@/lib/validation/webhook";
 
@@ -201,9 +202,9 @@ function newestBankEmailsKey(tx: Transaction, ownerUserId: string) {
 /**
  * The key a signed-in person's forwarded email lands through (RF-369): their newest live «Correos del banco» key, so
  * its defaults hold, or a «Nexus» one minted on first use whose bearer nothing ever holds. Not throttled, as a token
- * is not at /mcp (RF-366).
+ * is not at /mcp (RF-366). Null for a person who never opened HomeFund: no `app_users` row to own a key.
  */
-export async function sessionIngestCredential(ownerUserId: string): Promise<ResolvedWebhookCredential> {
+export async function sessionIngestCredential(ownerUserId: string): Promise<ResolvedWebhookCredential | null> {
   const key = await withImpersonatedDb(ownerUserId, async (tx) => {
     const [found] = await newestBankEmailsKey(tx, ownerUserId);
     if (found) return found;
@@ -229,9 +230,12 @@ export async function sessionIngestCredential(ownerUserId: string): Promise<Reso
       },
     );
     return minted;
+  }).catch((error: unknown) => {
+    if (pgErrorCode(error) === "23503") return null;
+    throw error;
   });
 
-  return { ...key, ownerUserId, throttled: false };
+  return key && { ...key, ownerUserId, throttled: false };
 }
 
 // What the issue form offers as a credential's fallbacks (RF-86).

@@ -64,13 +64,15 @@ export async function POST(request: Request): Promise<Response> {
 
   // A bearer caller is resolved before its body is read, as on the ingest route.
   if (signature === null) {
-    const cred = await authorizeKeyOrSession(request);
-    if (cred instanceof Response) return cred;
+    const caller = await authorizeKeyOrSession(request);
+    if (caller instanceof Response) return caller;
     const payload = parseJson(await request.text());
     const email = readInboundEmail(payload);
     if (email === null) return Response.json({ error: "invalid_payload" }, { status: 422 });
-    // The forwarder's own id for the message (Gmail's), so a resend is one delivery even when its words differ.
-    return finish(cred, email, (payload as { external_ref?: unknown }).external_ref);
+    // Nexus Desktop's id for the message (Gmail's), so a resend is one delivery even when its words differ. A key's
+    // forwarder keeps deduping on the words, as it always has.
+    const externalRef = caller.bySession ? (payload as { external_ref?: unknown }).external_ref : undefined;
+    return finish(caller.cred, email, externalRef);
   }
 
   const body = await request.text();

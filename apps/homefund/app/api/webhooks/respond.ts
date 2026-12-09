@@ -37,16 +37,21 @@ export async function authorizeIngest(
 
 /**
  * An ingest key, or an invited person's Supabase access token as `/mcp` takes it (RF-366), resolved to their own
- * key (RF-369). A token that opens nothing is the same 401; Auth or the allow-list out of reach, a 503.
+ * key (RF-369). A token that opens nothing is the same 401; Auth or the allow-list out of reach, a 503; a person who
+ * never opened HomeFund, a 403, since signing in again would not help.
  */
 export async function authorizeKeyOrSession(
   request: Request,
-): Promise<ResolvedWebhookCredential | Response> {
+): Promise<{ cred: ResolvedWebhookCredential; bySession: boolean } | Response> {
   const signedIn = await signedInUser(request.headers.get("authorization"));
   if (signedIn === "unavailable") return unavailable();
   if (signedIn === null) return Response.json({ error: "unauthorized" }, { status: 401 });
-  if (signedIn) return sessionIngestCredential(signedIn.id);
-  return authorizeIngest(bearerOf(request));
+  if (signedIn) {
+    const cred = await sessionIngestCredential(signedIn.id);
+    return cred ? { cred, bySession: true } : Response.json({ error: "no_account" }, { status: 403 });
+  }
+  const cred = await authorizeIngest(bearerOf(request));
+  return cred instanceof Response ? cred : { cred, bySession: false };
 }
 
 // Stores the delivery as a pending proposal (RF-90) and answers its id and status.
