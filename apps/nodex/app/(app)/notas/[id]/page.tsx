@@ -16,6 +16,7 @@ import { readIndex } from "@/lib/notes/queries";
 import { idSchema } from "@/lib/notes/schema";
 import { pendingHref } from "@/lib/notes/wikilinks";
 import { listSecretLabels } from "@/lib/secrets/queries";
+import { readVault } from "@/lib/vault/queries";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -28,7 +29,7 @@ export default async function NotePage({ params, searchParams }: Props) {
   // Next hands the segment already decoded.
   const { id } = await params;
   const known = idSchema.safeParse(id).success;
-  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets] = await Promise.all([
+  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets, vault] = await Promise.all([
     getTranslations("note"),
     getTranslations("map"),
     getTranslations("notes"),
@@ -39,6 +40,7 @@ export default async function NotePage({ params, searchParams }: Props) {
     readMap(),
     searchParams,
     known ? listSecretLabels(id) : Promise.resolve([]),
+    readVault(),
   ]);
 
   if (!note) {
@@ -90,7 +92,7 @@ export default async function NotePage({ params, searchParams }: Props) {
             ))}
           </MarginSection>
           <MarginSection title={tSecrets("title")}>
-            <SecretsPanel noteId={note.id} labels={secrets.map((secret) => secret.label)} />
+            <SecretsPanel noteId={note.id} secrets={secrets.map(({ label, onlyMe }) => ({ label, onlyMe }))} vault={vault} />
           </MarginSection>
         </>
       }

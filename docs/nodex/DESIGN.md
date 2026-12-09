@@ -79,10 +79,16 @@ ui»), B on its own (light, pills) and C (editorial).
   one in amber, dotted.
 - A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
   mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
-  Then «Secretos» (RC-40, RC-41): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,
+  Then «Secretos» (RC-40, RC-46): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,
   «Copiar» and «Borrar» as small soft buttons (the last in red); under them «Nombre del secreto», «Valor» (masked as
   typed) and «Guardar secreto». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?»
   with the label named. A refusal stays in amber above the button. A value is on screen only while shown.
+  Above the form two small buttons choose «Cifrado en Nodex (Claude puede leerlo)» or «Solo yo (ni Claude ni el
+  servidor)»; the chosen one is solid. A «solo yo» row has a teal lock after its label (named «Solo yo: solo tu navegador
+  lo abre») and no «Pasar a solo yo»; a server-sealed one has it as a fourth small button. The vault's dialog (RC-45) is the
+  same modal as the others: «Crear tu bóveda» with the passphrase twice and its warning in the text, or «Abrir tu
+  bóveda» with one field; a wrong passphrase stays in amber inside it. While the vault is open «Bóveda abierta.» and
+  «Bloquear» show under the rows. A «solo yo» value leaves the screen when it locks.
 
 ## Teléfono (under 700)
 

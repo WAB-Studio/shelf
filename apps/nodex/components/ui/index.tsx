@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
-import { Search } from "lucide-react";
+import { Lock, Search } from "lucide-react";
 
 import styles from "./ui.module.css";
 
@@ -266,12 +266,14 @@ export function Command({ children }: { children: ReactNode }) {
   return <code className={styles.code}>{children}</code>;
 }
 
-// A titled line with what is said about it and its action beside it: a key, a connection.
-export function ListRow({ title, meta, action }: { title: string; meta: string; action: ReactNode }) {
+// A titled line with what is said about it and its action beside it: a key, a connection. `lockLabel` draws a lock
+// after the title, named for a screen reader: the row is kept under a key only the person holds.
+export function ListRow({ title, meta, action, lockLabel }: { title: string; meta: string; action: ReactNode; lockLabel?: string }) {
   return (
     <article className={styles.listRow}>
       <div className={styles.grow}>
         <span className={styles.noteTitle}>{title}</span>
+        {lockLabel ? <Lock size={14} role="img" aria-label={lockLabel} className={styles.lockBadge} /> : null}
         <p className={styles.meta}>{meta}</p>
       </div>
       {action}

@@ -148,7 +148,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
 });
 
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
-  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals"]) {
+  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
@@ -533,6 +533,27 @@ test("a reveal is logged for its owner alone, appended and never changed, and on
   assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from nodex.secret_reveals`))).length, 0);
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update nodex.secret_reveals set label = 'x'`)), denied);
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.secret_reveals`)), denied);
+});
+
+test("a vault is the person's own, made once and never changed; a «solo yo» secret never carries a server key version (RC-45)", async () => {
+  const insertVault = (who: Person, iterations: number, owner: string = who.id) =>
+    asPerson(who, (tx) => tx.execute(sql`insert into nodex.vault (owner_user_id, kdf, iterations, salt, verifier, verifier_iv) values (${owner}, 'pbkdf2-sha256', ${iterations}, 's', 'v', 'i')`));
+  await assert.rejects(insertVault(ana, 1000), (error) => causeOf(error).constraint_name === "vault_iterations_floor");
+  await assert.rejects(insertVault(ana, 600000, beto.id), (error) => /row-level security/.test(String(causeOf(error).message)));
+  await insertVault(ana, 600000);
+  await assert.rejects(insertVault(ana, 600000), (error) => causeOf(error).code === "23505");
+  assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from nodex.vault`))).length, 0);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update nodex.vault set salt = 'x'`)), denied);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.vault`)), denied);
+
+  const note = await save(ana, { title: `Bóveda ${randomUUID()}`, body: "x" });
+  const secret = (sealedBy: string, keyVersion: number, label: string) =>
+    asPerson(ana, (tx) => tx.execute(sql`insert into nodex.secrets (note_id, owner_user_id, label, sealed_by, ciphertext, iv, auth_tag, key_version) values (${note.id}, ${ana.id}, ${label}, ${sealedBy}, 'c', 'i', 't', ${keyVersion})`));
+  await assert.rejects(secret("browser", 1, "A"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_key_version");
+  await assert.rejects(secret("server", 0, "B"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_key_version");
+  await assert.rejects(secret("other", 1, "C"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_known");
+  await secret("browser", 0, "D");
+  await secret("server", 1, "E");
 });
 
 const keyHash = () => randomUUID().replaceAll("-", "").repeat(2);

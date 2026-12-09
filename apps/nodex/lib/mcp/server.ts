@@ -102,8 +102,8 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
     const out = fitting(linkTargets, LINKS_BUDGET);
     const shownTags = fitting(tags, TAGS_BUDGET);
-    // RC-40: the labels of the secrets kept beside the note, never a value.
-    const secrets = (await listSecretLabels(note.id)).map((secret) => secret.label);
+    // RC-40: the labels of the secrets kept beside the note, never a value; RC-45: `onlyMe` marks the ones Claude cannot read.
+    const secrets = (await listSecretLabels(note.id)).map((secret) => ({ label: secret.label, ...(secret.onlyMe ? { onlyMe: true } : {}) }));
     return done({
       ...rest,
       tags: shownTags.items,
@@ -181,6 +181,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
     try {
       const status = await saveSecret(parsed.data);
+      if (status === "only_me") return refuse(say("mcp.errors.onlyMeKept"));
       return status === "note_not_found" ? refuse(say("mcp.errors.notFound")) : done({ status, note: note.title, label: parsed.data.label });
     } catch (error) {
       if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
@@ -198,10 +199,11 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const caller = keyHash ? await keyCaller(keyHash) : null;
     if (!caller) return refuse(say("mcp.errors.unauthorized"));
     try {
-      const value = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "claude", via: caller.via });
-      if (value === null) return refuse(say("mcp.errors.noSecret"));
+      const revealed = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "claude", via: caller.via });
+      if (revealed.status === "missing") return refuse(say("mcp.errors.noSecret"));
+      if (revealed.status === "only_me") return refuse(say("mcp.errors.onlyMe"));
       await alertReveal({ email: caller.email, note: note.title, label: parsed.data.label, via: caller.via, at: new Date(), logUrl: `${ISSUER}/claude/lecturas` }, revealSender());
-      return done({ note: note.title, label: parsed.data.label, value });
+      return done({ note: note.title, label: parsed.data.label, value: revealed.value });
     } catch (error) {
       if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
       throw error;

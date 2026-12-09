@@ -9,3 +9,4 @@ export * from "./oauth-clients";
 export * from "./oauth-codes";
 export * from "./secret-reveals";
 export * from "./secrets";
+export * from "./vault";
