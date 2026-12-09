@@ -234,6 +234,19 @@ function nestPockets(rows: AccountRow[]): AccountRow[] {
 
 // Placement is XOR, mirroring the schema check: a personal account names its
 // owner, a group account names its group and may be shared.
+/** Whether the caller has an archived account: the Activas/Archivadas filter is drawn only when it can narrow something. */
+export async function hasArchivedAccounts(): Promise<boolean> {
+  return withUserDb(async (tx) => {
+    const rows = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(isNotNull(accounts.archivedAt))
+      .limit(1);
+
+    return rows.length > 0;
+  });
+}
+
 export type CreateAccountArgs = {
   name: string;
   kind: AccountKind;

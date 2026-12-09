@@ -58,6 +58,7 @@ export function AppTabs({
   const moreTrigger = (
     <SettingsPanel
       hasGroup={hasGroup}
+      variant="phone"
       keepSignedIn={keepSignedIn}
       trigger={
         <BottomNavTrigger

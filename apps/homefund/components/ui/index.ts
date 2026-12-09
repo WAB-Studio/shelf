@@ -73,7 +73,8 @@ export { NavPanel } from "./nav-panel";
 
 export { BottomNav, BottomNavTrigger, type BottomNavTab } from "./bottom-nav";
 
-export { NavList, type NavListItem } from "./nav-list";
+export { Disclosure } from "./disclosure";
+export { NavList, NavRowButton, type NavListItem } from "./nav-list";
 
 export {
   Sidebar,

@@ -10,6 +10,7 @@ import {
   SIDEBAR_SECONDARY_KEYS,
   destinations,
   isCurrent,
+  isSidebarSettingsPath,
 } from "@/components/fund/destinations";
 import { PrivacyToggle } from "@/components/fund/privacy-toggle";
 import { SettingsPanel } from "@/components/fund/settings-panel";
@@ -20,6 +21,7 @@ import {
   IconButton,
   NavList,
   type NavListItem,
+  NavRowButton,
   Sidebar,
   SidebarAction,
   SidebarBody,
@@ -31,10 +33,6 @@ import {
 } from "@/components/ui";
 import { Link as LocaleLink, usePathname } from "@/i18n/navigation";
 
-// Ajustes reaches every destination the panel lists, so the catalogue — which
-// holds only what a surface offers directly — does not name it.
-const SETTINGS_HREF = "/settings";
-
 // The stroke thickens on the current destination, which is the only weight the
 // row's icon carries; the pill behind it does the rest.
 function icon(Icon: LucideIcon, current: boolean) {
@@ -42,11 +40,10 @@ function icon(Icon: LucideIcon, current: boolean) {
 }
 
 /**
- * The desktop shell: every primary screen one
- * click away from every other, Ajustes among them, and quick entry (RF-22)
- * without leaving the screen. The person's own row keeps the settings panel, which
- * is their menu and not an index of destinations. Below `sm` it does not render —
- * the bottom bar owns navigation there.
+ * The desktop shell: every primary screen one click away from every other, and
+ * quick entry (RF-22) without leaving the screen. The Ajustes row and the person's
+ * row open the same sheet. Below `sm` it does not render — the bottom bar owns
+ * navigation there.
  */
 export function AppSidebar({
   fundName,
@@ -54,12 +51,14 @@ export function AppSidebar({
   personName,
   role,
   pendingCount,
+  keepSignedIn,
 }: {
   fundName: string;
   hasGroup: boolean;
   personName: string;
   role: "leader" | "member" | null;
   pendingCount: number;
+  keepSignedIn: string;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -73,16 +72,9 @@ export function AppSidebar({
     </Badge>
   );
 
-  // Ajustes is a screen of its own on a laptop, so its row is a destination like
-  // the ones above it. Every settings path opens with the same segment, so only
-  // an exact match lights this row and not Cuentas or Datos.
-  const settings: NavListItem = {
-    key: "settings",
-    href: SETTINGS_HREF,
-    icon: icon(Settings, pathname === SETTINGS_HREF),
-    label: t("settings"),
-    current: pathname === SETTINGS_HREF,
-  };
+  // Ajustes is a sheet, not a screen: its row lights on any settings page the
+  // rows above it do not name, so every settings page marks one row.
+  const settingsCurrent = pathname.startsWith("/settings") && !isSidebarSettingsPath(pathname);
 
   function items(keys: Parameters<typeof destinations>[0]): NavListItem[] {
     return destinations(keys, hasGroup).map(({ key, href, icon: Icon }) => {
@@ -128,9 +120,19 @@ export function AppSidebar({
       <SidebarBody>
         <NavList variant="sidebar" items={items(PRIMARY_KEYS)} />
         <SidebarSeparator />
-        <NavList
+        <NavList variant="sidebar" items={items(SIDEBAR_SECONDARY_KEYS)} />
+        <SettingsPanel
+          hasGroup={hasGroup}
           variant="sidebar"
-          items={[...items(SIDEBAR_SECONDARY_KEYS), settings]}
+          keepSignedIn={keepSignedIn}
+          trigger={
+            <NavRowButton
+              icon={icon(Settings, settingsCurrent)}
+              label={t("settings")}
+              current={settingsCurrent}
+              aria-current={settingsCurrent ? "page" : undefined}
+            />
+          }
         />
       </SidebarBody>
 
@@ -140,18 +142,15 @@ export function AppSidebar({
           label={t("record")}
           onClick={openForm}
         />
-        {/* The whole row is the trigger, so the panel behind Ajustes is also a
-            click away from the person it belongs to. */}
         <SettingsPanel
           hasGroup={hasGroup}
+          variant="sidebar"
+          keepSignedIn={keepSignedIn}
           trigger={
             <SidebarPerson
               name={personName}
-              role={
-                role
-                  ? t(role === "leader" ? "roleLeader" : "roleMember")
-                  : undefined
-              }
+              hint={role ? t("personHintRole", { role: t(role === "leader" ? "roleLeader" : "roleMember") }) : t("personHint")}
+              aria-label={t("personOpens", { name: personName })}
             />
           }
         />

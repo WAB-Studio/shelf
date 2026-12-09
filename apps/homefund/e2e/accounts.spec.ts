@@ -31,12 +31,6 @@ const scope = readScope();
 const stamp = randomUUID().slice(0, 8);
 let serial = 0;
 
-// The word the opening line puts between its figure and its date, taken from the
-// copy that writes it: the figure on that line is everything before it.
-const OPENING_SEPARATOR = accounts.openingBalanceRow
-  .split("</amount>")[1]
-  .split("{date}")[0];
-
 // The menu names the row it belongs to, so a card is reached by its own name and
 // never by a position among whatever else the list is carrying.
 function rowMenu(page: Page, name: string): Locator {
@@ -63,11 +57,6 @@ function card(page: Page, name: string): Locator {
     .filter({ has: rowMenu(page, name) })
     .filter({ hasText: name })
     .last();
-}
-
-// A labelled line of a card — the label and the figure beside it.
-function line(subject: Locator, label: string): Locator {
-  return subject.getByText(label, { exact: true }).locator("..");
 }
 
 // The pesos a line is showing: COP rounds to the peso, so the digits of the
@@ -234,10 +223,7 @@ test("creates an account from the form and stores its opening balance", async ({
 });
 
 test.describe("the phone's card", () => {
-  // The two figures below are two labelled lines of the card, and both projects
-  // drive them at the width that draws it: the laptop's table gives the balance a
-  // column of its own and states no opening figure anywhere, so the pair is only
-  // ever readable off the card (RNF-08).
+  // Both projects drive the card at the width that draws it (RNF-08).
   test.use({ viewport: { width: 360, height: 740 } });
 
   test("draws the balance its movements derive and not the figure it opened with @mobile", async ({
@@ -256,14 +242,10 @@ test.describe("the phone's card", () => {
       from account_balances where id = ${account.id}`;
     expect(Number(derived.balance_cents)).toBe(openingCents - movementCents);
 
+    // The card says one figure, the derived balance; the figure it opened with is nowhere on it.
     const subject = card(page, account.name);
-    const shown = pesosOf(await line(subject, accounts.balanceLabel).innerText());
+    const shown = pesosOf((await subject.innerText()).replace(account.name, ""));
     expect(shown).toBe(Number(derived.balance_cents) / 100);
-
-    // And the opening figure is still on the same card, still saying what it said:
-    // a screen that drew one figure twice would agree with itself and be wrong.
-    const opening = await line(subject, accounts.openingBalanceLabel).innerText();
-    expect(pesosOf(opening.split(OPENING_SEPARATOR)[0])).toBe(openingCents / 100);
     expect(shown).not.toBe(openingCents / 100);
 
     await dropAccount(account.id);

@@ -199,7 +199,7 @@ export function MembersScreen({
                 const hasMenu = member.archivedAt ? canManage : canEdit;
 
                 return (
-                  <Card key={member.id}>
+                  <Card key={member.id} size="2">
                     <Flex justify="between" align="center" gap="3">
                       <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
                         <Flex align="center" gap="2" wrap="wrap">

@@ -14,6 +14,11 @@
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
+  border: 0;
+  background: none;
+  width: 100%;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .row:hover {
@@ -73,5 +78,13 @@
     top: 2px;
     right: 6px;
     margin-left: 0;
+  }
+}
+
+/* A mouse needs less than a thumb: on a short screen the rows tighten so the whole list fits. */
+@media (max-height: 820px) and (pointer: fine) {
+  .row {
+    min-height: 40px;
+    padding-block: 6px;
   }
 }

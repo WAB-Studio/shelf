@@ -103,17 +103,17 @@ export function SidebarAction({
 }
 
 /**
- * The person's row at the foot: who is signed in, over the role they hold. It
+ * The person's row at the foot: who is signed in, over a line saying what the row opens. It
  * opens something rather than going somewhere, so it forwards the ref and the
  * props a trigger clones onto it (asChild).
  */
 export const SidebarPerson = forwardRef<
   HTMLButtonElement,
-  { name: string; role?: string } & Omit<
+  { name: string; hint?: string } & Omit<
     ComponentPropsWithoutRef<typeof Button>,
     "children"
   >
->(function SidebarPerson({ name, role, className, ...props }, ref) {
+>(function SidebarPerson({ name, hint, className, ...props }, ref) {
   return (
     <Button
       ref={ref}
@@ -140,9 +140,9 @@ export const SidebarPerson = forwardRef<
         <Text truncate className={styles.name}>
           {name}
         </Text>
-        {role && (
+        {hint && (
           <Text color="gray" truncate className={styles.role}>
-            {role}
+            {hint}
           </Text>
         )}
       </Flex>

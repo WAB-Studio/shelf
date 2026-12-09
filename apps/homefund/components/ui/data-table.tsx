@@ -45,6 +45,7 @@ export function DataTable<Row>({
   minWidth,
   columnGap,
   dense,
+  asideInset,
 }: {
   label: string;
   // A head inside the frame, over the column headers: what this run of rows is
@@ -71,6 +72,9 @@ export function DataTable<Row>({
   columnGap?: string;
   // Rows hold only the 44px target and a hair of air, for a ledger read many to a screen.
   dense?: boolean;
+  // How far a band's `aside` stops short of the band's end, so a figure in it ends on the
+  // same edge as the column's figures when a trailing track (a row menu) sits after them.
+  asideInset?: string;
 }) {
   const groups: DataSection<Row>[] = sections ?? [
     { key: "rows", label: "", rows: rows ?? [] },
@@ -94,6 +98,7 @@ export function DataTable<Row>({
             "--data-table-columns": columns.map((c) => c.width).join(" "),
             ...(minWidth ? { "--data-table-min-width": minWidth } : {}),
             ...(columnGap ? { "--data-table-column-gap": columnGap } : {}),
+            ...(asideInset ? { "--data-table-aside-inset": asideInset } : {}),
           } as CSSProperties
         }
       >

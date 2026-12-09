@@ -8,7 +8,7 @@ import { InstallHint } from "@/components/fund/install-hint";
 import { PrivacyToggle } from "@/components/fund/privacy-toggle";
 import { AppTabs } from "@/components/fund/app-tabs";
 import { MovementEntryProvider } from "@/components/transactions/movement-entry-provider";
-import { AppMark, Box, Flex, Heading } from "@/components/ui";
+import { AppMark, Box, ButtonLink, EmptyState, Flex, Heading, Page } from "@/components/ui";
 import { getShellSummary } from "@/db/queries/app-shell";
 import { getTransactionFormOptions } from "@/db/queries/transaction-form";
 import { requireUser, withSharedTransaction } from "@/db/session";
@@ -20,11 +20,10 @@ const PATHNAME_HEADER = "x-pathname";
 
 /**
  * The routes that presume a fund, listed here instead of guarded in their own
- * page. `loading.tsx` wraps every page of this group in a Suspense boundary, and
- * a fallback that renders commits the response to 200 before the page runs, so a
- * page's `notFound()` can no longer answer 404. The boundary does not wrap the
- * layout of its own segment, which leaves this the last place a status can still
- * be set.
+ * page. `loading.tsx` wraps every page of this group in a Suspense boundary, so a
+ * page cannot refuse before it streams. This layout is the one place that knows the
+ * route and the caller's fund together, and it answers inside the app's frame with a
+ * sentence and the way to make a fund, never a bare 404.
  */
 const GROUP_ONLY_ROUTES = ["/settings/members", "/settings/group"];
 
@@ -53,13 +52,14 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
   // The proxy already redirected an anonymous visitor; this is what enforces it.
   // Quick-entry options are fetched here so every route opens the sheet or form
   // without a second round trip (RF-22).
-  const [user, [options, summary], t, requestHeaders, keepSignedIn] = await Promise.all([
+  const [user, [options, summary], t, tNav, requestHeaders, keepSignedIn] = await Promise.all([
     requireUser(),
     // One transaction for both reads: the pool holds eight connections.
     withSharedTransaction(() => Promise.all([getTransactionFormOptions(), getShellSummary()])),
     getTranslations("common"),
+    getTranslations("nav"),
     headers(),
-    // The phone's Ajustes panel holds the select (RF-190); the laptop's screen reads its own.
+    // Both Ajustes sheets hold the select (RF-190).
     readKeepSignedIn(),
   ]);
 
@@ -73,7 +73,7 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
   const needsGroup = GROUP_ONLY_ROUTES.some(
     (one) => route === one || route.startsWith(`${one}/`),
   );
-  if (!group && needsGroup) notFound();
+  const withoutFund = !group && needsGroup;
 
   const fundName = group?.name ?? t("appName");
 
@@ -83,9 +83,10 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
         <AppSidebar
           fundName={fundName}
           hasGroup={group !== null}
-          personName={summary.memberName ?? user.email}
+          personName={summary.memberName ?? user.email.split("@")[0]}
           role={summary.role}
           pendingCount={summary.inboxPending}
+          keepSignedIn={keepSignedIn}
         />
         <Flex direction="column" flexGrow="1" minWidth="0">
           {/* The sidebar names the fund from `sm` up, so the bar is the phone's alone. */}
@@ -103,7 +104,21 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
             </Flex>
           </Box>
           <InstallHint />
-          {props.children}
+          {withoutFund ? (
+            <Page>
+              <EmptyState
+                title={t("noFundTitle")}
+                description={t("noFundBody")}
+                action={
+                  <ButtonLink href="/onboarding" mt="2">
+                    {tNav("createFund")}
+                  </ButtonLink>
+                }
+              />
+            </Page>
+          ) : (
+            props.children
+          )}
         </Flex>
       </Flex>
       <Box display={{ initial: "block", sm: "none" }}>

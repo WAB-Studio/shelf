@@ -3,7 +3,7 @@
  * (plan modules 13 and 17). The sheet closing on a navigation and the badge
  * collapsing at zero are rendered states no headless check reaches.
  */
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import messages from "@/messages/es.json";
 
@@ -63,6 +63,35 @@ test.describe("the desktop sidebar", () => {
     await expect(movements).toHaveAttribute("aria-current", "page");
   });
 
+  const sidebar = (page: Page) => page.getByRole("navigation", { name: nav.title });
+
+  // RF-356: one sheet, two doors.
+  test("opens the Ajustes sheet from its row, and marks that row on a page the rows above do not name", async ({
+    page,
+  }) => {
+    await page.goto("/es/settings/data");
+    const row = sidebar(page).getByRole("button", { name: nav.settings, exact: true });
+    await expect(row).toHaveAttribute("aria-current", "page");
+
+    await row.click();
+    const sheet = page.getByRole("dialog", { name: nav.settings });
+    await expect(sheet).toBeVisible();
+    // The sidebar already lists Cuentas, Categorías and Etiquetas, so the sheet repeats none of them.
+    await expect(sheet.getByRole("link", { name: nav.data, exact: true })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: nav.accounts, exact: true })).toHaveCount(0);
+    await expect(sheet.locator('a[href="/es/settings/audit"]')).toHaveCount(0);
+  });
+
+  test("sends the old /settings address to Cuentas and fits Registrar under the list", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/es/settings");
+    await expect(page).toHaveURL("/es/settings/accounts");
+
+    const list = await sidebar(page).getByRole("button", { name: nav.settings, exact: true }).boundingBox();
+    const record = await page.getByRole("button", { name: nav.record, exact: true }).boundingBox();
+    expect(list && record && list.y + list.height <= record.y).toBe(true);
+  });
+
   test("opens quick entry away from the dashboard", async ({ page }) => {
     await page.goto("/es/planning");
     await page.getByRole("button", { name: nav.record, exact: true }).click();
@@ -77,7 +106,7 @@ test.describe("the phone's navigation", () => {
     "the bottom bar and its sheet render below md",
   );
 
-  test("reaches the inbox from its tab and Planeación from the settings sheet @mobile", async ({
+  test("reaches the inbox from its tab, and Planeación's four and Reportes from the settings sheet @mobile", async ({
     page,
   }) => {
     await page.goto("/es");
@@ -90,12 +119,18 @@ test.describe("the phone's navigation", () => {
     await page.getByRole("button", { name: nav.settings, exact: true }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    await sheet.getByRole("link", { name: nav.planning, exact: true }).click();
-    await expect(page).toHaveURL("/es/planning");
+    // The sheet leads with Planeación's four screens and Reportes; no row leads to the hub.
+    await expect(sheet.locator('a[href="/es/planning"]')).toHaveCount(0);
+    await sheet.getByRole("link", { name: nav.budgets, exact: true }).click();
+    await expect(page).toHaveURL("/es/planning/budgets");
     await expect(sheet).toBeHidden();
+
+    await page.getByRole("button", { name: nav.settings, exact: true }).click();
+    await page.getByRole("dialog").getByRole("link", { name: nav.reports, exact: true }).click();
+    await expect(page).toHaveURL("/es/reports");
   });
 
-  // RF-202: the count rides the Bandeja tab, hidden at zero, and Ajustes carries none.
+  // RF-354: the count rides the Bandeja tab, hidden at zero, and Ajustes carries none.
   test("carries the inbox count on the Bandeja tab and not on Ajustes @mobile", async ({
     page,
   }) => {
@@ -107,7 +142,7 @@ test.describe("the phone's navigation", () => {
     await expect(page.getByRole("button", { name: nav.settings, exact: true })).toBeVisible();
   });
 
-  // RF-198: the phone has no Ajustes screen of its own, so the sheet carries the sign-in limit.
+  // RF-356: the sheet carries the sign-in limit, labelled.
   test("offers «Mantener la sesión abierta» in the settings sheet @mobile", async ({ page }) => {
     await page.goto("/es");
     await page.getByRole("button", { name: new RegExp(`^${nav.settings}(,|$)`) }).click();

@@ -15,35 +15,44 @@ export function AlertChannels({ channels, nowIso }: { channels: AlertChannel[]; 
 
   if (channels.length === 0) return null;
 
+  // Said once for every account that never got an alert, not once per account.
+  const never = channels.filter((channel) => channel.status === "never");
+  const heard = channels.filter((channel) => channel.status !== "never");
+
   return (
     <Flex direction="column" gap="3">
+      {never.length > 0 && (
+        <Flex direction="column" gap="1">
+          <Text size="2" weight="medium">
+            {t("neverList", { names: format.list(never.map((channel) => channel.accountName), { type: "conjunction" }) })}
+          </Text>
+          <Text size="2" color="gray">
+            {t("reconcileHint")}{" "}
+            <Link asChild size="2" weight="medium">
+              <LocaleLink prefetch={false} href="/settings/accounts">
+                {t("reconcileLink")}
+              </LocaleLink>
+            </Link>
+          </Text>
+        </Flex>
+      )}
       <Flex direction="column" gap="3" asChild>
         <ul>
-          {channels.map((channel) => (
+          {heard.map((channel) => (
             <Flex key={channel.accountId} direction="column" gap="1" asChild>
               <li>
                 <Text size="2" weight="medium">{channel.accountName}</Text>
                 <Text size="2" color="gray">
-                  {channel.lastAlertAt === null || channel.lastVia === null
-                    ? t("never")
-                    : t("last", {
+                  {channel.lastAlertAt !== null && channel.lastVia !== null
+                    ? t("last", {
                         when: format.relativeTime(new Date(channel.lastAlertAt), now),
                         via: t(`via.${channel.lastVia}`),
-                      })}
+                      })
+                    : null}
                 </Text>
                 {channel.status === "silent" && (
                   <Text size="2" color="orange">
                     {t("silent", { days: channel.daysSince ?? 0 })}
-                  </Text>
-                )}
-                {channel.status === "never" && (
-                  <Text size="2" color="gray">
-                    {t("reconcileHint")}{" "}
-                    <Link asChild size="2" weight="medium">
-                      <LocaleLink prefetch={false} href="/settings/accounts">
-                        {t("reconcileLink")}
-                      </LocaleLink>
-                    </Link>
                   </Text>
                 )}
               </li>

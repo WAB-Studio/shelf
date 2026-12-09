@@ -54,7 +54,6 @@ export function GroupSettingsScreen({
 }) {
   const t = useTranslations("group");
   const tCommon = useTranslations("common");
-  const tNav = useTranslations("nav");
   const router = useRouter();
   const [asking, setAsking] = useState(false);
 
@@ -91,10 +90,7 @@ export function GroupSettingsScreen({
 
   return (
     <Flex direction="column" gap="4">
-      <ScreenHeader
-        title={t("title")}
-        back={{ href: "/settings", label: tNav("settings") }}
-      />
+      <ScreenHeader title={t("title")} />
 
       {isLeader ? (
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>

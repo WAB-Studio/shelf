@@ -132,6 +132,7 @@
 
 .bandAside {
   display: flex;
+  margin-right: var(--data-table-aside-inset, 0px);
   gap: 12px;
   text-transform: none;
   letter-spacing: 0;

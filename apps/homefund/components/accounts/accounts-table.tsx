@@ -14,6 +14,7 @@ import {
   DataTable,
   Flex,
   Money,
+  PlainLink,
   RowMenu,
   Text,
   type DataColumn,
@@ -204,6 +205,17 @@ export function isCupoMissing(row: AccountRow, archived: boolean): boolean {
   return !archived && row.kind === "liability" && row.subtype === "card" && row.creditLimitCents == null;
 }
 
+/** The account's name, which opens what moved in it: Movimientos narrowed to that account. */
+export function AccountName({ account }: { account: AccountRow }) {
+  return (
+    <PlainLink href={{ pathname: "/movements", query: { account: account.id } }}>
+      <Text size="2" weight="medium" truncate>
+        {account.name}
+      </Text>
+    </PlainLink>
+  );
+}
+
 /**
  * The one gray line under an account's name, with what it has and nothing else (RF-240): its entity, the end of its
  * number, its holder when the name does not already say it, and the owner of another member's account. Nothing
@@ -280,9 +292,7 @@ export function AccountsTable({
       width: WIDTHS.name,
       cell: (row) => (
         <Flex direction="column" gap="1" minWidth="0" pl={row.parentAccountId ? "5" : "0"}>
-          <Text size="2" weight="medium" truncate>
-            {row.name}
-          </Text>
+          <AccountName account={row} />
           <AccountDetail account={row} />
           <PaidByLine account={row} />
           <FreePartWarning account={row} />
@@ -419,6 +429,7 @@ export function AccountsTable({
       sections={sections}
       rowKey={(row) => row.id}
       empty={empty}
+      asideInset={WIDTHS.menu}
     />
   );
 }

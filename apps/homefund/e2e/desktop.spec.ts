@@ -122,7 +122,7 @@ function routes(): RouteCase[] {
       table: { title: messages.transactions.listTitle, rowName: named("Movimiento escritorio", 0) },
     },
     { label: "/reports", path: () => "/reports", sidebarHref: "/reports" },
-    { label: "/settings/data", path: () => "/settings/data", sidebarHref: "/settings/data" },
+    { label: "/settings/accounts", path: () => "/settings/accounts", sidebarHref: "/settings/accounts" },
   ];
 }
 

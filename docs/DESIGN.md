@@ -1046,7 +1046,6 @@ Se construye con estas palabras, sin tablero previo.
 
 Cada cifra una vez, cada borde alineado, ninguna página larga para nada. Sustituye lo de «Inicio en líneas cortas» (2026-11-17) que
 aquí se contradice: «En <mes> gastaste», «Viene», «Por pagar» y la tarjeta de tres cifras del mes ya no existen.
-
 - **Inicio.** La tarjeta oscura dice «Tienes en tus cuentas» (una cifra por moneda, el patrimonio debajo a la izquierda) sin
   «Totales por moneda», sin ojo propio (queda el de la barra lateral y el de la cabecera del teléfono) y sin la insignia «sin revisar».
   Debajo, «En <mes>»: una línea por moneda, «Entró $3.418.725 · salió $3.828.844 · −$410.119», las tres categorías más grandes en
@@ -1071,12 +1070,9 @@ aquí se contradice: «En <mes> gastaste», «Viene», «Por pagar» y la tarjet
   «Promedio $X» (nunca encima de una barra); la nota de los meses vacíos va justo bajo su gráfico. «Gastos por categoría» ocupa el
   ancho completo sin fondo; cada fila abre los gastos de esa categoría en el mes; un reparto menor a 1 % dice «<1 %» en una pista
   fija. La barra lleva el color de su icono; una categoría sin color usa uno de la paleta.
-
 ## Decisión del 2026-12-09: Planeación sin basura, por el usuario («tanta basura suelta»)
-
 La crítica por capturas halló cifras repetidas, bordes que no alinean y páginas largas sin razón. Se quita lo que no responde a
 una tarea; cada cifra se dice una vez.
-
 - **Se va el mosaico de Planeación.** `/planning` lleva a «Lo que viene». Ninguna página enlaza a `/planning`; el panel de
   Ajustes lista las cuatro páginas.
 - **«Lo que viene» sin suscripciones detectadas.** Ni filas «Suscripción» ni el botón «Suscripciones: $X al mes». Solo lo que la
@@ -1104,3 +1100,21 @@ una tarea; cada cifra se dice una vez.
 - **Botones y bordes:** el botón principal de cada pantalla hermana es el sólido; los menús ⋮ quedan dentro del borde de su tabla;
   en el celular la cifra del titular va debajo del título y las acciones después. El formulario de una tarjeta o un crédito
   junta en dos columnas, desde el escritorio, lo que va de a dos.
+## Decisions of 2026-12-09: Ajustes and the frame, by the user («tanta basura suelta»)
+- Ajustes is one sheet, not a page. The sidebar's «Ajustes» row and the person's row at its foot open the same sheet, and
+  the phone's Ajustes tab opens it. `/settings` redirects to Cuentas. No entry point is listed in two places.
+- The sidebar under its rule holds Cuentas, Categorías, Etiquetas and «Ajustes». «Crear un fondo», Miembros, Conexiones,
+  Destinatarios and Datos live in the sheet. Every settings page marks one row; a page the three rows do not name marks
+  «Ajustes». At a height of 720 to 820 the column spends less on air and the rows tighten for a mouse, so the list and
+  «Registrar» both fit; a list that still outruns the column shows a shadow on its cut edge.
+- The phone's sheet leads with Presupuestos, Metas, Lo que viene, Deudas and Reportes, then a rule and the lists.
+- The person's row reads a name or the email before the «@», with «Ajustes y sesión» under it; it is never cut mid-word.
+- Auditoría is gone from the screens; its rows stay in the database.
+- A settings page's action sits in the title row. Cards share one inner padding. An empty state sits on the title's left
+  edge (`EmptyState align="start"`) with the button that fills it.
+- Cuentas: no tiles, no counter, no opening line on the card; «Estado» only when something is archived; a band's
+  subtotal ends on the balance column's edge (`DataTable asideInset`); a name opens its movements.
+- Categorías: name and menu only. Etiquetas: no «Ámbito» column. Both name a band only with a fund.
+- Datos: one «Exportar todo»; the switches and dates fold into `Disclosure`.
+- Conexiones: a badge only when connected; «Correos del banco» says it needs Windows and TimeLog.
+- Login: no theme selector, one left edge, one gray note.
