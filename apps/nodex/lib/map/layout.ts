@@ -6,7 +6,7 @@ export type Positions = Record<string, Point>;
 
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 // A place saved by the current algorithm carries its version; one saved before has none and is laid out again.
-const LAYOUT_VERSION = 3;
+const LAYOUT_VERSION = 4;
 /** Reads a saved place: `{ x, y }` when the current layout wrote it, a failure otherwise. */
 export const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION) }).transform(({ x, y }) => ({ x, y }));
 /** The places as they are written down, each with the layout version. */
@@ -31,10 +31,15 @@ const LINK_LENGTH = 130;
 const PUSH_RADIUS = 190;
 const CELL = 100003;
 const PULL = 0.1;
+// A top-level island that holds subfolders is drawn with a wider blob, so it reads as one piece round its parts.
 const ISLAND_PADDING = 76;
+const GROUP_PADDING = 112;
 const ISLAND_GAP = 90;
+// A subfolder's footprint: tighter than a top-level island, since it sits inside one.
+const SUB_PADDING = 52;
+const SUB_GAP = 20;
 // A note's title sits to the right of its point, so an island reaches this far past its points.
-const LABEL_REACH = 190;
+const LABEL_REACH = 120;
 const PENDING_SPACE = 36;
 // Air between two points' edges.
 const POINT_GAP = 10;
@@ -145,11 +150,18 @@ function unit(id: string, salt: number) {
 
 type Cluster = { ids: number[]; x: number; y: number; r: number; anchored: boolean; grew: boolean };
 
+/** The folder's first path segment: the top-level island it belongs to ("" is the root). */
+const topOf = (folder: string) => folder.split("/")[0];
+
+/** Every folder path and each of its ancestors, with the notes written straight into it. */
+type Branch = { path: string; own: number[]; kids: Branch[] };
+
 /**
  * Each folder is laid out as a compact cluster of its own (links inside the folder pull, a strong pull holds it
- * to its centre), then the clusters are packed so no two islands touch (RC-69). A new note starts beside the notes
- * it links to: in its own folder, at the folder's edge nearest the notes it links to elsewhere. A new folder is
- * packed next to the notes it links to. A pending link sits beside the notes that link it, outside every island.
+ * to its centre). A folder's subfolders are packed together inside it, and the top-level folders are packed so no
+ * two islands touch (RC-92). A new note starts beside the notes it links to: in its own folder, at the folder's edge
+ * nearest the notes it links to elsewhere. A new folder is packed next to the notes it links to. A pending link
+ * sits beside the notes that link it, outside every island.
  */
 export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterations = 150 }: LayoutInput): Positions {
   const random = mulberry32(seed);
@@ -179,10 +191,22 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
   });
   const place = (ids: number[]): Point[] => ids.map((i) => ({ x: x[i], y: y[i] }));
 
-  // Every folder's footprint is a circle holding its island, so circles that do not meet mean islands that do not meet.
-  const clusters: Cluster[] = [];
-  for (const folder of [...members.keys()].sort()) {
-    const ids = members.get(folder)!;
+  // The folder tree: «Trabajo/Iridian/EdNet» hangs under «Trabajo/Iridian», which hangs under «Trabajo».
+  const branches = new Map<string, Branch>();
+  const branch = (path: string): Branch => {
+    let found = branches.get(path);
+    if (!found) {
+      found = { path, own: members.get(path) ?? [], kids: [] };
+      branches.set(path, found);
+      const cut = path.lastIndexOf("/");
+      if (cut >= 0) branch(path.slice(0, cut)).kids.push(found);
+    }
+    return found;
+  };
+  for (const folder of [...members.keys()].sort()) branch(folder);
+
+  // A folder's own notes as one compact cluster; its footprint is a circle holding its island.
+  const ownCluster = (folder: string, ids: number[], padding: number): Cluster => {
     const anchored = ids.filter((i) => fixed[i]);
     const spread = 70 * Math.sqrt(ids.length) + 30;
     const centre = anchored.length ? mean(place(anchored)) : { x: 0, y: 0 };
@@ -210,57 +234,82 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
     }
     const grew = anchored.length < ids.length;
     if (grew) relax(x, y, ids, fixed, inFolder.get(folder) ?? [], centre, random, iterations);
-    const island = islandOf(place(ids));
-    clusters.push({ ids, x: island.cx, y: island.cy, r: Math.max(island.rx, island.ry), anchored: anchored.length > 0, grew });
-  }
+    const island = islandOf(place(ids), padding);
+    return { ids, x: island.cx, y: island.cy, r: Math.max(island.rx, island.ry), anchored: anchored.length > 0, grew };
+  };
 
   const move = (cluster: Cluster, dx: number, dy: number) => {
     cluster.x += dx;
     cluster.y += dy;
     for (const i of cluster.ids) [x[i], y[i]] = [x[i] + dx, y[i] + dy];
   };
-  const meets = (a: Point & { r: number }, b: Point & { r: number }) => distance(a, b) < a.r + b.r + ISLAND_GAP;
-
-  // Largest first, each walked out along a spiral, from the notes it links to, to the first free spot. The step
-  // grows with the cluster, so two hundred folders stay cheap.
   const wide = Math.sqrt(Math.min(2, Math.max(0.4, aspect)));
-  const placed = clusters.filter((cluster) => cluster.anchored);
-  const known = new Set(placed.flatMap((cluster) => cluster.ids));
-  const toPack = clusters.filter((cluster) => !cluster.anchored).sort((a, b) => b.r - a.r);
-  let reached = 0;
-  for (const cluster of toPack) {
-    const inside = new Set(cluster.ids);
-    const linked = cluster.ids.flatMap((i) => near[i].filter((j) => known.has(j) && !inside.has(j)));
-    const start = linked.length ? mean(place(linked)) : { x: 0, y: 0 };
-    const step = Math.max(20, cluster.r / 2);
-    // Folders linked to nothing start where the last one left off, less a few steps, so the walk does not retrace the full ring.
-    let k = linked.length ? 1 : Math.max(1, Math.floor(((reached - 3 * step) / step) ** 2));
-    let spot = k === 1 ? start : spiral(start, step, k, wide);
-    while (placed.some((other) => meets({ ...spot, r: cluster.r }, other))) spot = spiral(start, step, ++k, wide);
-    if (!linked.length) reached = Math.hypot(spot.x, spot.y);
-    move(cluster, spot.x - cluster.x, spot.y - cluster.y);
-    placed.push(cluster);
-    for (const i of cluster.ids) known.add(i);
-  }
 
-  // A folder that gained notes may have grown into a neighbour: the one that grew gives way, else both do.
-  for (let pass = 0; pass < 20; pass++) {
-    let moved = false;
-    for (const [ia, a] of placed.entries()) {
-      for (const b of placed.slice(ia + 1)) {
-        if (!meets(a, b)) continue;
-        moved = true;
-        const apart = distance(a, b);
-        const angle = apart < 0.01 ? unit(String(ia), 4) * Math.PI * 2 : Math.atan2(b.y - a.y, b.x - a.x);
-        const gap = a.r + b.r + ISLAND_GAP - apart;
-        const [dx, dy] = [Math.cos(angle) * gap, Math.sin(angle) * gap];
-        const share = a.grew === b.grew ? 0.5 : a.grew ? 1 : 0;
-        move(a, -dx * share, -dy * share);
-        move(b, dx * (1 - share), dy * (1 - share));
-      }
+  // Packs `items` with `gap` between their circles. The anchored ones stay; the rest go largest first, each walked
+  // out along a spiral, from the notes it links to, to the first free spot. The step grows with the cluster, so two
+  // hundred folders stay cheap. A cluster that gained notes may then have grown into a neighbour: the one that grew
+  // gives way, else both do.
+  const pack = (items: Cluster[], gap: number, stretch: number) => {
+    const meets = (a: Point & { r: number }, b: Point & { r: number }) => distance(a, b) < a.r + b.r + gap;
+    const placed = items.filter((cluster) => cluster.anchored);
+    const known = new Set(placed.flatMap((cluster) => cluster.ids));
+    const toPack = items.filter((cluster) => !cluster.anchored).sort((a, b) => b.r - a.r);
+    let reached = 0;
+    for (const cluster of toPack) {
+      const inside = new Set(cluster.ids);
+      const linked = cluster.ids.flatMap((i) => near[i].filter((j) => known.has(j) && !inside.has(j)));
+      const start = linked.length ? mean(place(linked)) : { x: 0, y: 0 };
+      const step = Math.max(20, cluster.r / 2);
+      // Folders linked to nothing start where the last one left off, less a few steps, so the walk does not retrace the full ring.
+      let k = linked.length ? 1 : Math.max(1, Math.floor(((reached - 3 * step) / step) ** 2));
+      let spot = k === 1 ? start : spiral(start, step, k, stretch);
+      while (placed.some((other) => meets({ ...spot, r: cluster.r }, other))) spot = spiral(start, step, ++k, stretch);
+      if (!linked.length) reached = Math.hypot(spot.x, spot.y);
+      move(cluster, spot.x - cluster.x, spot.y - cluster.y);
+      placed.push(cluster);
+      for (const i of cluster.ids) known.add(i);
     }
-    if (!moved) break;
-  }
+    for (let pass = 0; pass < 20; pass++) {
+      let moved = false;
+      for (const [ia, a] of placed.entries()) {
+        for (const b of placed.slice(ia + 1)) {
+          if (!meets(a, b)) continue;
+          moved = true;
+          const apart = distance(a, b);
+          const angle = apart < 0.01 ? unit(String(ia), 4) * Math.PI * 2 : Math.atan2(b.y - a.y, b.x - a.x);
+          const push = a.r + b.r + gap - apart;
+          const [dx, dy] = [Math.cos(angle) * push, Math.sin(angle) * push];
+          const share = a.grew === b.grew ? 0.5 : a.grew ? 1 : 0;
+          move(a, -dx * share, -dy * share);
+          move(b, dx * (1 - share), dy * (1 - share));
+        }
+      }
+      if (!moved) break;
+    }
+  };
+
+  // A folder's cluster: its own notes and its subfolders' clusters packed together. A top-level one is footed by
+  // its island's own circle, a deeper one by the circle round what it holds.
+  const build = (node: Branch, top: boolean): Cluster => {
+    const items = [...(node.own.length ? [ownCluster(node.path, node.own, top ? (node.kids.length ? GROUP_PADDING : ISLAND_PADDING) : SUB_PADDING)] : []), ...node.kids.map((kid) => build(kid, false))];
+    if (items.length > 1) pack(items, SUB_GAP, 1);
+    if (items.length === 1 && !top) return items[0];
+    const ids = items.flatMap((item) => item.ids);
+    const anchored = items.some((item) => item.anchored);
+    const grew = items.some((item) => item.grew);
+    if (top) {
+      const island = islandOf(place(ids), node.kids.length ? GROUP_PADDING : ISLAND_PADDING);
+      return { ids, x: island.cx, y: island.cy, r: Math.max(island.rx, island.ry), anchored, grew };
+    }
+    const [x0, x1] = [Math.min(...items.map((item) => item.x - item.r)), Math.max(...items.map((item) => item.x + item.r))];
+    const [y0, y1] = [Math.min(...items.map((item) => item.y - item.r)), Math.max(...items.map((item) => item.y + item.r))];
+    const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    return { ids, x: cx, y: cy, r: Math.max(...items.map((item) => distance(item, { x: cx, y: cy }) + item.r)) + 8, anchored, grew };
+  };
+  const tops = [...branches.values()].filter((b) => !b.path.includes("/") && b.path === topOf(b.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
+  const clusters = tops.map((root) => build(root, true));
+  pack(clusters, ISLAND_GAP, wide);
+  const placed = clusters;
 
   // A pending link starts beside the notes that link it, spreads from the other pending links and leaves every island.
   const pending = nodes.flatMap((node, i) => (node.folder === null && !fixed[i] ? [i] : []));
@@ -270,7 +319,7 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
     x[i] = base.x + (unit(nodes[i].id, 1) - 0.5) * LINK_LENGTH;
     y[i] = base.y + (unit(nodes[i].id, 2) - 0.5) * LINK_LENGTH;
   }
-  const grounds = [...members.values()].map((ids) => islandOf(place(ids)));
+  const grounds = tops.map((root, k) => islandOf(place(placed[k].ids), root.kids.length ? GROUP_PADDING : ISLAND_PADDING));
   for (let pass = 0; pass < 20; pass++) {
     let moved = false;
     for (const i of pending) {
@@ -333,21 +382,24 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
 export const pointRadius = (degree: number) => (12 + 5 * degree) / 2;
 
 
-/** An ellipse around each folder's points, every one of them inside it (RC-69). */
-export function islands(nodes: { id: string; folder: string | null }[], positions: Positions, padding = ISLAND_PADDING): Island[] {
+/** An ellipse around each top-level folder's points, those of its subfolders included, every one of them inside it (RC-92). */
+export function islands(nodes: { id: string; folder: string | null }[], positions: Positions, padding?: number): Island[] {
   const byFolder = new Map<string, Point[]>();
   for (const node of nodes) {
     const at = positions[node.id];
-    if (node.folder !== null && at) append(byFolder, node.folder, at);
+    if (node.folder !== null && at) append(byFolder, topOf(node.folder), at);
   }
-  return [...byFolder].map(([folder, points]) => ({ folder, ...islandOf(points, padding) }));
+  const grouped = new Set(nodes.flatMap((node) => (node.folder?.includes("/") ? [topOf(node.folder)] : [])));
+  return [...byFolder].map(([folder, points]) => ({ folder, ...islandOf(points, padding ?? (grouped.has(folder) ? GROUP_PADDING : ISLAND_PADDING)) }));
 }
 
-export type Blob = { folder: string; count: number; outlines: Point[][] };
+/** A folder's island: `depth` 0 for a top-level folder, 1 for its subfolder, and so on. */
+export type Blob = { folder: string; depth: number; count: number; outlines: Point[][] };
 
 // A spot's pull on the field: 1 at its centre, 0 at `BLOB_RADIUS`. The island is where the summed pull passes `BLOB_LEVEL`.
 export const BLOB_RADIUS = 74;
 const BLOB_LEVEL = 0.5;
+const GROUP_BLOB_RADIUS = GROUP_PADDING - 1;
 
 // Marching squares: which two sides of a cell (top, right, bottom, left) the contour joins, by the corners inside.
 const SIDES = [[], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]], [[3, 2]], [[0, 2]], [[0, 1], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []] as number[][][];
@@ -441,19 +493,29 @@ function bridges(points: Point[]): Point[] {
 }
 
 /**
- * A folder's island as a soft blob round its points and whatever `extra` puts beside them (titles, its name); with
- * no `extra`, room for a title to the right of each point. It lies inside `islands()`' ellipse (RC-69).
+ * A folder's island as a soft blob round the points of every note in it, subfolders included, and whatever `extra`
+ * puts beside them (titles, its name); with no `extra`, room for a title to the right of each point. A subfolder gets
+ * a blob of its own, `depth` levels down, drawn inside its parent's. A top-level blob lies inside `islands()`' ellipse (RC-92). Parents come before children.
  */
-export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, extra?: Map<string, Point[]>): Blob[] {
+export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, extra?: Map<string, Point[]>, maxDepth = Infinity): Blob[] {
   const byFolder = new Map<string, { count: number; spots: Point[] }>();
+  const ancestors = (folder: string) => folder.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")).filter((_, i) => i <= maxDepth);
   for (const node of nodes) {
     const at = positions[node.id];
     if (node.folder === null || !at) continue;
-    const group = byFolder.get(node.folder) ?? { count: 0, spots: [] };
-    byFolder.set(node.folder, group);
-    group.count++;
-    group.spots.push(at);
-    if (!extra) for (let reach = 30; reach <= LABEL_REACH; reach += 30) group.spots.push({ x: at.x + reach, y: at.y });
+    const spots = [at];
+    if (!extra) for (let reach = 30; reach <= LABEL_REACH; reach += 30) spots.push({ x: at.x + reach, y: at.y });
+    for (const path of ancestors(node.folder)) {
+      const group = byFolder.get(path) ?? { count: 0, spots: [] };
+      byFolder.set(path, group);
+      group.count++;
+      group.spots.push(...spots);
+    }
   }
-  return [...byFolder].map(([folder, { count, spots }]) => ({ folder, count, outlines: contours([...spots, ...bridges(spots), ...(extra?.get(folder) ?? [])], BLOB_RADIUS) }));
+  const hasKids = new Set([...byFolder.keys()].flatMap((path) => (path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [])));
+  const made: Blob[] = [];
+  for (const [folder, { count, spots }] of [...byFolder].sort((a, b) => a[0].split("/").length - b[0].split("/").length)) {
+    made.push({ folder, depth: folder.split("/").length - 1, count, outlines: contours([...spots, ...bridges(spots), ...(extra?.get(folder) ?? [])], hasKids.has(folder) && !folder.includes("/") ? GROUP_BLOB_RADIUS : BLOB_RADIUS) });
+  }
+  return made;
 }

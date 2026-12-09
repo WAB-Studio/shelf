@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { buildGraph } from "@/lib/map/graph";
 import { blobs, layout } from "@/lib/map/layout";
-import { clipTitle, fitView, islandName, mapInsets, placeLabels, pointAlpha, type Scene } from "./map-draw";
+import { clipTitle, depthAlpha, fitView, folderLevels, islandName, mapInsets, placeLabels, pointAlpha, type Scene, titleLimit } from "./map-draw";
 
 // A person's real map: twelve notes in seven folders, one pending link.
 const NOTES = [
@@ -95,4 +95,30 @@ test("the diary is drawn dim by default and stands out only beside the selected 
   assert.equal(pointAlpha("Equipos", false, null), 1);
   assert.equal(pointAlpha("Equipos", false, "x"), 0.5);
   assert.equal(pointAlpha(null, false, null), 1);
+});
+
+const FOLDERS = [{ folder: "Trabajo", depth: 0 }, { folder: "Trabajo/Iridian", depth: 1 }, { folder: "Trabajo/Iridian/EdNet", depth: 2 }];
+
+test("the overview names only top-level folders, subfolders fade in as the zoom grows", () => {
+  assert.deepEqual(folderLevels(FOLDERS, 1, new Set()).map((l) => l.folder), ["Trabajo"]);
+  assert.equal(depthAlpha(1, 1.2), 0);
+  assert.ok(depthAlpha(1, 1.6) > 0 && depthAlpha(1, 1.6) < 1);
+  assert.deepEqual(folderLevels(FOLDERS, 2, new Set()).map((l) => l.folder), ["Trabajo", "Trabajo/Iridian"]);
+  assert.deepEqual(folderLevels(FOLDERS, 4, new Set()).map((l) => [l.folder, l.alpha]), [["Trabajo", 1], ["Trabajo/Iridian", 1], ["Trabajo/Iridian/EdNet", 1]]);
+});
+
+test("the selected note's folder chain is named even in the overview", () => {
+  const chain = new Set(["Trabajo", "Trabajo/Iridian", "Trabajo/Iridian/EdNet"]);
+  assert.deepEqual(folderLevels(FOLDERS, 1, chain).map((l) => l.alpha), [1, 1, 1]);
+});
+
+test("more titles are named as the zoom grows, fewer on a phone", () => {
+  assert.ok(titleLimit(1, false) < titleLimit(2, false) && titleLimit(2, false) < titleLimit(4, false));
+  assert.ok(titleLimit(1, true) < titleLimit(1, false));
+});
+
+test("at the fit no subfolder is labelled", () => {
+  const s = scene(1200, 800);
+  const { groups } = placeLabels(ctx, { ...s, fitK: s.view.k }, new Set());
+  assert.ok(groups.every((g) => !g.folder.includes("/")));
 });

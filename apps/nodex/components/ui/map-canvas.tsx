@@ -80,6 +80,7 @@ export function MapCanvas(props: MapCanvasProps) {
     positions: props.positions,
     props,
     fitted: false,
+    fitK: 1,
     frame: 0,
     drag: null as null | { id: string | null; x: number; y: number; moved: boolean },
     // The fingers down, and while two are the pinch: their distance and middle.
@@ -91,8 +92,8 @@ export function MapCanvas(props: MapCanvasProps) {
   const draw = () => {
     cancelAnimationFrame(live.current.frame);
     live.current.frame = requestAnimationFrame(() => {
-      const { props: p, view, positions } = live.current;
-      if (ref.current) paint(ref.current, { nodes: p.nodes, edges: p.edges, positions, selectedId: p.selectedId, groups: p.groups, view, rootName: p.rootName, cover: coverOf(ref.current) });
+      const { props: p, view, positions, fitK } = live.current;
+      if (ref.current) paint(ref.current, { nodes: p.nodes, edges: p.edges, positions, selectedId: p.selectedId, groups: p.groups, view, fitK, rootName: p.rootName, cover: coverOf(ref.current) });
     });
   };
   const fit = () => {
@@ -100,6 +101,7 @@ export function MapCanvas(props: MapCanvasProps) {
     if (!canvas) return;
     const { width, height } = canvas.getBoundingClientRect();
     live.current.view = fitView(live.current.props.nodes, live.current.positions, width, height, mapInsets(width), live.current.props.rootName);
+    live.current.fitK = live.current.view.k;
     draw();
   };
   // Moves the view to `to` over a moment, so a jump to the chosen note reads as a pan.

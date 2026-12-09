@@ -13,6 +13,8 @@ export type Scene = {
   selectedId: string | null;
   groups: boolean;
   view: View;
+  // The scale «Centrar» gives this map: the levels of detail follow the zoom relative to it. Unset, the view is the fit.
+  fitK?: number;
   width: number;
   height: number;
   compact: boolean;
@@ -68,6 +70,33 @@ const labelArea = (width: number, height: number): Box => {
 /** An island's name: the last segment of its folder path, in capitals («EDNET» for «Trabajo/Iridian/EdNet»). */
 export const islandName = (folder: string, rootName: string) => (folder === "" ? rootName : (folder.split("/").pop() ?? folder)).toUpperCase();
 
+const TITLES_ZOOMED_OUT = 8;
+const TITLES_ON_PHONE = 5;
+
+// Levels of detail, by the zoom relative to the fit (1 is the overview). A subfolder's island and name fade in over
+// `FADE` from `SUB_ZOOM`; each level below it starts `DEPTH_STEP` times further in.
+const SUB_ZOOM = 1.35;
+const DEPTH_STEP = 1.9;
+const FADE = 0.5;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** How present a folder's island and name are, 0 to 1, at `zoom` times the fit: a top-level folder always, a deeper one as the zoom passes its level. */
+export const depthAlpha = (depth: number, zoom: number) => (depth <= 0 ? 1 : clamp01((zoom - SUB_ZOOM * DEPTH_STEP ** (depth - 1)) / FADE));
+
+/**
+ * The islands drawn, and named, at `zoom` times the fit: every one whose level the zoom has reached, and those on
+ * `chain` (the selected note's folder and its ancestors) at least to the point of being read.
+ */
+export function folderLevels(folders: { folder: string; depth: number }[], zoom: number, chain: Set<string>) {
+  return folders.flatMap(({ folder, depth }) => {
+    const alpha = Math.max(depthAlpha(depth, zoom), chain.has(folder) ? 1 : 0);
+    return alpha > 0 ? [{ folder, depth, alpha }] : [];
+  });
+}
+
+/** How many notes are named at `zoom` times the fit, besides the selected one and its neighbours: a few overview, more as the map grows. */
+export const titleLimit = (zoom: number, compact: boolean) => Math.ceil((compact ? TITLES_ON_PHONE : TITLES_ZOOMED_OUT) * Math.max(1, zoom) ** 2);
+
 const TITLE_LENGTH = 32;
 
 /** A title as drawn on the canvas: past 32 characters it ends in «…». */
@@ -81,7 +110,7 @@ export function fitView(nodes: MapNode[], positions: Positions, width: number, h
   const pad = typeof inset === "number" ? { top: inset, right: inset, bottom: inset, left: inset } : inset;
   const points = nodes.flatMap((node) => (positions[node.id] ? [positions[node.id]] : []));
   if (points.length === 0 || width === 0) return { x: width / 2, y: height / 2, k: 1 };
-  const islands = blobs(nodes, positions);
+  const islands = blobs(nodes, positions, undefined, 0);
   const outline = [...points, ...islands.flatMap((b) => b.outlines.flat())];
   const box = (k: number) => {
     const xs = outline.map((p) => p.x);
@@ -150,8 +179,7 @@ class Taken {
   }
 }
 
-const TITLES_ZOOMED_OUT = 12;
-const TITLES_ON_PHONE = 6;
+
 const GROUP_SPACING = "1.7px";
 const MARGIN = 80;
 
@@ -220,10 +248,15 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
   }
 
   const shapes = scene.groups ? shapesFor(scene) : [];
-  const groups: { folder: string; text: string; x: number; y: number }[] = [];
+  const groups: { folder: string; text: string; x: number; y: number; alpha: number }[] = [];
+  const zoom = view.k / (scene.fitK ?? view.k);
+  const chain = new Set((scene.nodes.find((node) => node.id === selectedId)?.folder ?? "").split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")));
+  const levels = new Map(folderLevels(shapes, zoom, chain).map((level) => [level.folder, level.alpha]));
   const size = scene.compact ? 10 : 12;
   ctx.letterSpacing = GROUP_SPACING;
   for (const shape of shapes) {
+    const alpha = levels.get(shape.folder);
+    if (alpha === undefined) continue;
     const text = islandName(shape.folder, scene.rootName);
     const w = widthOf(ctx, groupFont(scene), text);
     const ring = shape.outlines.flat().map((p) => ({ x: sx(p.x), y: sy(p.y) }));
@@ -239,21 +272,21 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
       const box: Box = { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 };
       if (box.x1 <= minX || box.x0 >= maxX || !inside(box) || !taken.free(box)) continue;
       taken.add(box);
-      groups.push({ folder: shape.folder, text, x, y });
+      groups.push({ folder: shape.folder, text, x, y, alpha });
       break;
     }
   }
   ctx.letterSpacing = "0px";
 
   const titles: { node: MapNode; text: string; x: number; y: number; size: number; bold: boolean }[] = [];
-  const limit = scene.compact ? TITLES_ON_PHONE : TITLES_ZOOMED_OUT;
+  const limit = titleLimit(zoom, scene.compact);
   let plain = 0;
   const { order, hub } = rankedNodes(scene.nodes, selectedId, near);
   for (const node of order) {
     if (!positions[node.id]) continue;
     const selected = node.id === selectedId;
     // Zoomed out, only so many of the most connected notes are named; the selected note and its neighbours always are.
-    if (!selected && !near.has(node.id) && view.k < 0.5 && plain >= limit) continue;
+    if (!selected && !near.has(node.id) && plain >= limit) continue;
     const [x, y] = [sx(positions[node.id].x), sy(positions[node.id].y)];
     if (!onScreen(x, y)) continue;
     const bold = selected || node.degree >= hub;
@@ -270,16 +303,18 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
       { x0: x - half, y0: y - r - 7 - h, x1: x + half, y1: y - r - 7 },
       ...[1, -1].flatMap((side) => [1, -1].map((down) => ({ x0: x + side * (r + 4) - (side < 0 ? w : 0), y0: down > 0 ? y + r + 2 : y - r - 2 - h, x1: x + side * (r + 4) + (side > 0 ? w : 0), y1: down > 0 ? y + r + 2 + h : y - r - 2 })))
     ];
-    // The selected note is named even where a spot is crowded: it takes the first spot on the canvas.
+    // The selected note is named even where a spot is crowded: it takes the first spot on the canvas, clear of the card if one is.
+    const onCanvas = (candidate: Box) => candidate.x0 >= 4 && candidate.x1 <= scene.width - 4 && candidate.y0 >= 0 && candidate.y1 <= scene.height;
+    const clearOfCard = (candidate: Box) => !scene.cover || candidate.x0 >= scene.cover.x1 || candidate.x1 <= scene.cover.x0 || candidate.y0 >= scene.cover.y1 || candidate.y1 <= scene.cover.y0;
     const box =
       spots.find((candidate) => inside(candidate) && taken.free(candidate)) ??
-      (selected ? (spots.find((candidate) => candidate.x0 >= 4 && candidate.x1 <= scene.width - 4 && candidate.y0 >= 0 && candidate.y1 <= scene.height) ?? spots[0]) : null);
+      (selected ? (spots.find((candidate) => onCanvas(candidate) && clearOfCard(candidate)) ?? spots.find(onCanvas) ?? spots[0]) : null);
     if (!box) continue;
     taken.add(box);
     if (!selected && !near.has(node.id)) plain++;
     titles.push({ node, text, x: (box.x0 + box.x1) / 2, y: box.y0 + 1, size: fontSize, bold });
   }
-  return { groups, titles, shapes };
+  return { groups, titles, shapes: shapes.filter((shape) => levels.has(shape.folder)).map((shape) => ({ shape, alpha: levels.get(shape.folder)! })) };
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
@@ -289,17 +324,18 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
 
   const near = new Set(selectedId ? [selectedId, ...(scene.nodes.find((node) => node.id === selectedId)?.neighbours ?? [])] : []);
   const labels = placeLabels(ctx, scene, near);
-  for (const shape of labels.shapes) {
+  for (const { shape, alpha } of labels.shapes) {
     const colour = folderColour(shape.folder);
+    const nested = shape.depth > 0;
     ctx.beginPath();
     for (const outline of shape.outlines) {
       outline.forEach((p, i) => (i === 0 ? ctx.moveTo(sx(p.x), sy(p.y)) : ctx.lineTo(sx(p.x), sy(p.y))));
       ctx.closePath();
     }
-    ctx.fillStyle = rgba(colour, 0.1);
+    ctx.fillStyle = rgba(colour, (nested ? 0.07 : 0.1) * alpha);
     ctx.fill("evenodd");
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = rgba(colour, 0.5);
+    ctx.lineWidth = nested ? 1 : 1.5;
+    ctx.strokeStyle = rgba(colour, (nested ? 0.38 : 0.5) * alpha);
     ctx.stroke();
   }
 
@@ -363,9 +399,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.font = groupFont(scene);
   ctx.letterSpacing = GROUP_SPACING;
   for (const label of labels.groups) {
+    ctx.globalAlpha = label.alpha;
     ctx.fillStyle = folderColour(label.folder);
     ctx.fillText(label.text, label.x, label.y);
   }
+  ctx.globalAlpha = 1;
   ctx.letterSpacing = "0px";
   ctx.textBaseline = "top";
   for (const { node, text, x, y, size, bold } of labels.titles) {
