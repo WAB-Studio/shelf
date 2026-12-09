@@ -159,18 +159,12 @@ test.afterEach(async () => {
   });
 });
 
-test("names every progress bar after its own goal and percentage", async ({
-  page,
-}, testInfo) => {
+test("names every progress bar after its own goal and percentage", async ({ page }) => {
   // Both shapes stay mounted at every width and CSS displays one of them, so the
   // accessibility tree — which a role locator reads — carries only the shape this
-  // project's viewport renders. The laptop's table adds the total's own bar.
-  const desktop = testInfo.project.name === "desktop";
-
+  // project's viewport renders. The table has no total row (RF-345), so no bar but the goals'.
   await page.goto("/es/planning/goals");
-  await expect(page.getByRole("progressbar")).toHaveCount(
-    desktop ? SEED.length + 1 : SEED.length,
-  );
+  await expect(page.getByRole("progressbar")).toHaveCount(SEED.length);
 
   for (const goal of SEED) {
     await expect(

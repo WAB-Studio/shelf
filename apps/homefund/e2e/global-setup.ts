@@ -499,9 +499,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   };
 }
 
-// The one way into the movement form on any screen: the sidebar's «Registrar» on a laptop, the bar's «+» on a phone.
+// The way into the movement form on any screen: the sidebar's «Registrar» on a laptop, the bar's «+» on a phone. An
+// empty Inicio's call to action carries the «+»'s name, so the first of the two is the one pressed.
 export function registerButton(page: Page): Locator {
   return page
     .getByRole("button", { name: new RegExp(`^(${messages.nav.record}|${messages.nav.quickEntry})$`) })
-    .filter({ visible: true });
+    .filter({ visible: true })
+    .first();
 }

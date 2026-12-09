@@ -145,7 +145,8 @@ for (const width of [390, 1280]) {
     test("what is past its day reads in red and says it was due", async ({ page }) => {
       const overdue = line(page, "pays").getByRole("link", { name: new RegExp(`^Vencido ${stamp} \\$\\s90\\.000 · venció el `) });
       await expect(overdue).toBeVisible();
-      await expect(overdue).toHaveCSS("color", /^rgb\(2[0-9]{2}, \d{1,2}, \d{1,2}\)$|^rgb\(\d{3}, \d{1,3}, \d{1,3}\)$/);
+      // Radix's red link colour carries an alpha, so the channels are read, not an opaque rgb().
+      await expect(overdue).toHaveCSS("color", /^rgba?\((1[5-9]\d|2\d{2}), \d{1,2}, \d{1,2}(, [\d.]+)?\)$/);
     });
 
     test("the month is one line per currency, with the top categories linking to their movements", async ({ page }) => {

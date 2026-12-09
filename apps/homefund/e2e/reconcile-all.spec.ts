@@ -109,8 +109,9 @@ test.describe("«Cuadrar todo»", () => {
       const [savingsRow, cardRow] = [rowOf(page, savings), rowOf(page, card)];
       await expect(savingsRow).toContainText(peso(SAVINGS_DERIVED / 100));
       // Never counted is said once on top when no account was, and on the row when only some were not.
+      // The card's note shares the intro's paragraph, so match it as a part.
       await expect(
-        page.getByText(accounts.reconcileAllIntroNever, { exact: true }).or(savingsRow.getByText(accounts.reconcileAgeNever)),
+        page.getByText(accounts.reconcileAllIntroNever).or(savingsRow.getByText(accounts.reconcileAgeNever)),
       ).toBeVisible();
       await expect(figureField(savingsRow, accounts.reconcileAllRealAsset)).toHaveValue("");
       await expect(cardRow).toContainText(peso(-CARD_OPENING / 100));

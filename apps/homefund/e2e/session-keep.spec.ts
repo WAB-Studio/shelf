@@ -169,7 +169,8 @@ test("the person picks the days in Ajustes and the choice is kept", async ({ con
       .toBe("30");
 
     await page.reload();
-    await expect(page.getByRole("combobox", { name: es.session.label })).toContainText(/30/);
+    await page.getByRole("button", { name: es.nav.settings, exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole("dialog").getByRole("combobox", { name: es.session.label })).toContainText(/30/);
   } finally {
     await setKeepDays(userId, null);
     await dropClone(sessionId);

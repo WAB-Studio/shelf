@@ -143,22 +143,46 @@ test("an income is written from its tab with the words as typed, less the figure
   expect([saved.kind, saved.amount_cents, saved.description]).toEqual(["income", "8000000", "Pago de Ana"]);
 });
 
-test("a transfer is written from its tab, and one side alone is refused", async ({ page }) => {
+test("a transfer opens on the person's one cash account and is written from its tab (RF-331)", async ({ page }) => {
   const dialog = await openForm(page);
   await tab(dialog, transactions.kindTransfer).click();
+  await expect(dialog.locator("#movement-to")).toContainText(OTHER_NAME);
   await amountField(dialog).fill("30000");
   await choose(page, dialog.locator("#movement-from"), MAIN_NAME);
-
-  // Without the account it goes into, nothing is written as an expense by accident.
-  await dialog.getByRole("button", { name: transactions.saveMovement, exact: true }).click();
-  await expect(dialog.getByText(transactions.errors.transferNeedsTarget)).toBeVisible();
-  expect(await rows()).toHaveLength(0);
-
-  await choose(page, dialog.locator("#movement-to"), OTHER_NAME);
   await dialog.getByRole("button", { name: transactions.saveMovement, exact: true }).click();
   await expect(dialog).toBeHidden();
 
   expect((await rows()).map((row) => [row.kind, row.amount_cents])).toEqual([["transfer", "3000000"]]);
+});
+
+test("a transfer with no destination chosen is refused, and one side alone writes nothing", async ({ page }) => {
+  // A second cash account leaves no single one to open on, so the destination starts empty.
+  const spareId = randomUUID();
+  await asHarnessUser(async (tx) => {
+    await tx`
+      insert into accounts (id, owner_user_id, name, kind, subtype, initial_balance_cents, initial_balance_on)
+      values (${spareId}, ${scope.userId}, ${`F1 Efectivo dos ${stamp}`}, 'asset', 'cash', 0, '2026-01-01')`;
+  });
+  try {
+    const dialog = await openForm(page);
+    await tab(dialog, transactions.kindTransfer).click();
+    await amountField(dialog).fill("30000");
+    await choose(page, dialog.locator("#movement-from"), MAIN_NAME);
+
+    // Without the account it goes into, nothing is written as an expense by accident.
+    await dialog.getByRole("button", { name: transactions.saveMovement, exact: true }).click();
+    await expect(dialog.getByText(transactions.errors.transferNeedsTarget)).toBeVisible();
+    expect(await rows()).toHaveLength(0);
+
+    await choose(page, dialog.locator("#movement-to"), OTHER_NAME);
+    await dialog.getByRole("button", { name: transactions.saveMovement, exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    expect((await rows()).map((row) => [row.kind, row.amount_cents])).toEqual([["transfer", "3000000"]]);
+  } finally {
+    await clearLedger();
+    await fixtureSql`delete from accounts where id = ${spareId}`;
+  }
 });
 
 test("«uber 38.000 ayer» keeps the words in the field, reads the day and the figure, saves what is left as the description and proposes no wrong category", async ({
