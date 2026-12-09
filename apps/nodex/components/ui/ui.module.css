@@ -277,6 +277,11 @@ a.brand:hover {
   font-weight: 500;
 }
 
+.groupLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .groupLabel {
   margin: 0;
   color: var(--group);

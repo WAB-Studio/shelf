@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { useId, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
 import { Lock, Search } from "lucide-react";
 
@@ -179,6 +179,22 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
   );
 }
 
+// The folder a note lives in: the folders that exist are offered as the person types, and a name that is none says it is new.
+export function FolderField({ label, folders, isNew, newHint, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style" | "list"> & { label: string; folders: string[]; isNew: boolean; newHint: string }) {
+  const list = useId();
+  return (
+    <div className={styles.stack}>
+      <Field label={label} list={list} autoComplete="off" {...props} />
+      <datalist id={list}>
+        {folders.map((folder) => (
+          <option key={folder} value={folder} />
+        ))}
+      </datalist>
+      {isNew ? <Text>{newHint}</Text> : null}
+    </div>
+  );
+}
+
 // A filter as a link: the URL holds it. `colour` is a folder's own; `active` rings it in teal.
 export function Chip({ href, active, colour, children }: { href: string; active?: boolean; colour?: string; children: ReactNode }) {
   return (
@@ -198,11 +214,12 @@ export function Chips({ label, children }: { label: string; children: ReactNode 
 }
 
 // A folder's island label over its notes, in the folder's colour. `grid` lays the notes as cards across the width.
-export function NoteGroup({ label, colour, count, grid, children }: { label: string; colour: string; count?: number; grid?: boolean; children: ReactNode }) {
+// With `href` the label is a link that chooses the folder.
+export function NoteGroup({ label, colour, count, grid, href, children }: { label: string; colour: string; count?: number; grid?: boolean; href?: string; children: ReactNode }) {
   return (
     <section className={styles.group} style={{ "--group": colour } as CSSProperties}>
       <h2 className={styles.groupLabel}>
-        {label}
+        {href ? <Link href={href} className={styles.groupLink}>{label}</Link> : label}
         {count !== undefined ? <span className={styles.groupCount}>{count}</span> : null}
       </h2>
       <div className={grid ? styles.cards : styles.stackTight}>{children}</div>

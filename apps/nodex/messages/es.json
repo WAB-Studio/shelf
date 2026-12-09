@@ -128,16 +128,17 @@
     "newNote": "Nueva nota",
     "search": "Buscar en las notas",
     "searchButton": "Buscar",
-    "folders": "Carpetas",
     "tags": "Etiquetas",
-    "allFolders": "Todas",
     "noFolder": "Raíz",
     "noneYet": "Todavía no hay notas.",
     "noMatch": "Nada con \"{query}\". Busca otra palabra o crea la nota.",
     "noneHere": "Ninguna nota con esos filtros.",
     "trash": "Papelera",
     "count": "{count, plural, one {# nota} other {# notas}}",
-    "seeAll": "Ver las {count} de {folder}"
+    "seeAll": "Ver las {count} de {folder}",
+    "filters": "Filtros",
+    "clearFolder": "Quitar «{folder}»",
+    "moreTags": "Más…"
   },
   "today": {
     "empty": "Nada todavía hoy.",
@@ -212,14 +213,16 @@
     "undo": "Deshacer",
     "undoFailed": "No se pudo deshacer. Búscala en la papelera.",
     "hintAbout": "En «{title}»: posible contradicción con",
-    "hintReplacesNamed": "«{title}» la reemplaza"
+    "hintReplacesNamed": "«{title}» la reemplaza",
+    "newFolder": "Carpeta nueva"
   },
   "newNote": {
     "title": "Nueva nota",
     "noteTitle": "Título",
     "folder": "Carpeta",
     "create": "Crear y escribir",
-    "creating": "Creando…"
+    "creating": "Creando…",
+    "newFolder": "Carpeta nueva"
   },
   "history": {
     "restore": "Restaurar esta",

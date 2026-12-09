@@ -4,6 +4,14 @@ import type { NoteFilter } from "./params";
 
 // The fragments of the index and search queries, free of the session so the database check runs the very same text.
 
+// RC-66: the folders the live notes use and each tag with the notes that carry it, most used first.
+export const facetsSql = () => sql`
+  select coalesce(array_agg(distinct k.folder) filter (where k.folder <> ''), '{}') as folders,
+         coalesce((select jsonb_agg(jsonb_build_object('tag', c.t, 'count', c.n) order by c.n desc, c.t)
+                     from (select t, count(*)::int as n from nodex.notes n, unnest(n.tags) t where n.deleted_at is null group by t) c), '[]'::jsonb) as tags
+    from nodex.notes k
+   where k.deleted_at is null`;
+
 // A folder narrows to itself and what it holds (RC-15); the empty filter narrows nothing.
 export const narrowing = ({ folder, tag }: Pick<NoteFilter, "folder" | "tag">) => sql`
   and (${folder} = '' or k.folder = ${folder} or starts_with(k.folder, ${folder} || '/'))

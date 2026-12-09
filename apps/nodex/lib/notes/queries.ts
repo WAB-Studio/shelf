@@ -3,8 +3,9 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
+import type { TagCount } from "./facets";
 import { SEARCH_LIMIT, type NoteFilter } from "./params";
-import { LEAD, narrowing, searchSelect, VIGENCIA } from "./sql";
+import { facetsSql, LEAD, narrowing, searchSelect, VIGENCIA } from "./sql";
 import type { Vigencia } from "./vigencia";
 
 export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number; lead: string; vigencia: Vigencia };
@@ -47,17 +48,10 @@ export function searchNotes(filter: NoteFilter): Promise<SearchHit[]> {
   );
 }
 
-// What the filters offer: the folders and tags the person's live notes use.
-export function readFacets(): Promise<{ folders: string[]; tags: string[] }> {
+// What the filters offer: the folders the person's live notes use, and each tag with how many notes carry it (RC-66).
+export function readFacets(): Promise<{ folders: string[]; tags: TagCount[] }> {
   return withNodexDb((tx) =>
-    tx
-      .execute<{ folders: string[]; tags: string[] }>(
-        sql`select coalesce(array_agg(distinct k.folder) filter (where k.folder <> ''), '{}') as folders,
-                   coalesce((select array_agg(distinct t order by t) from nodex.notes n, unnest(n.tags) t where n.deleted_at is null), '{}') as tags
-              from nodex.notes k
-             where k.deleted_at is null`,
-      )
-      .then((rows) => rows[0]),
+    tx.execute<{ folders: string[]; tags: TagCount[] }>(facetsSql()).then((rows) => rows[0]),
   );
 }
 

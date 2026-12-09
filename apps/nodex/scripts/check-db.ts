@@ -13,7 +13,7 @@ import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction"
 import { SEARCH_LIMIT } from "../lib/notes/params";
 import { chooseReview, isStateTitle, type ReviewItem } from "../lib/notes/review";
 import { changesSql, hintsSql, pendingSql, replacedSql, statesSql, type ChangeRow, type HintRow, type PendingRow, type ReplacedRow, type StateRow } from "../lib/notes/review-sql";
-import { narrowing, searchSelect } from "../lib/notes/sql";
+import { facetsSql, narrowing, searchSelect } from "../lib/notes/sql";
 
 // Four: the concurrency probes hold two transactions open at once.
 const db = postgres(process.env.DATABASE_URL!, { prepare: false, max: 4, onnotice: () => {} });
@@ -889,6 +889,13 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   assert.deepEqual(hints.map((row) => [row.title, row.other_title]), [["Informe semestral sigma", "Informe semestral omega"]]);
   await call(dana, sql`select nodex.dismiss_hint(${sigma.id}, ${hints[0].other_id})`);
   assert.deepEqual(await asPerson(dana, (tx) => tx.execute<HintRow>(hintsSql()).then((rows) => [...rows])), []);
+
+  // The tags with how many notes carry each, and the folders, as the filters offer them (RC-66).
+  await save(dana, { title: "Etiquetada uno", body: "#comun #rara" });
+  await save(dana, { title: "Etiquetada dos", body: "#comun" });
+  const facets = await asPerson(dana, (tx) => tx.execute<{ folders: string[]; tags: { tag: string; count: number }[] }>(facetsSql()).then((rows) => rows[0]));
+  assert.deepEqual(facets.tags, [{ tag: "comun", count: 2 }, { tag: "rara", count: 1 }]);
+  assert.deepEqual(facets.folders, ["Proyectos"]);
 
   const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
   assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);

@@ -12,7 +12,7 @@ import { agoUnit } from "@/lib/notes/ago";
 import { readHints } from "@/lib/notes/hint-queries";
 import { neighboursOf } from "@/lib/notes/neighbours";
 import { readNote } from "@/lib/notes/note-queries";
-import { readIndex } from "@/lib/notes/queries";
+import { readFacets, readIndex } from "@/lib/notes/queries";
 import { idSchema } from "@/lib/notes/schema";
 import { pendingHref } from "@/lib/notes/wikilinks";
 import { listSecretLabels } from "@/lib/secrets/queries";
@@ -32,13 +32,14 @@ export default async function NotePage({ params, searchParams }: Props) {
   // Next hands the segment already decoded.
   const { id } = await params;
   const known = idSchema.safeParse(id).success;
-  const [t, tNotes, tSecrets, format, note, index, query, secrets, vault, hints] = await Promise.all([
+  const [t, tNotes, tSecrets, format, note, index, facets, query, secrets, vault, hints] = await Promise.all([
     getTranslations("note"),
     getTranslations("notes"),
     getTranslations("secrets"),
     getFormatter(),
     known ? readNote(id) : Promise.resolve(null),
     readIndex({ folder: "", tag: "" }),
+    readFacets(),
     searchParams,
     known ? listSecretLabels(id) : Promise.resolve([]),
     readVault(),
@@ -95,7 +96,7 @@ export default async function NotePage({ params, searchParams }: Props) {
         known={entries}
         startEditing={query.editar === "1"}
         chip={<FolderChip folder={note.folder}>{note.folder || tNotes("noFolder")}</FolderChip>}
-        menu={<NoteMenu note={editable} />}
+        menu={<NoteMenu note={editable} folders={facets.folders} />}
         intro={
           <>
             {replacedBy ? <Notice text={t("replacedBy")} links={replacedBy.map(ref)} /> : null}
