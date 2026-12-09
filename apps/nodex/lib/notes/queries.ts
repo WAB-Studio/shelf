@@ -36,7 +36,7 @@ export function readIndex(narrow: Narrow): Promise<IndexEntry[]> {
   );
 }
 
-// RC-13, the query itself is in `sql.ts`.
+// RC-51, the query itself is in `sql.ts`.
 export function searchNotes(filter: NoteFilter): Promise<SearchHit[]> {
   return withNodexDb((tx) =>
     tx

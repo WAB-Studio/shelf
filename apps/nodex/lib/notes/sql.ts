@@ -16,16 +16,49 @@ const SNIPPET_SQL = `
   (select case when char_length(h.f) > 0 and char_length(nodex.fold(k.body)) = char_length(k.body) and strpos(nodex.fold(k.body), h.f) > 0
                then substr(k.body, strpos(nodex.fold(k.body), h.f), char_length(h.f))
                else left(k.body, 160) end
-     from (select replace(replace(ts_headline('simple', nodex.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h)`;
+     from (select replace(replace(ts_headline('nodex.es'::regconfig, nodex.fold(k.body), q.query, 'MaxFragments=1, MinWords=6, MaxWords=24, StartSel=<<~, StopSel=~>>'), '<<~', ''), '~>>', '') as f) h)`;
 
 // A note's opening for its card in the list; the body itself never crosses.
 export const LEAD = sql.raw("left(k.body, 240) as lead");
 
-// RC-13: the same fold the `search` column was built with, so «cucuta» finds «Cúcuta».
+// RC-51, in one round trip: the AND of the stemmed words (the last as a prefix); the OR of them only when the AND found
+// nothing; and, while the text hits are fewer than the limit, titles a typo away (trigram similarity of the folded
+// title, `%` at pg_trgm's default 0.3 so the GIN index answers it) after them. Text hits rank by cover density, the
+// title over the tags over the body; a note is never listed twice. The `search` column and `nodex.search_query` fold
+// the same way, so «cucuta» finds «Cúcuta».
 export const searchSelect = (query: string, narrow: ReturnType<typeof narrowing>, limit: number) => sql`
-  with q as (select websearch_to_tsquery('simple', nodex.fold(${query})) as query)
+  with q as (
+    select nodex.search_query(${query}, false) as strict, nodex.search_query(${query}, true) as query, nodex.fold(${query}) as folded
+  ),
+  strict_hits as materialized (
+    select k.id, ts_rank_cd(k.search, q.strict) as rank, 1 as tier
+      from nodex.notes k, q
+     where k.deleted_at is null and k.search @@ q.strict ${narrow}
+     order by rank desc, k.saved_at desc
+     limit ${limit}
+  ),
+  loose_hits as (
+    select k.id, ts_rank_cd(k.search, q.query) as rank, 2 as tier
+      from nodex.notes k, q
+     where not exists (select 1 from strict_hits) and k.deleted_at is null and k.search @@ q.query ${narrow}
+     order by rank desc, k.saved_at desc
+     limit ${limit}
+  ),
+  text_hits as materialized (
+    select * from strict_hits union all select * from loose_hits
+  ),
+  typo_hits as (
+    select k.id, extensions.similarity(nodex.fold(k.title), q.folded) as rank, 3 as tier
+      from nodex.notes k, q
+     where (select count(*) from text_hits) < ${limit}
+       and char_length(q.folded) >= 3
+       and k.deleted_at is null and nodex.fold(k.title) operator(extensions.%) q.folded
+       and k.id not in (select id from text_hits) ${narrow}
+     order by rank desc, k.saved_at desc
+     limit ${limit}
+  )
   select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${sql.raw(SNIPPET_SQL)} as snippet
-    from nodex.notes k, q
-   where k.deleted_at is null and k.search @@ q.query ${narrow}
-   order by ts_rank(k.search, q.query) desc, k.saved_at desc
+    from (select * from text_hits union all select * from typo_hits) h
+    join nodex.notes k on k.id = h.id, q
+   order by h.tier, h.rank desc, k.saved_at desc
    limit ${limit}`;
