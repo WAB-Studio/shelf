@@ -20,7 +20,7 @@ test("the diary and its subfolders are left out", () => {
 });
 
 test("the review keeps the newest-touched ten", () => {
-  const items: ReviewItem[] = Array.from({ length: 14 }, (_, index) => ({ kind: "pending", noteId: `n${index}`, title: `N${index}`, targets: ["x"], touched: at(`2026-11-${String(index + 1).padStart(2, "0")}T00:00:00Z`) }));
+  const items: ReviewItem[] = Array.from({ length: 14 }, (_, index) => ({ kind: "pending", noteId: `n${index}`, title: `N${index}`, folder: "", targets: ["x"], touched: at(`2026-11-${String(index + 1).padStart(2, "0")}T00:00:00Z`) }));
   const chosen = chooseReview(items);
   assert.equal(chosen.length, 10);
   assert.equal(chosen[0].kind === "pending" && chosen[0].noteId, "n13");
@@ -37,6 +37,6 @@ test("a state note counts the lines nobody touched for 90 days", () => {
 
 test("each item has a key of its own", () => {
   const hint: ReviewItem = { kind: "hint", noteId: "a", title: "A", otherId: "b", otherTitle: "B", touched: now };
-  const pending: ReviewItem = { kind: "pending", noteId: "a", title: "A", targets: [], touched: now };
+  const pending: ReviewItem = { kind: "pending", noteId: "a", title: "A", folder: "", targets: [], touched: now };
   assert.notEqual(reviewKey(hint), reviewKey(pending));
 });

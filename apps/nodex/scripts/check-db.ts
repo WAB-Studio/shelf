@@ -864,10 +864,11 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   const stateV1 = await save(dana, { title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar", from: "claude" });
   await save(dana, { id: stateV1.id, base: 1, title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar\n- pasaportes", from: "claude" });
   await save(dana, { title: "Escrita a mano", body: "la web no entra en «Cambios»", from: "web" });
+  await save(dana, { title: "2026-12-02", folder: "Diario", body: "- 09:00 Claude escribe en el diario, que no entra en «Cambios»", from: "claude" });
 
   const changes = await asPerson(dana, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => [...rows]));
   assert.deepEqual(changes.map((row) => [row.title, row.version]), [["Pendientes de revisión", 2], ["Pendientes de revisión", 1]]);
-  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it");
+  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it; the diary Claude wrote in is left out");
   assert.equal(changes[1].prev_body, null, "a first version has none");
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => rows.filter((row) => row.title === "Pendientes de revisión"))), []);
 
@@ -900,7 +901,7 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
   assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);
 
-  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, targets: row.targets, touched: new Date(row.touched) }))];
+  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, folder: row.folder, targets: row.targets, touched: new Date(row.touched) }))];
   assert.equal(chooseReview(items).length, 1);
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
 });

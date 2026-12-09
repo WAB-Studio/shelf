@@ -9,7 +9,7 @@ import { facetsSql, LEAD, narrowing, searchSelect, VIGENCIA } from "./sql";
 import type { Vigencia } from "./vigencia";
 
 export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number; lead: string; vigencia: Vigencia };
-export type SearchHit = IndexEntry & { snippet: string };
+export type SearchHit = IndexEntry & { snippet: string; snippetMarked: string | null; snippetAt: number };
 
 type Narrow = Pick<NoteFilter, "folder" | "tag">;
 type Row = { id: string; title: string; folder: string; tags: string[]; saved_at: Date | string; size: number; lead: string; vigencia: Vigencia };
@@ -43,8 +43,8 @@ export function readIndex(narrow: Narrow): Promise<IndexEntry[]> {
 export function searchNotes(filter: NoteFilter): Promise<SearchHit[]> {
   return withNodexDb((tx) =>
     tx
-      .execute<Row & { snippet: string }>(searchSelect(filter.q, narrowing(filter), SEARCH_LIMIT))
-      .then((rows) => rows.map((row) => ({ ...entry(row), snippet: row.snippet }))),
+      .execute<Row & { snippet: string; snippet_marked: string | null; snippet_at: number }>(searchSelect(filter.q, narrowing(filter), SEARCH_LIMIT))
+      .then((rows) => rows.map((row) => ({ ...entry(row), snippet: row.snippet, snippetMarked: row.snippet_marked, snippetAt: Number(row.snippet_at) }))),
   );
 }
 

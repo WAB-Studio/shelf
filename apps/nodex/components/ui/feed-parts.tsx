@@ -20,7 +20,7 @@ export function FeedCard({ href, title, chip, meta, children }: { href: string; 
       <div className={styles.head}>
         <Link href={href} className={styles.cardTitle}>{title}</Link>
         {chip}
-        <span className={styles.sectionTitle}>{meta}</span>
+        <span className={styles.cardMeta}>{meta}</span>
       </div>
       {children}
     </article>
@@ -39,4 +39,9 @@ export function DiffView({ label, lines }: { label: string; lines: { kind: "add"
       ))}
     </ul>
   );
+}
+
+// The opening of a note Claude created, in place of a diff that would be all «+».
+export function FeedExcerpt({ children }: { children: string }) {
+  return <p className={styles.excerpt}>{children}</p>;
 }

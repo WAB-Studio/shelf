@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { TopicHints } from "@/components/screens/topic-hints";
-import { ButtonLink, DiffView, EmptyState, FeedCard, FeedSection, FolderChip, Notice, Page, PageHeader, Text } from "@/components/ui";
+import { ButtonLink, DiffView, EmptyState, FeedCard, FeedExcerpt, FeedSection, FolderChip, Notice, Page, PageHeader, Row, Text, WikiLink } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { bogotaNow } from "@/lib/notes/diary";
 import { readChanges, readReview, type Change } from "@/lib/notes/review-queries";
@@ -58,7 +58,13 @@ export default async function ChangesPage() {
       case "pending":
         return (
           <Notice key={reviewKey(entry)} text={tReview("pending")} links={[link(entry.noteId, entry.title)]}>
-            <Text>{format.list(entry.targets.map((target) => `«${target}»`), { type: "conjunction" })}</Text>
+            <Row>
+              {entry.targets.map((target) => (
+                <WikiLink key={target} pending href={`/notas/nueva?${new URLSearchParams({ titulo: target, ...(entry.folder ? { folder: entry.folder } : {}) })}`}>
+                  {target}
+                </WikiLink>
+              ))}
+            </Row>
           </Notice>
         );
     }
@@ -67,7 +73,7 @@ export default async function ChangesPage() {
   return (
     <Page>
       <PageHeader title={nav("changes")} meta={t("intro")} />
-      {review.length > 0 ? <FeedSection title={tReview("title", { count: review.length })}>{review.map(item)}</FeedSection> : null}
+      {review.length > 0 ? <FeedSection title={tReview("title")}>{review.map(item)}</FeedSection> : null}
       {changes.length === 0 ? (
         <EmptyState>
           <Text>{t("empty")}</Text>
@@ -83,8 +89,14 @@ export default async function ChangesPage() {
                 chip={<FolderChip folder={change.folder}>{change.folder || tNotes("noFolder")}</FolderChip>}
                 meta={t(change.created ? "created" : "edited", { when: format.relativeTime(change.savedAt, { now, unit: agoUnit(change.savedAt, now) }) })}
               >
-                {change.diff.length === 0 ? <Text>{t("noText")}</Text> : <DiffView label={t("diff")} lines={change.diff.slice(0, SHOWN)} />}
-                {change.diff.length > SHOWN ? (
+                {change.created ? (
+                  change.opening ? <FeedExcerpt>{change.opening}</FeedExcerpt> : null
+                ) : change.diff.length === 0 ? (
+                  <Text>{t("noText")}</Text>
+                ) : (
+                  <DiffView label={t("diff")} lines={change.diff.slice(0, SHOWN)} />
+                )}
+                {!change.created && change.diff.length > SHOWN ? (
                   <div>
                     <ButtonLink href={`/notas/${change.noteId}/historial?v=${change.version}`}>{t("seeAll")}</ButtonLink>
                   </div>

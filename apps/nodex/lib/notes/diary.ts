@@ -39,7 +39,8 @@ export function bogotaNow(at: Date = new Date()): { date: string; time: string }
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
-export const diaryLine = (time: string, text: string) => `- ${time} ${text}`;
+// A line written on a past day has no hour: it was not said then.
+export const diaryLine = (time: string | null, text: string) => (time === null ? `- ${text}` : `- ${time} ${text}`);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -50,11 +51,14 @@ export function shiftDay(date: string, days: number): string {
   return at.toISOString().slice(0, 10);
 }
 
-/** RC-64: the day `/hoy?dia=` asks for: a real civil day no later than tomorrow; anything else is today. */
-export function parseDay(raw: string | string[] | undefined, today: string): string {
+/** A real civil day no later than `today`, or null: the day a diary line may be written on (RC-70). */
+export function dayUpTo(raw: string | string[] | undefined, today: string): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const at = value && DAY.test(value) ? new Date(`${value}T12:00:00Z`) : null;
   // A date the calendar rolled over (the 30th of February) is not the one that was asked for.
-  if (!value || !at || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== value) return today;
-  return value > shiftDay(today, 1) ? today : value;
+  if (!value || !at || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== value) return null;
+  return value > today ? null : value;
 }
+
+/** RC-70: the day `/hoy?dia=` asks for: a real civil day no later than today; anything else is today. */
+export const parseDay = (raw: string | string[] | undefined, today: string): string => dayUpTo(raw, today) ?? today;

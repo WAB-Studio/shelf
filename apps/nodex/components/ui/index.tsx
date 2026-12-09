@@ -71,17 +71,28 @@ export function Page({ children }: { children: ReactNode }) {
   return <div className={styles.page}>{children}</div>;
 }
 
-// The screen's title with a line under it, its actions at the right.
-export function PageHeader({ title, meta, actions }: { title: string; meta?: string; actions?: ReactNode }) {
+// The screen's title with a line under it, its actions at the right. `primary` is the one the screen is for: last at the
+// right on a wide screen, first on the phone.
+export function PageHeader({ title, meta, actions, primary }: { title: string; meta?: string; actions?: ReactNode; primary?: ReactNode }) {
   return (
     <header className={styles.pageHeader}>
       <div>
         <h1 className={styles.pageTitle}>{title}</h1>
         {meta ? <p className={styles.meta}>{meta}</p> : null}
       </div>
-      {actions ? <div className={styles.row}>{actions}</div> : null}
+      {actions || primary ? (
+        <div className={styles.row}>
+          {actions}
+          {primary ? <div className={styles.primary}>{primary}</div> : null}
+        </div>
+      ) : null}
     </header>
   );
+}
+
+// A small caps heading over a stretch of a screen: «Últimas lecturas de secretos».
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <h2 className={styles.sectionLabel}>{children}</h2>;
 }
 
 // A link inside a sentence.
@@ -114,12 +125,11 @@ export function Entry({ time, children }: { time: string; children: ReactNode })
   );
 }
 
-// The field a line is written in, its label as the placeholder and what Enter does at its end.
-export function Composer({ label, hint, ...props }: Omit<ComponentProps<"input">, "className" | "style" | "placeholder"> & { label: string; hint: string }) {
+// The field a line is written in, its label as the placeholder.
+export function Composer({ label, ...props }: Omit<ComponentProps<"input">, "className" | "style" | "placeholder"> & { label: string }) {
   return (
     <label className={styles.composer}>
       <input aria-label={label} placeholder={label} {...props} className={styles.composerInput} />
-      <kbd className={styles.hint}>{hint}</kbd>
     </label>
   );
 }
@@ -146,22 +156,24 @@ export function EmptyState({ children }: { children: ReactNode }) {
 export { Button } from "@radix-ui/themes";
 export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, TagLinks, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
-export { DiffView, FeedCard, FeedSection } from "./feed-parts";
+export { DiffView, FeedCard, FeedExcerpt, FeedSection } from "./feed-parts";
 export { MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapTop } from "./map-parts";
 
-// A link that looks like a button: `solid` is the teal primary, otherwise the quiet one; `pending` is the amber of a
-// missing note. `download` is a plain anchor, so the router never prefetches a file.
-export function ButtonLink({ href, solid, pending, download, children }: { href: string; solid?: boolean; pending?: boolean; download?: boolean; children: ReactNode }) {
+// A link that looks like a button: `solid` is the teal primary, otherwise the soft one; `quiet` is bare text, for a way
+// to go back or forward; `pending` is the amber of a missing note. `download` is a plain anchor, so the router never
+// prefetches a file.
+export function ButtonLink({ href, solid, quiet, pending, download, children }: { href: string; solid?: boolean; quiet?: boolean; pending?: boolean; download?: boolean; children: ReactNode }) {
   return (
-    <RadixButton asChild variant={solid || pending ? "solid" : "soft"} color={pending ? "amber" : undefined}>
+    <RadixButton asChild variant={solid || pending ? "solid" : quiet ? "ghost" : "soft"} color={pending ? "amber" : undefined}>
       {download ? <a href={href} download>{children}</a> : <Link href={href}>{children}</Link>}
     </RadixButton>
   );
 }
 
-export function Form(props: ComponentProps<"form">) {
-  return <form {...props} className={styles.stack} />;
+// `docked` rides the bottom of the viewport while its screen is longer than it.
+export function Form({ docked, ...props }: Omit<ComponentProps<"form">, "className" | "style"> & { docked?: boolean }) {
+  return <form {...props} className={join(styles.stack, docked && styles.docked)} />;
 }
 
 // The values a GET form carries along unseen; an empty one is left out of the address.
@@ -213,29 +225,29 @@ export function Chips({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-// A folder's island label over its notes, in the folder's colour. `grid` lays the notes as cards across the width.
-// With `href` the label is a link that chooses the folder.
-export function NoteGroup({ label, colour, count, grid, href, children }: { label: string; colour: string; count?: number; grid?: boolean; href?: string; children: ReactNode }) {
+// A folder's island label over its notes, in the folder's colour, and none when the screen already names the folder.
+// `grid` lays the notes as cards across the width. With `href` the label is a link.
+export function NoteGroup({ label, colour, grid, href, children }: { label?: string; colour: string; grid?: boolean; href?: string; children: ReactNode }) {
   return (
     <section className={styles.group} style={{ "--group": colour } as CSSProperties}>
-      <h2 className={styles.groupLabel}>
-        {href ? <Link href={href} className={styles.groupLink}>{label}</Link> : label}
-        {count !== undefined ? <span className={styles.groupCount}>{count}</span> : null}
-      </h2>
+      {label ? <h2 className={styles.groupLabel}>{href ? <Link href={href} className={styles.groupLink}>{label}</Link> : label}</h2> : null}
       <div className={grid ? styles.cards : styles.stackTight}>{children}</div>
     </section>
   );
 }
 
-// One note of a list: the title links to it, then what is said about it, a snippet when it came from a search, its tags.
+// One note of a list: the title links to it, then what is said about it and a snippet, the words a search hit is in set bold.
 // `current` rings the note that is open.
-export function NoteRow({ href, title, meta, tags, snippet, current }: { href?: string; title: string; meta: string; tags: string[]; snippet?: string; current?: boolean }) {
+export function NoteRow({ href, title, meta, snippet, current }: { href?: string; title: string; meta: string; snippet?: { text: string; match?: boolean }[]; current?: boolean; tags?: never[] }) {
   return (
     <article className={join(styles.noteRow, current && styles.noteRowCurrent)} aria-current={current ? "page" : undefined}>
       {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
       <p className={styles.meta}>{meta}</p>
-      {snippet ? <p className={styles.snippet}>{snippet}</p> : null}
-      {tags.length > 0 ? <p className={styles.tags}>{tags.map((tag) => `#${tag}`).join(" ")}</p> : null}
+      {snippet && snippet.length > 0 ? (
+        <p className={styles.snippet}>
+          {snippet.map((part, index) => (part.match ? <mark key={index} className={styles.match}>{part.text}</mark> : part.text))}
+        </p>
+      ) : null}
     </article>
   );
 }
@@ -299,17 +311,34 @@ export function Command({ children }: { children: ReactNode }) {
   return <code className={styles.code}>{children}</code>;
 }
 
-// A titled line with what is said about it and its action beside it: a key, a connection. `lockLabel` draws a lock
-// after the title, named for a screen reader: the row is kept under a key only the person holds.
-export function ListRow({ title, meta, action, lockLabel }: { title: string; meta: string; action: ReactNode; lockLabel?: string }) {
+// A titled line with what is said about it and its action beside it: a key, a connection, a trashed note. `href` makes
+// the title a link. `lockLabel` draws a lock after the title, named for a screen reader: the row is kept under a key only
+// the person holds.
+export function ListRow({ title, meta, action, href, lockLabel }: { title: string; meta: string; action: ReactNode; href?: string; lockLabel?: string }) {
   return (
     <article className={styles.listRow}>
       <div className={styles.grow}>
-        <span className={styles.noteTitle}>{title}</span>
+        {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
         {lockLabel ? <Lock size={14} role="img" aria-label={lockLabel} className={styles.lockBadge} /> : null}
         <p className={styles.meta}>{meta}</p>
       </div>
       {action}
     </article>
+  );
+}
+
+// A log's lines, one dense line each between hairlines.
+export function LogList({ children }: { children: ReactNode }) {
+  return <ul className={styles.log}>{children}</ul>;
+}
+
+// One line of a log: what happened (a link when it has a place to go), then the detail beside it. `blocked` is the
+// amber of a refusal.
+export function LogLine({ href, title, meta, blocked }: { href?: string; title: string; meta: string; blocked?: boolean }) {
+  return (
+    <li className={join(styles.logLine, blocked && styles.blocked)}>
+      {href ? <Link href={href} className={styles.logTitle}>{title}</Link> : <span className={styles.logTitle}>{title}</span>}
+      <span className={styles.logMeta}>{meta}</span>
+    </li>
   );
 }
