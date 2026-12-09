@@ -551,7 +551,8 @@ test("a vault is the person's own, made once and never changed; a «solo yo» se
     asPerson(ana, (tx) => tx.execute(sql`insert into nodex.secrets (note_id, owner_user_id, label, sealed_by, ciphertext, iv, auth_tag, key_version) values (${note.id}, ${ana.id}, ${label}, ${sealedBy}, 'c', 'i', 't', ${keyVersion})`));
   await assert.rejects(secret("browser", 1, "A"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_key_version");
   await assert.rejects(secret("server", 0, "B"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_key_version");
-  await assert.rejects(secret("other", 1, "C"), (error) => causeOf(error).constraint_name === "secrets_sealed_by_known");
+  // «other» breaks both checks; Postgres names whichever it evaluates first.
+  await assert.rejects(secret("other", 1, "C"), (error) => causeOf(error).code === "23514");
   await secret("browser", 0, "D");
   await secret("server", 1, "E");
 });
