@@ -154,6 +154,15 @@ model does not stop a second.
   logging or mailing. `read_note` lists a note's secrets as `{ label }`, with `onlyMe: true` on the «solo yo» ones, never
   a value (RC-40). Asked by the user 2026-12-09, «la nota de octubre dice A y la de diciembre dice B».
 
+- [x] **RC-97** A write tool of `/mcp` answers a command once when its caller names it: a `tools/call` whose request
+  `_meta` carries `"nexus/commandId"` (a UUID) runs once for that person, and a later call with the same id, sequential or
+  concurrent, answers the first call's exact `result` without running again; the command and its writes commit together,
+  so an error answer wrote nothing and the id may be sent again. The same id on another tool and an id that is not a UUID
+  are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. Each
+  refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId` or `failed`. An
+  answer over the size limit after the write is kept, not undone. Without the id a tool behaves as before; a read tool
+  ignores it. Kept at least 30 days per person, as HomeFund's RF-366. Asked by the user 2026-12-09 for Nexus Desktop's retries.
+
 #### Privacy
 
 - [x] **RC-26** A save from the web or from Claude is refused when the body or title pairs a secret with its value:
@@ -492,6 +501,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 | `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored; `hash` is its SHA-256 hex and is in no SELECT grant. Minted and revoked through `nodex.mint_key` and `nodex.revoke_key`. |
 | `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at`, `last_active_at` | No owner: registration is anonymous. Reached by definer functions only. |
 | `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.nodex_exchange_oauth_code`; valid ten minutes from `created_at`. |
+| `mcp_commands` | `user_id` (default `auth.uid()`), `command_id` uuid, `tool`, `result` text null, `created_at` | pk `(user_id, command_id)`. RC-97. Select, delete and update of `result` under `user_id = auth.uid()`; insert of `command_id, tool` alone. Pruned past 30 days by the person's next command. |
 | `oauth_calls` | `bucket`, `source`, `window_start`, `count` | The registration throttle. |
 
 Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
