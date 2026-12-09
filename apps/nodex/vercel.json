@@ -4,6 +4,9 @@
   "regions": [
     "cle1"
   ],
+  "crons": [
+    { "path": "/api/alertas", "schedule": "0 13 * * *" }
+  ],
   "git": {
     "deploymentEnabled": {
       "*": false,

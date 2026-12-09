@@ -21,13 +21,17 @@ export async function keyOwner(bearer: string): Promise<string | null> {
 }
 
 /**
- * Who a live key is for the log and the alert (RC-43): the connector's name, or the key's, and its owner's address.
- * Null for an unknown or revoked key.
+ * Who a live key is for the log, the limit and the alert (RC-43, RC-48): the connector's name, or the key's, its owner and
+ * the owner's address, and the id its reads are counted under. Null for an unknown or revoked key.
  */
-export async function keyCaller(bearerHash: string): Promise<{ via: string; email: string } | null> {
-  const rows = await db.execute<{ via: string; email: string | null }>(sql`select via, email from private.nodex_key_caller(${bearerHash})`);
+export type KeyCaller = { via: string; email: string; ownerId: string; callerId: string };
 
-  return rows[0]?.email ? { via: rows[0].via, email: rows[0].email } : null;
+export async function keyCaller(bearerHash: string): Promise<KeyCaller | null> {
+  const rows = await db.execute<{ via: string; email: string | null; owner_id: string; caller_id: string }>(
+    sql`select via, email, owner_id, caller_id from private.nodex_key_caller(${bearerHash})`,
+  );
+
+  return rows[0]?.email ? { via: rows[0].via, email: rows[0].email, ownerId: rows[0].owner_id, callerId: rows[0].caller_id } : null;
 }
 
 // The person's live keys, newest first; the policy keeps another person's out and the grant keeps `hash` out.

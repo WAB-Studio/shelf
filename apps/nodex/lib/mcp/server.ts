@@ -17,10 +17,11 @@ import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
-import { alertReveal } from "@/lib/secrets/alert";
+import { alertDue, alertRevoked } from "@/lib/secrets/alert";
 import { SecretsKeyError } from "@/lib/secrets/crypto";
 import { revealSender } from "@/lib/secrets/mailer";
 import { listSecretLabels, revealSecret, saveSecret } from "@/lib/secrets/queries";
+import { takeAlerts } from "@/lib/secrets/pending";
 import { saveSecretSchema, secretProblem, secretRefSchema } from "@/lib/secrets/schema";
 import { appendToNote, editNote, renameNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
 import { actAsKeyOwner, withNodexDb } from "@/lib/session";
@@ -199,10 +200,15 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     const caller = keyHash ? await keyCaller(keyHash) : null;
     if (!caller) return refuse(say("mcp.errors.unauthorized"));
     try {
-      const revealed = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "claude", via: caller.via });
+      const revealed = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "claude", via: caller.via, callerId: caller.callerId });
       if (revealed.status === "missing") return refuse(say("mcp.errors.noSecret"));
       if (revealed.status === "only_me") return refuse(say("mcp.errors.onlyMe"));
-      await alertReveal({ email: caller.email, note: note.title, label: parsed.data.label, via: caller.via, at: new Date(), logUrl: `${ISSUER}/claude/lecturas` }, revealSender());
+      const logUrl = `${ISSUER}/claude/lecturas`;
+      if (revealed.status === "revoked") {
+        await alertRevoked({ email: caller.email, via: caller.via, count: revealed.attempted, period: revealed.period, logUrl }, revealSender());
+        return refuse(say("mcp.errors.tooManyReads", { count: revealed.attempted, period: say(`secrets.alert.period.${revealed.period}`) }));
+      }
+      await alertDue({ claim: () => takeAlerts(caller.ownerId), justRead: revealed.revealId, logUrl, send: revealSender() });
       return done({ note: note.title, label: parsed.data.label, value: revealed.value });
     } catch (error) {
       if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));

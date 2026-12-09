@@ -78,7 +78,8 @@ export async function revealNoteSecret(input: unknown): Promise<SecretOutcome<st
   try {
     const revealed = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "web", via: null });
     if (revealed.status === "missing") return { ok: false, problem: "secretMissing" };
-    return revealed.status === "only_me" ? { ok: false, problem: "onlyMe" } : { ok: true, value: revealed.value };
+    if (revealed.status !== "ok") return { ok: false, problem: revealed.status === "only_me" ? "onlyMe" : "failed" };
+    return { ok: true, value: revealed.value };
   } catch (error) {
     return failed(error);
   }

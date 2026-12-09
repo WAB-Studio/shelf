@@ -11,6 +11,8 @@ export const env = createEnv({
     // The Gmail account that mails the alert of a secret Claude read (RC-43). Unset, the read is logged and not mailed.
     SMTP_USER: z.email().optional(),
     SMTP_PASS: z.string().min(1).optional(),
+    // The bearer Vercel's cron sends to `/api/alertas` (RC-49). Unset, the route answers 401 to everyone.
+    CRON_SECRET: z.string().min(16).optional(),
   },
   client: {
     NEXT_PUBLIC_SUPABASE_URL: z.url(),

@@ -22,9 +22,18 @@ export const secretReveals = nodex.table(
     // The key's name, or the connector's, when Claude read it; null for the web.
     via: text(),
     revealedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // `revealed` is a value handed out; `revoked` marks the read that went over a limit and cost the caller its key (RC-48).
+    outcome: text().notNull().default("revealed"),
+    // The key, or for an OAuth connection its client, that Claude read through; it survives the connection's re-authorising.
+    callerId: uuid(),
+    // When the owner was mailed about this read, alone or in a summary; null while it waits for one (RC-49).
+    alertedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index("secret_reveals_owner_revealed_idx").on(t.ownerUserId, t.revealedAt.desc()),
+    index("secret_reveals_caller_idx").on(t.callerId, t.revealedAt.desc()).where(sql`${t.outcome} = 'revealed'`),
+    index("secret_reveals_pending_idx").on(t.ownerUserId).where(sql`${t.source} = 'claude' and ${t.outcome} = 'revealed' and ${t.alertedAt} is null`),
+    check("secret_reveals_outcome_known", sql`${t.outcome} in ('revealed', 'revoked')`),
     check("secret_reveals_source_known", sql`${t.source} in ('web', 'claude')`),
     check("secret_reveals_via_for_claude", sql`(${t.source} = 'claude') = (${t.via} is not null)`),
     pgPolicy("secret_reveals_select_self", { for: "select", to: authenticatedRole, using: sql`${authUid} = ${t.ownerUserId}` }),
