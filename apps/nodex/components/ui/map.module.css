@@ -46,7 +46,7 @@
 
 .top {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   left: 16px;
   right: 16px;
   top: 14px;
@@ -62,6 +62,11 @@
 
 .brandSlot {
   display: none;
+}
+
+.brandSlot a,
+.brandSlot div {
+  white-space: nowrap;
 }
 
 .search {
@@ -98,15 +103,6 @@
   border-color: var(--cb-accent);
 }
 
-.hint {
-  display: none;
-  padding: 2px 6px;
-  border: 1px solid var(--cb-panel-edge);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 12px;
-}
-
 .results {
   position: absolute;
   left: 0;
@@ -134,7 +130,8 @@
 }
 
 .result:hover,
-.result:focus-visible {
+.result:focus-visible,
+.result[aria-selected="true"] {
   background: var(--cb-raised);
   outline: none;
 }
@@ -164,11 +161,30 @@
 }
 
 .grip {
-  align-self: center;
+  flex: none;
+  align-self: stretch;
+  height: 28px;
+  margin: -10px -18px -6px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.grip::before {
+  content: "";
   width: 36px;
   height: 4px;
   border-radius: 2px;
   background: var(--cb-panel-edge);
+}
+
+.grip:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: -2px;
 }
 
 .folderChip {
@@ -212,37 +228,25 @@
   white-space: pre-line;
 }
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.figure {
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--cb-raised);
-}
-
-.figureValue {
-  font-family: var(--font-display), sans-serif;
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.figureLabel {
-  color: var(--cb-muted);
-  font-size: 13px;
-}
-
 .chips {
-  display: none;
-  flex-wrap: wrap;
+  display: flex;
   gap: 8px;
+  overflow-x: auto;
+  flex: none;
+}
+
+.chips > * {
+  flex: none;
 }
 
 .linkChip,
 .linkChipPending {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 32px;
   padding: 6px 10px;
   border: 0;
@@ -283,37 +287,26 @@
   pointer-events: auto;
 }
 
-
-
-
-
-
-
-
 @media (min-width: 700px) {
-
-
   .top {
     left: 104px;
-    right: 32px;
+    right: 104px;
     top: 22px;
   }
 
   .brandSlot {
-    display: block;
+    display: flex;
+    align-items: center;
     position: absolute;
-    left: -72px;
-    top: 6px;
-  }
-
-  .hint {
-    display: inline;
+    left: -62px;
+    top: 0;
+    height: 46px;
   }
 
   .zoom {
     top: auto;
     right: 32px;
-    bottom: 64px;
+    bottom: 32px;
   }
 
   .card {
@@ -322,7 +315,7 @@
     top: 96px;
     bottom: auto;
     width: 340px;
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 276px);
     padding: 24px;
     gap: 14px;
     border-radius: 20px;
@@ -339,13 +332,13 @@
     line-height: 30px;
   }
 
-  .lead,
-  .chips {
-    display: flex;
-  }
-
   .lead {
     display: block;
+  }
+
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 
   .bottom {
@@ -353,5 +346,12 @@
     left: 104px;
     right: 32px;
     bottom: 28px;
+  }
+}
+
+/* The name beside the mark leaves a gap before the search on a narrow window. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .search {
+    max-width: 480px;
   }
 }

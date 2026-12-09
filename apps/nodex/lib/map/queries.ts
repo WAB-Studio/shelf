@@ -5,9 +5,10 @@ import { sql } from "drizzle-orm";
 import { withNodexDb } from "@/lib/session";
 import type { NoteRow } from "./graph";
 import { savedPointSchema, type Positions } from "./layout";
+import { leadOf } from "./lead";
 
-// The lead is cut here, never the whole body (RC-36): about 200 characters.
-const LEAD_LENGTH = 200;
+// Only a note's opening is read, never the whole body (RC-36): enough that the Markdown cleaned off still leaves about 200 characters.
+const OPENING_LENGTH = 600;
 
 type Read = { notes: { id: string; title: string; folder: string; link_targets: string[]; lead: string; saved_at: string; saved_from: string }[]; positions: unknown };
 
@@ -20,7 +21,7 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
           coalesce(
             (select jsonb_agg(jsonb_build_object(
               'id', n.id, 'title', n.title, 'folder', n.folder, 'link_targets', n.link_targets,
-              'lead', left(n.body, ${LEAD_LENGTH}), 'saved_at', n.saved_at, 'saved_from', n.saved_from))
+              'lead', left(n.body, ${OPENING_LENGTH}), 'saved_at', n.saved_at, 'saved_from', n.saved_from))
              from nodex.notes n where n.deleted_at is null),
             '[]'::jsonb) as notes,
           (select positions from nodex.map_layout) as positions
@@ -39,7 +40,7 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
       title: note.title,
       folder: note.folder,
       linkTargets: note.link_targets,
-      lead: note.lead,
+      lead: leadOf(note.lead),
       savedAt: note.saved_at,
       savedFrom: note.saved_from,
     })),

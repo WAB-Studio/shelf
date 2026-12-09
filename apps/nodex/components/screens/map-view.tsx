@@ -10,8 +10,6 @@ import {
   CardLead,
   CardTitle,
   ChipRow,
-  Figure,
-  Figures,
   FolderChip,
   LinkChip,
   MapBottom,
@@ -23,7 +21,7 @@ import {
   Text,
 } from "@/components/ui";
 import { type Graph } from "@/lib/map/graph";
-import { NEXUS_URL } from "@/lib/nexus";
+import { agoUnit } from "@/lib/notes/ago";
 import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
@@ -42,6 +40,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [now] = useState(() => new Date());
   const [saveFailed, setSaveFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -70,11 +69,15 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         searchRef.current?.focus();
+      } else if (event.key === "Escape") {
+        // The first Escape clears the search, the next closes the card.
+        if (query !== "") setQuery("");
+        else setSelectedId(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [query]);
 
   const byId = useMemo(() => new Map(graph.nodes.map((node) => [node.id, node])), [graph.nodes]);
   const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
@@ -107,10 +110,9 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         onSelect={setSelectedId}
         onDrop={drop}
       />
-      <MapTop brand={<Brand name={t("brand")} label={t("mark")} href={NEXUS_URL} />}>
+      <MapTop brand={<Brand name={t("brand")} label={t("mark")} href="/" />}>
         <MapSearch
           label={t("search")}
-          hint={t("searchHint")}
           value={query}
           onChange={setQuery}
           inputRef={searchRef}
@@ -126,22 +128,16 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         </MapBottom>
       )}
       {selected && (
-        <MapCard label={t("card")}>
-          <FolderChip folder={selected.folder ?? undefined} pending={pending}>
-            {pending ? t("noNote") : selected.folder === "" ? t("root") : selected.folder}
-          </FolderChip>
+        <MapCard label={t("card")} closeLabel={t("close")} onClose={() => setSelectedId(null)}>
+          {!pending && <FolderChip folder={selected.folder ?? undefined}>{selected.folder === "" ? t("root") : selected.folder}</FolderChip>}
           <CardTitle pending={pending}>{selected.title}</CardTitle>
           <CardLead>{pending ? t("pendingLead") : selected.lead}</CardLead>
-          <Figures>
-            <Figure value={selected.outCount} label={t("outCount")} />
-            <Figure value={selected.inCount} label={t("inCount")} />
-          </Figures>
           <ChipRow>
             {selected.neighbours.map((id) => (
               <LinkChip key={id} pending={byId.get(id)?.folder === null} onClick={() => setSelectedId(id)}>{byId.get(id)?.title}</LinkChip>
             ))}
           </ChipRow>
-          <Text>{selected.savedAt ? t("saved", { when: format.relativeTime(new Date(selected.savedAt)), from: savedFrom }) : t("pendingSaved")}</Text>
+          {selected.savedAt && <Text>{t("saved", { when: format.relativeTime(new Date(selected.savedAt), { now, unit: agoUnit(new Date(selected.savedAt), now) }), from: savedFrom })}</Text>}
           {pending ? (
             <ButtonLink pending href={`/notas/nueva?titulo=${encodeURIComponent(selected.title)}`}>{t("create", { title: selected.title })}</ButtonLink>
           ) : (

@@ -148,7 +148,7 @@ export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, It
 export { CopyButton } from "./copy-button";
 export { DiffView, FeedCard, FeedSection } from "./feed-parts";
 export { MapCanvas } from "./map-canvas";
-export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapTop } from "./map-parts";
+export { CardLead, CardTitle, ChipRow, FolderChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapTop } from "./map-parts";
 
 // A link that looks like a button: `solid` is the teal primary, otherwise the quiet one; `pending` is the amber of a
 // missing note. `download` is a plain anchor, so the router never prefetches a file.

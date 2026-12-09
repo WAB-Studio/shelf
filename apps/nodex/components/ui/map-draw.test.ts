@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { buildGraph } from "@/lib/map/graph";
 import { blobs, layout } from "@/lib/map/layout";
-import { fitView, placeLabels, pointAlpha, type Scene } from "./map-draw";
+import { clipTitle, fitView, islandName, mapInsets, placeLabels, pointAlpha, type Scene } from "./map-draw";
 
 // A person's real map: twelve notes in seven folders, one pending link.
 const NOTES = [
@@ -31,7 +31,7 @@ const scene = (width: number, height: number, selectedId: string | null = null):
   positions,
   selectedId,
   groups: true,
-  view: fitView(graph.nodes, positions, width, height),
+  view: fitView(graph.nodes, positions, width, height, mapInsets(width)),
   width,
   height,
   compact: width < 700,
@@ -40,19 +40,42 @@ const scene = (width: number, height: number, selectedId: string | null = null):
 });
 
 for (const [name, width, height] of [["laptop", 1200, 800], ["phone", 390, 700]] as const) {
-  test(`on a ${name} the most linked notes are named and no label hides another`, () => {
+  test(`on a ${name} the most linked note is named, a crowded title is skipped and the rest still show`, () => {
     const s = scene(width, height);
     const { titles, groups } = placeLabels(ctx, s, new Set());
     const named = new Set(titles.map((t) => t.node.title));
     const ranked = [...graph.nodes].sort((a, b) => b.degree - a.degree);
     assert.ok(named.has(ranked[0].title), "the most linked note has its title");
     if (name === "laptop") assert.ok(named.has("Plan paneles solares"));
-    // Never hidden above a lower one that shows.
-    const firstHidden = ranked.findIndex((node) => !named.has(node.title));
-    assert.ok(firstHidden === -1 || ranked.slice(firstHidden).every((node) => !named.has(node.title) || node.degree === ranked[firstHidden].degree));
+    assert.ok(titles.length >= 4);
     assert.equal(groups.length, 7);
+    // Every label sits inside the free area, clear of the panels.
+    const inset = mapInsets(width);
+    for (const t of titles) assert.ok(t.x > inset.left && t.x < width - inset.right && t.y > inset.top - 20 && t.y < height - inset.bottom, t.text);
+    for (const g of groups) assert.ok(g.x > inset.left && g.x < width - inset.right && g.y > inset.top - 20 - 12, g.text);
   });
 }
+
+test("an island is named by its last path segment and a long title is clipped", () => {
+  assert.equal(islandName("Trabajo/Iridian/EdNet", "Raíz"), "EDNET");
+  assert.equal(islandName("", "Raíz"), "RAÍZ");
+  assert.equal(clipTitle("corto"), "corto");
+  const clipped = clipTitle("Ángela - dónde estudiar diseño gráfico y plan de trabajo");
+  assert.ok(clipped.length <= 32 && clipped.endsWith("…"));
+});
+
+test("a title is named beside a note even when the map is zoomed out, up to the cap", () => {
+  const s = { ...scene(1200, 800), view: { x: 600, y: 400, k: 0.3 } };
+  const { titles } = placeLabels(ctx, s, new Set());
+  assert.ok(titles.length > 0 && titles.length <= 12);
+});
+
+test("a selected long title is clipped on the canvas", () => {
+  const long = graph.nodes.find((n) => n.title.length > 32) ?? { ...graph.nodes[0], title: "x".repeat(80) };
+  const s = scene(1200, 800, long.id);
+  const { titles } = placeLabels(ctx, { ...s, nodes: [long], positions: { [long.id]: { x: 0, y: 0 } }, view: { x: 600, y: 400, k: 1 } }, new Set());
+  assert.ok(titles[0].text.length <= 32);
+});
 
 test("the fit fills the canvas and a one-note map is not blown up", () => {
   const view = fitView(graph.nodes, positions, 1200, 800);
