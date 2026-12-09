@@ -71,6 +71,13 @@
       "when": 1796832000000,
       "tag": "0009_tags_start_with_letter",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796835000000,
+      "tag": "0010_vigencia",
+      "breakpoints": true
     }
   ]
 }

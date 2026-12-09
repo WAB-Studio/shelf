@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, PAGE_SIZE, renderAnswer, say } from "./shape";
 import { parseNoteFilterStrict } from "@/lib/notes/params";
+import { replacedBrief, vigenciaBrief } from "@/lib/notes/vigencia";
 import { descriptionOf, titleOf, tools, type ToolName } from "./tools";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 
@@ -143,4 +144,32 @@ test("a database failure is logged by code, constraint and routine, never its me
   const error = new Error("select 1 where x = 'hunter'", { cause: { code: "23514", constraint_name: "notes_body_length", routine: "ExecConstraints", detail: "hunter" } });
   assert.equal(dbFacts(error), "code=23514 constraint_name=notes_body_length routine=ExecConstraints");
   assert.equal(dbFacts(new Error("boom")), "");
+});
+
+test("the instructions say to trust the current note, ask about related ones, and never pick between contradictions (RC-58)", () => {
+  const text = say("mcp.instructions");
+  assert.match(text, /replacedBy o current, apóyate en la vigente/);
+  assert.match(text, /related, pregunta a la persona/);
+  assert.match(text, /Reemplaza a: \[\[Título\]\]/);
+  assert.match(text, /no elijas una: pregunta/);
+});
+
+test("a note that was replaced answers its replacer, its heads and its chain; one that was not answers nothing of the kind (RC-54)", () => {
+  const a = { id: "1", title: "A" };
+  const b = { id: "2", title: "B" };
+  const c = { id: "3", title: "C" };
+  assert.deepEqual(vigenciaBrief({ replacedBy: [b], current: [c], chain: [a, b, c] }), { replacedBy: ["B"], current: ["C"], chain: ["A", "B", "C"] });
+  assert.deepEqual(vigenciaBrief({ replaces: [a] }), { replaces: ["A"] });
+  assert.deepEqual(vigenciaBrief({}), {});
+  assert.deepEqual(replacedBrief({ replacedBy: [b], current: [b, c] }), { replacedBy: ["B"], current: ["B", "C"] });
+  assert.deepEqual(replacedBrief({ replaces: [a] }), {});
+});
+
+test("the index lists the notes a newer one replaced after the others of their folder (RC-54)", () => {
+  const entries = [
+    { folder: "X", savedAt: "2026-03-01", title: "viejo", replacedBy: ["nuevo"] },
+    { folder: "X", savedAt: "2026-01-01", title: "quieto" },
+    { folder: "X", savedAt: "2026-02-01", title: "nuevo" },
+  ];
+  assert.deepEqual(groupIndex(entries, 10_000).items.map((entry) => entry.title), ["nuevo", "quieto", "viejo"]);
 });

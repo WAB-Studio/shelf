@@ -77,6 +77,10 @@ ui»), B on its own (light, pills) and C (editorial).
 - The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk
   40), «Guardada hace… · desde…», the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending
   one in amber, dotted.
+- Above the title, when the note was replaced: a quiet bar «Esta nota fue reemplazada por» and the replacing note as a
+  teal underlined link; a second one «Vigente:» when the chain runs further (RC-56). For each open hint, an amber-edged
+  bar «Posible contradicción con» and the other note's link, with two small soft buttons under it: «Esta la reemplaza» and
+  «No tienen que ver». A refusal stays in amber beneath the bars.
 - A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
   mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
   Then «Secretos» (RC-40, RC-46): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,

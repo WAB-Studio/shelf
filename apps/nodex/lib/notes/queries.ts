@@ -4,13 +4,14 @@ import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
 import { SEARCH_LIMIT, type NoteFilter } from "./params";
-import { LEAD, narrowing, searchSelect } from "./sql";
+import { LEAD, narrowing, searchSelect, VIGENCIA } from "./sql";
+import type { Vigencia } from "./vigencia";
 
-export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number; lead: string };
+export type IndexEntry = { id: string; title: string; folder: string; tags: string[]; savedAt: Date; size: number; lead: string; vigencia: Vigencia };
 export type SearchHit = IndexEntry & { snippet: string };
 
 type Narrow = Pick<NoteFilter, "folder" | "tag">;
-type Row = { id: string; title: string; folder: string; tags: string[]; saved_at: Date | string; size: number; lead: string };
+type Row = { id: string; title: string; folder: string; tags: string[]; saved_at: Date | string; size: number; lead: string; vigencia: Vigencia };
 
 const entry = (row: Row): IndexEntry => ({
   id: row.id,
@@ -20,6 +21,7 @@ const entry = (row: Row): IndexEntry => ({
   savedAt: new Date(row.saved_at),
   size: row.size,
   lead: row.lead,
+  vigencia: row.vigencia,
 });
 
 // RC-14: every live note, newest first, in one round trip.
@@ -27,7 +29,7 @@ export function readIndex(narrow: Narrow): Promise<IndexEntry[]> {
   return withNodexDb((tx) =>
     tx
       .execute<Row>(
-        sql`select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}
+        sql`select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${VIGENCIA}
               from nodex.notes k
              where k.deleted_at is null ${narrowing(narrow)}
              order by k.saved_at desc`,

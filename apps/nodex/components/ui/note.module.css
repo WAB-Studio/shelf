@@ -112,6 +112,34 @@
   background: var(--cb-raised);
 }
 
+.notice,
+.noticeWarn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: var(--cb-raised);
+}
+
+.noticeWarn {
+  border-color: var(--cb-pending);
+}
+
+.noticeText {
+  margin: 0;
+  color: var(--cb-muted);
+  overflow-wrap: anywhere;
+}
+
+.noticeLink {
+  margin-left: 6px;
+  color: var(--cb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .compare {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

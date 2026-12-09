@@ -5,12 +5,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { MarkdownBody, type KnownEntries } from "@/components/screens/markdown-body";
 import { NoteEditor } from "@/components/screens/note-editor";
 import { NoteList } from "@/components/screens/note-list";
+import { TopicHints } from "@/components/screens/topic-hints";
 import { SecretsPanel } from "@/components/screens/secrets-panel";
 import { NoteMenu } from "@/components/screens/note-menu";
-import { BacklinkRow, ButtonLink, EmptyState, FolderChip, LocalMap, MarginSection, NoteFrame, NoteTitle, Row, Text } from "@/components/ui";
+import { BacklinkRow, ButtonLink, EmptyState, FolderChip, LocalMap, MarginSection, NoteFrame, NoteTitle, Notice, Row, Text } from "@/components/ui";
 import { buildGraph } from "@/lib/map/graph";
 import { readMap } from "@/lib/map/queries";
 import { agoUnit } from "@/lib/notes/ago";
+import { readHints } from "@/lib/notes/hint-queries";
 import { readNote } from "@/lib/notes/note-queries";
 import { readIndex } from "@/lib/notes/queries";
 import { idSchema } from "@/lib/notes/schema";
@@ -29,7 +31,7 @@ export default async function NotePage({ params, searchParams }: Props) {
   // Next hands the segment already decoded.
   const { id } = await params;
   const known = idSchema.safeParse(id).success;
-  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets, vault] = await Promise.all([
+  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets, vault, hints] = await Promise.all([
     getTranslations("note"),
     getTranslations("map"),
     getTranslations("notes"),
@@ -41,6 +43,7 @@ export default async function NotePage({ params, searchParams }: Props) {
     searchParams,
     known ? listSecretLabels(id) : Promise.resolve([]),
     readVault(),
+    known ? readHints(id) : Promise.resolve([]),
   ]);
 
   if (!note) {
@@ -68,6 +71,10 @@ export default async function NotePage({ params, searchParams }: Props) {
   const now = new Date();
   const from = t(note.savedFrom === "claude" ? "fromClaude" : "fromWeb");
   const { id: noteId, title, folder, body, version } = note;
+  const { replacedBy, current } = note.vigencia;
+  const ref = (entry: { id: string; title: string }) => ({ href: `/notas/${entry.id}`, label: entry.title });
+  // «Vigente» only when the chain runs past the note that replaced this one.
+  const longer = replacedBy && current && (current.length !== replacedBy.length || current.some((head) => !replacedBy.some((direct) => direct.id === head.id)));
   const editable = { id: noteId, title, folder, body, version };
 
   return (
@@ -106,6 +113,9 @@ export default async function NotePage({ params, searchParams }: Props) {
         menu={<NoteMenu note={editable} />}
         intro={
           <>
+            {replacedBy ? <Notice text={t("replacedBy")} links={replacedBy.map(ref)} /> : null}
+            {longer ? <Notice text={t("current")} links={current.map(ref)} /> : null}
+            <TopicHints noteId={note.id} hints={hints} />
             <NoteTitle>{note.title}</NoteTitle>
             <Text>{t("saved", { when: format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) }), from })}</Text>
             {note.tags.length > 0 ? <Text>{note.tags.map((tag) => `#${tag}`).join(" ")}</Text> : null}

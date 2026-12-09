@@ -21,11 +21,15 @@ const SNIPPET_SQL = `
 // A note's opening for its card in the list; the body itself never crosses.
 export const LEAD = sql.raw("left(k.body, 240) as lead");
 
+// A note's place among the notes that replace one another (RC-53), computed in the statement that lists it.
+export const VIGENCIA = sql.raw("nodex.vigencia_of(k.id) as vigencia");
+
 // RC-51, in one round trip: the AND of the stemmed words (the last as a prefix); the OR of them only when the AND found
 // nothing; and, while the text hits are fewer than the limit, titles a typo away (trigram similarity of the folded
 // title, `%` at pg_trgm's default 0.3 so the GIN index answers it) after them. Text hits rank by cover density, the
 // title over the tags over the body; a note is never listed twice. The `search` column and `nodex.search_query` fold
-// the same way, so «cucuta» finds «Cúcuta».
+// the same way, so «cucuta» finds «Cúcuta». A note a live one replaced (RC-54) comes after
+// the notes nobody replaced: listed, never dropped.
 export const searchSelect = (query: string, narrow: ReturnType<typeof narrowing>, limit: number) => sql`
   with q as (
     select nodex.search_query(${query}, false) as strict, nodex.search_query(${query}, true) as query, nodex.fold(${query}) as folded
@@ -57,8 +61,8 @@ export const searchSelect = (query: string, narrow: ReturnType<typeof narrowing>
      order by rank desc, k.saved_at desc
      limit ${limit}
   )
-  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${sql.raw(SNIPPET_SQL)} as snippet
+  select k.id, k.title, k.folder, k.tags, k.saved_at, char_length(k.body) as size, ${LEAD}, ${VIGENCIA}, ${sql.raw(SNIPPET_SQL)} as snippet
     from (select * from text_hits union all select * from typo_hits) h
-    join nodex.notes k on k.id = h.id, q
-   order by h.tier, h.rank desc, k.saved_at desc
+    join nodex.notes k on k.id = h.id, q, lateral (select nodex.vigencia_of(k.id) as v) g
+   order by (g.v ? 'replacedBy'), h.tier, h.rank desc, k.saved_at desc
    limit ${limit}`;
