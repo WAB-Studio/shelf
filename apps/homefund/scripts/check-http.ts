@@ -2189,12 +2189,14 @@ async function mcpAccessTokenSuite(): Promise<void> {
     return { status: response.status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
   };
 
+  // This lane's two addresses leave the list for the uninvited probe and are put back for the rest; the finally
+  // leaves the list as it found them.
   const emails = [HARNESS_EMAIL, HARNESS_MEMBER_EMAIL];
-  const listed = await fixtureSql<{ email: string }[]>`select email from allowed_emails where email in ${fixtureSql(emails)}`;
-  const uninvited = listed.length === 0 ? await listAccounts(`Bearer ${owner.access_token}`) : null;
-  const invited = await fixtureSql<{ email: string }[]>`
-    insert into allowed_emails (email) select unnest(${emails}::text[]) on conflict do nothing returning email`;
+  const listed = (await fixtureSql<{ email: string }[]>`
+    delete from allowed_emails where email in ${fixtureSql(emails)} returning email`).map((row) => row.email);
   try {
+    const uninvited = await listAccounts(`Bearer ${owner.access_token}`);
+    await fixtureSql`insert into allowed_emails (email) select unnest(${emails}::text[])`;
     const [head, payload, signature] = owner.access_token.split(".");
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
     const altered = `${head}.${Buffer.from(JSON.stringify({ ...claims, sub: member.user.id })).toString("base64url")}.${signature}`;
@@ -2213,10 +2215,11 @@ async function mcpAccessTokenSuite(): Promise<void> {
     );
     assert(
       next("/mcp refuses with 401 an access token altered after signing, and one of a person off the list"),
-      byAltered.status === 401 && (uninvited === null || uninvited.status === 401),
-      `altered ${byAltered.status}, uninvited ${uninvited?.status ?? "not driven: the harness addresses were already invited"}`,
+      byAltered.status === 401 && uninvited.status === 401,
+      `altered ${byAltered.status}, uninvited ${uninvited.status}`,
     );
   } finally {
-    if (invited.length > 0) await fixtureSql`delete from allowed_emails where email in ${fixtureSql(invited.map((row) => row.email))}`;
+    await fixtureSql`delete from allowed_emails where email in ${fixtureSql(emails)}`;
+    if (listed.length > 0) await fixtureSql`insert into allowed_emails (email) select unnest(${listed}::text[])`;
   }
 }

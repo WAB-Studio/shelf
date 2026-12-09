@@ -38,11 +38,12 @@ const claims = (over: Record<string, unknown> = {}) => ({
 });
 
 // The project's Auth as far as a verifier reaches it: its JWKS, and a refusal for anything else (`/user` included).
-function verifier(allowed = ["ana@example.test"]) {
+function verifier(allowed = ["ana@example.test"], authDown = false) {
   const asked: string[] = [];
   const fetch = (async (input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
     asked.push(url);
+    if (authDown) return new Response("", { status: 503 });
     if (url === `${ISSUER}/.well-known/jwks.json`) {
       const jwk = await crypto.subtle.exportKey("jwk", (await project).publicKey);
       return Response.json({ keys: [{ ...jwk, kid: KID, alg: "ES256", use: "sig" }] });
@@ -112,4 +113,10 @@ test("only a bearer shaped as a token is taken from the header", () => {
   assert.equal(accessTokenOf(`Bearer whk_${"a".repeat(43)}`), null);
   assert.equal(accessTokenOf("Basic aaa.bbb.ccc"), null);
   assert.equal(accessTokenOf(null), null);
+});
+
+test("Auth out of reach throws, so a door answers 503 and not 401", async () => {
+  const { verify } = verifier(["ana@example.test"], true);
+  // A key id no client has cached (the JWKS cache is per project, not per client), so Auth must be asked.
+  await assert.rejects(verify(await sign(claims(), undefined, { alg: "ES256", kid: "rotated", typ: "JWT" })));
 });

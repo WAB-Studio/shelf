@@ -41,16 +41,22 @@ function doorFor(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
-  // claude.ai keeps `Authorization` for its own OAuth and drops a custom one, so a connector there
-  // carries the key in `X-API-Key`.
   const accessToken = accessTokenOf(request.headers.get("authorization"));
-  const bearer =
-    request.headers.get("authorization")?.match(BEARER)?.[1]?.trim() ||
-    request.headers.get("x-api-key")?.trim();
   if (accessToken) {
-    const user = await signedInUser(accessToken);
+    let user;
+    try {
+      user = await signedInUser(accessToken);
+    } catch {
+      // Auth or the allow-list did not answer: not a bad token, so not a 401 that would send the client to sign in again.
+      return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
     if (user) resolved.set(request, { clientId: "supabase-session", ownerUserId: user.id });
   } else {
+    // claude.ai keeps `Authorization` for its own OAuth and drops a custom one, so a connector there
+    // carries the key in `X-API-Key`.
+    const bearer =
+      request.headers.get("authorization")?.match(BEARER)?.[1]?.trim() ||
+      request.headers.get("x-api-key")?.trim();
     const credential = bearer ? await resolveWebhookCredential(bearer, "mcp") : null;
     // A live key over its window is not a bad key: 429 tells the client to wait, not to sign in again.
     if (credential?.throttled) {

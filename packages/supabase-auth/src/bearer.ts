@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 import type { SupabaseConfig } from "./client";
 import { userOf, type SessionUser } from "./user";
@@ -18,8 +18,10 @@ export function accessTokenOf(header: string | null): string | null {
  *
  * `getClaims` checks the signature against the project's JWKS (or asks Auth itself for a symmetric key) and the
  * expiry; the issuer, audience and role are checked here, and the person must be on the app's own allow-list, as a
- * key's owner had to be to mint it. Null for anything else; a failed allow-list read throws, so a door can tell an
- * outage from a bad token.
+ * key's owner had to be to mint it. Null for anything else. Auth out of reach or a failed allow-list read throws, so a
+ * door answers 503 and the client keeps its session.
+ *
+ * A signed-out session's token still opens the door until it expires: the JWKS check never asks Auth.
  */
 export function accessTokenVerifier(
   config: SupabaseConfig,
@@ -33,7 +35,9 @@ export function accessTokenVerifier(
 
   return async (token) => {
     if (!JWT_SHAPE.test(token)) return null;
-    const { data } = await auth.getClaims(token).catch(() => ({ data: null }));
+    // `getClaims` returns Auth's refusals and throws only on what it cannot read, which is a bad token too.
+    const { data, error } = await auth.getClaims(token).catch(() => ({ data: null, error: null }));
+    if (isAuthRetryableFetchError(error)) throw error;
     if (!data) return null;
 
     const { iss, aud, role } = data.claims;

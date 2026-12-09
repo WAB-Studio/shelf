@@ -2,7 +2,7 @@ import { accessTokenOf } from "@repo/supabase-auth/bearer";
 
 import { replaceDays, replaceDaysFor } from "@/lib/ingest";
 import { bearerOf } from "@/lib/key-format";
-import { resolveAccessToken } from "@/lib/keys";
+import { resolveAccessToken, type ResolvedPerson } from "@/lib/keys";
 import { uploadSchema } from "@/lib/upload";
 
 export const runtime = "nodejs";
@@ -18,6 +18,18 @@ export async function POST(request: Request): Promise<Response> {
   const key = bearerOf(request.headers.get("authorization"));
   const accessToken = accessTokenOf(request.headers.get("authorization"));
   if (key === null && accessToken === null) return json(401, { error: "key" });
+
+  // A token is checked before the body is read; a key is resolved inside the upload's one statement.
+  let person: ResolvedPerson | null = null;
+  if (accessToken !== null) {
+    try {
+      person = await resolveAccessToken(accessToken);
+    } catch {
+      // Auth or the allow-list did not answer: not a bad token, so not a 401 that would send the client to sign in again.
+      return json(503, { error: "unavailable" });
+    }
+    if (person === null) return json(401, { error: "key" });
+  }
 
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return json(413, { error: "size" });
@@ -37,13 +49,10 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { error: "shape", issues: parsed.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })) });
   }
 
-  let written: number | null = null;
+  let written: number | null;
   try {
-    if (key !== null) written = await replaceDays(key, parsed.data);
-    else if (accessToken !== null) {
-      const person = await resolveAccessToken(accessToken);
-      if (person !== null) written = await replaceDaysFor(person, parsed.data);
-    }
+    if (person !== null) written = await replaceDaysFor(person, parsed.data);
+    else written = key === null ? null : await replaceDays(key, parsed.data);
   } catch (error) {
     // The name only: a driver's message carries the statement and its parameters.
     console.error("ingest failed:", error instanceof Error ? error.name : "unknown");
