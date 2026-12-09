@@ -317,6 +317,41 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
   return { groups, titles, shapes: shapes.filter((shape) => levels.has(shape.folder)).map((shape) => ({ shape, alpha: levels.get(shape.folder)! })) };
 }
 
+export type Bundle = { from: string; to: string; count: number; a: { x: number; y: number }; b: { x: number; y: number } };
+
+// RC-96: links between two top-level islands drawn as one bundle from centre to centre, its count setting the width.
+// A pending link stays a line of its own: its far end is no island.
+export function islandBundles(nodes: MapNode[], edges: MapEdge[], positions: Positions): Bundle[] {
+  const islandOf = new Map(nodes.map((node) => [node.id, (node.folder ?? "").split("/")[0]]));
+  const sums = new Map<string, { x: number; y: number; n: number }>();
+  for (const node of nodes) {
+    const at = positions[node.id];
+    if (!at || node.folder === null) continue;
+    const island = islandOf.get(node.id)!;
+    const sum = sums.get(island) ?? { x: 0, y: 0, n: 0 };
+    sums.set(island, { x: sum.x + at.x, y: sum.y + at.y, n: sum.n + 1 });
+  }
+  const counts = new Map<string, number>();
+  for (const edge of edges) {
+    if (edge.pending) continue;
+    const [from, to] = [islandOf.get(edge.from), islandOf.get(edge.to)];
+    if (from === undefined || to === undefined || from === to) continue;
+    const key = JSON.stringify([from, to].sort());
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const centre = (island: string) => {
+    const sum = sums.get(island)!;
+    return { x: sum.x / sum.n, y: sum.y / sum.n };
+  };
+  return [...counts].flatMap(([key, count]) => {
+    const [from, to] = JSON.parse(key) as [string, string];
+    return sums.has(from) && sums.has(to) ? [{ from, to, count, a: centre(from), b: centre(to) }] : [];
+  });
+}
+
+/** A bundle's width in pixels: one link is a fine line, each doubling adds a step, and it stops at 9. */
+export const bundleWidth = (count: number) => Math.min(1.5 + Math.log2(count) * 1.6, 9);
+
 export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   const { view, positions, selectedId } = scene;
   const { sx, sy } = toScreen(view);
@@ -340,11 +375,25 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   }
 
   const folderOf = new Map(scene.nodes.map((node) => [node.id, node.folder]));
+  for (const bundle of islandBundles(scene.nodes, scene.edges, positions)) {
+    const [x1, y1, x2, y2] = [sx(bundle.a.x), sy(bundle.a.y), sx(bundle.b.x), sy(bundle.b.y)];
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * 0.15, (y1 + y2) / 2 + (x2 - x1) * 0.15, x2, y2);
+    ctx.setLineDash([]);
+    ctx.lineWidth = bundleWidth(bundle.count);
+    ctx.strokeStyle = LINE;
+    ctx.globalAlpha = selectedId ? 0.15 : 0.35;
+    ctx.stroke();
+  }
+  const islandOf = (id: string) => (folderOf.get(id) ?? "").split("/")[0];
   for (const edge of scene.edges) {
     const a = positions[edge.from];
     const b = positions[edge.to];
     if (!a || !b) continue;
     const hot = edge.from === selectedId || edge.to === selectedId;
+    // Between islands only the bundle speaks, unless the link is the chosen note's.
+    if (!hot && !edge.pending && islandOf(edge.from) !== islandOf(edge.to)) continue;
     ctx.beginPath();
     // A slight bend, so crossing links do not read as one straight line.
     const [x1, y1, x2, y2] = [sx(a.x), sy(a.y), sx(b.x), sy(b.y)];
