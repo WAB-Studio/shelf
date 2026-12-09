@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { rename, saveExisting, trash } from "@/app/actions/notes";
-import { Button, Field, Form, Menu, Modal, Row, Text } from "@/components/ui";
+import { Button, Field, FolderField, Form, Menu, Modal, Row, Text } from "@/components/ui";
+import { isNewFolder } from "@/lib/notes/facets";
 import { useProblems } from "./problems";
 
-type Props = { note: { id: string; title: string; folder: string; body: string; version: number } };
+type Props = { note: { id: string; title: string; folder: string; body: string; version: number }; folders: string[] };
 
 // `⋯` of a note: Historial, Renombrar (RC-06), Mover and Mover a la papelera (RC-08).
-export function NoteMenu({ note }: Props) {
+export function NoteMenu({ note, folders }: Props) {
   const t = useTranslations("note");
   const router = useRouter();
   const problems = useProblems();
@@ -62,7 +63,7 @@ export function NoteMenu({ note }: Props) {
     startTransition(async () => {
       try {
         const result = await trash(note.id);
-        if (result.ok) router.push("/papelera");
+        if (result.ok) router.push(`/notas?movida=${note.id}`);
         else setMessage(problems.refusal(result));
       } catch {
         setMessage(problems.refusal({ ok: false, reason: "failed", otherId: null, detail: null }));
@@ -92,7 +93,11 @@ export function NoteMenu({ note }: Props) {
           </Form>
         ) : (
           <Form onSubmit={submit}>
-            <Field label={isRename ? t("newTitle") : t("folder")} value={value} onChange={(event) => setValue(event.target.value)} />
+            {isRename ? (
+              <Field label={t("newTitle")} value={value} onChange={(event) => setValue(event.target.value)} />
+            ) : (
+              <FolderField label={t("folder")} folders={folders} isNew={isNewFolder(value, folders)} newHint={t("newFolder")} value={value} onChange={(event) => setValue(event.target.value)} />
+            )}
             {message ? <Text error>{message}</Text> : null}
             <Row>
               <Button type="submit" disabled={pending}>{isRename ? t("rename") : t("move")}</Button>

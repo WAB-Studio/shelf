@@ -4,19 +4,21 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { MarkdownBody } from "@/components/screens/markdown-body";
 import { RestoreVersion } from "@/components/screens/restore-version";
-import { ButtonLink, Compare, NoteRow, Row, Stack, Text, Title } from "@/components/ui";
+import { ButtonLink, Compare, Details, DiffView, NoteRow, Page, PageHeader, Row, Stack, Text } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
-import { readHistory } from "@/lib/notes/note-queries";
+import { diffCounts, diffLines } from "@/lib/notes/diff";
+import { readHistory, readNote } from "@/lib/notes/note-queries";
 import { readIndex } from "@/lib/notes/queries";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("note");
-  return { title: t("history") };
-}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ v?: string | string[] }> };
 
-// RC-07: the versions of a note, the chosen one rendered beside them, «Restaurar esta».
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const [t, note] = await Promise.all([getTranslations("history"), readNote(id, { backlinks: false, body: false })]);
+  return { title: note ? t("tab", { title: note.title }) : t("title", { title: "" }) };
+}
+
+// RC-07, RC-63: the versions of a note by when and from where, the chosen one against the one before it, «Restaurar esta».
 export default async function HistoryPage({ params, searchParams }: Props) {
   const [{ id }, { v }] = await Promise.all([params, searchParams]);
   const asked = Number(Array.isArray(v) ? v[0] : v);
@@ -31,24 +33,22 @@ export default async function HistoryPage({ params, searchParams }: Props) {
   if (!history) notFound();
 
   const now = new Date();
+  const diff = history.chosen ? diffLines(history.chosen.previous ?? "", history.chosen.body) : [];
+  const counts = diffCounts(diff);
   return (
-    <Stack>
-      <Title>{t("title", { title: history.title })}</Title>
-      <Row>
-        <ButtonLink href={`/notas/${id}`}>{t("back")}</ButtonLink>
-      </Row>
+    <Page>
+      <PageHeader title={t("title", { title: history.title })} actions={<ButtonLink href={`/notas/${id}`}>{t("back")}</ButtonLink>} />
       <Compare>
         <Stack>
           {history.versions.map((entry) => (
             <NoteRow
               key={entry.version}
               href={`/notas/${id}/historial?v=${entry.version}`}
-              title={t(entry.version === history.current ? "currentVersion" : "chosen", { version: entry.version })}
-              meta={t("entry", {
+              title={t("entryTitle", {
                 when: format.relativeTime(entry.savedAt, { now, unit: agoUnit(entry.savedAt, now) }),
                 from: tNote(entry.savedFrom === "claude" ? "fromClaude" : "fromWeb"),
-                size: entry.size,
               })}
+              meta={t(entry.version === history.current ? "entryMetaCurrent" : "entryMeta", { version: entry.version, size: entry.size })}
               tags={[]}
               current={entry.version === history.chosen?.version}
             />
@@ -56,8 +56,12 @@ export default async function HistoryPage({ params, searchParams }: Props) {
         </Stack>
         {history.chosen ? (
           <Stack>
-            <Text>{t("chosen", { version: history.chosen.version })}</Text>
-            <MarkdownBody body={history.chosen.body} known={index.map((entry) => [entry.title.toLowerCase(), { id: entry.id, folder: entry.folder }])} />
+            <Text>{t("version", { version: history.chosen.version })}</Text>
+            <Text>{history.chosen.previous === null && history.chosen.version === 1 ? t("first") : t("counts", counts)}</Text>
+            {diff.length > 0 ? <DiffView label={t("diffLabel")} lines={diff} /> : <Text>{t("noChange")}</Text>}
+            <Details summary={t("full")}>
+              <MarkdownBody body={history.chosen.body} known={index.map((entry) => [entry.title.toLowerCase(), { id: entry.id, folder: entry.folder }])} />
+            </Details>
             {history.chosen.version === history.current ? null : (
               <Row>
                 <RestoreVersion id={id} version={history.chosen.version} />
@@ -68,6 +72,6 @@ export default async function HistoryPage({ params, searchParams }: Props) {
           <Text>{t("pick")}</Text>
         )}
       </Compare>
-    </Stack>
+    </Page>
   );
 }

@@ -13,7 +13,7 @@ function bogotaDay(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(now);
 }
 
-// RC-30: the live notes only, the trash and the histories stay out. The policy limits the rows to the person's.
+// RC-65: the live notes only, the trash and the histories stay out. The policy limits the rows to the person's.
 export async function GET(): Promise<Response> {
   if ((await getPerson()) === null) redirect("/entrar");
 

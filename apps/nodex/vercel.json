@@ -4,6 +4,10 @@
   "regions": [
     "cle1"
   ],
+  "crons": [
+    { "path": "/api/alertas", "schedule": "0 13 * * *" },
+    { "path": "/api/revision", "schedule": "0 13 * * 1" }
+  ],
   "git": {
     "deploymentEnabled": {
       "*": false,

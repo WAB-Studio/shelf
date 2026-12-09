@@ -14,7 +14,7 @@ export const PAGE_SIZE = 20_000;
 const PAGE_ESCAPED_LIMIT = 40_000;
 
 // A tool answers outside a request, where next-intl's request config does not run.
-const t = createTranslator({ locale: "es", messages: { mcp: es.mcp, problems: es.problems, secrets: es.secrets, today: es.today } });
+const t = createTranslator({ locale: "es", messages: { mcp: es.mcp, problems: es.problems, review: es.review, secrets: es.secrets, today: es.today } });
 export const say = (key: string, values?: Record<string, string | number>): string => t(key as never, values as never);
 
 export type Page = { text: string; offset: number; truncated: boolean; nextOffset: number | null };
@@ -62,9 +62,12 @@ export function renderAnswer(value: unknown): { text: string; over: boolean } {
   return text.length <= ANSWER_LIMIT ? { text, over: false } : { text: JSON.stringify({ error: say("mcp.answers.tooLarge") }), over: true };
 }
 
-/** RC-14: the index grouped by folder (the root first), newest first inside each; a cut says which folders it left out or shortened. */
-export function groupIndex<T extends { folder: string; savedAt: string }>(entries: T[], budget: number) {
-  const sorted = [...entries].sort((a, b) => (a.folder === b.folder ? (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1));
+/** RC-14: the index grouped by folder (the root first), newest first inside each, the notes a newer one replaced after the rest (RC-54); a cut says which folders it left out or shortened. */
+export function groupIndex<T extends { folder: string; savedAt: string; replacedBy?: unknown }>(entries: T[], budget: number) {
+  const stale = (entry: T) => (entry.replacedBy ? 1 : 0);
+  const sorted = [...entries].sort((a, b) =>
+    a.folder === b.folder ? stale(a) - stale(b) || (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1,
+  );
   const { items, cut } = fitting(sorted, budget);
   const kept = new Set(items.map((entry) => entry.folder));
   const omitted = new Set<string>();

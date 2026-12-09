@@ -8,8 +8,9 @@ import { purge, restore } from "@/app/actions/notes";
 import { Button, ButtonLink, Form, Modal, Row, Text } from "@/components/ui";
 import { useProblems } from "./problems";
 
-// RC-08: «Restaurar» and «Eliminar para siempre», the second asking with the note's name.
-export function TrashActions({ id, title }: { id: string; title: string }) {
+// RC-08: «Restaurar» and «Eliminar para siempre», the second asking with the note's name. On the note's own page (`leaves`)
+// restoring opens the note and deleting returns to Papelera, since the page itself is gone.
+export function TrashActions({ id, title, leaves }: { id: string; title: string; leaves?: boolean }) {
   const t = useTranslations("trash");
   const router = useRouter();
   const problems = useProblems();
@@ -19,13 +20,15 @@ export function TrashActions({ id, title }: { id: string; title: string }) {
   const [pending, startTransition] = useTransition();
 
   function run(action: typeof restore | typeof purge, then: () => void) {
+    const gone = action === restore ? `/notas/${id}` : "/papelera";
     if (pending) return;
     startTransition(async () => {
       try {
         const result = await action(id);
         if (result.ok) {
           then();
-          router.refresh();
+          if (leaves) router.push(gone);
+          else router.refresh();
         } else {
           setTakenBy(result.reason === "title_taken" ? result.otherId : null);
           setMessage(result.reason === "title_taken" ? t("takenBy") : problems.refusal(result));

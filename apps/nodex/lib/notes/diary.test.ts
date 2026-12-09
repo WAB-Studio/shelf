@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bogotaNow, diaryEntrySchema, diaryLine, parseDiaryEntry } from "./diary";
+import { bogotaNow, diaryEntrySchema, diaryLine, parseDay, parseDiaryEntry, shiftDay } from "./diary";
 
 test("Bogotá's day and time, UTC-5 all year", () => {
   assert.deepEqual(bogotaNow(new Date("2026-11-28T15:07:00Z")), { date: "2026-11-28", time: "10:07" });
@@ -30,4 +30,18 @@ test("an empty, a too long and a broken entry each say why", () => {
   assert.equal(parseDiaryEntry("x".repeat(2001)).error, "entryTooLong");
   assert.equal(parseDiaryEntry("uno\ndos").error, "entryInvalid");
   assert.equal(parseDiaryEntry(" ok ").line, "ok");
+});
+
+test("a day is asked for as a real civil day no later than tomorrow, and today otherwise", () => {
+  const today = "2026-12-09";
+  assert.equal(parseDay("2026-12-05", today), "2026-12-05");
+  assert.equal(parseDay(["2026-12-05", "2026-12-01"], today), "2026-12-05");
+  assert.equal(parseDay("2026-12-10", today), "2026-12-10");
+  for (const bad of [undefined, "", "ayer", "2026-13-01", "2026-02-30", "2026-12-11", "2026-1-5", "2026-12-05x"]) assert.equal(parseDay(bad, today), today, String(bad));
+});
+
+test("a day shifts across months and years", () => {
+  assert.equal(shiftDay("2026-12-31", 1), "2027-01-01");
+  assert.equal(shiftDay("2026-03-01", -1), "2026-02-28");
+  assert.equal(shiftDay("2028-03-01", -1), "2028-02-29");
 });

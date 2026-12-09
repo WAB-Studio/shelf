@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { createNoteVault, deleteNoteSecret, readNoteBrowserSecret, revealNoteSecret, saveNoteBrowserSecret, saveNoteSecret, type SecretOutcome } from "@/app/actions/secrets";
-import { Button, Field, Form, ListRow, Modal, Row, Text } from "@/components/ui";
+import { Button, Field, Form, ListRow, Menu, Modal, Row, Text } from "@/components/ui";
 import { valueSchema } from "@/lib/secrets/schema";
 import { createVault, openValue, sealValue, unlockVault, type VaultRecord } from "@/lib/vault/crypto";
 import { currentKey, isUnlocked, lock, subscribe, unlockWith } from "@/lib/vault/keyring";
@@ -35,6 +35,7 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
   const [label, setLabel] = useState("");
   const [value, setValue] = useState("");
   const [kind, setKind] = useState<Kind>("server");
+  const [adding, setAdding] = useState(false);
   const [ask, setAsk] = useState<Ask>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [passphrase, setPassphrase] = useState("");
@@ -173,6 +174,7 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
 
   function done() {
     setAsk(null);
+    setAdding(false);
     setLabel("");
     setValue("");
     setShown({});
@@ -259,14 +261,15 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
                 <Button type="button" size="1" variant="soft" disabled={pending} onClick={() => copy(name)}>
                   {copied === name ? t("copied") : t("copy")}
                 </Button>
-                {onlyMe ? null : (
-                  <Button type="button" size="1" variant="soft" disabled={pending} onClick={() => convert(name)}>
-                    {t("convert")}
-                  </Button>
-                )}
-                <Button type="button" size="1" variant="soft" color="red" disabled={pending} onClick={() => setAsk({ kind: "delete", label: name })}>
-                  {t("delete")}
-                </Button>
+                <Menu
+                  small
+                  disabled={pending}
+                  label={t("more", { label: name })}
+                  items={[
+                    ...(onlyMe ? [] : [{ label: t("convert"), onSelect: () => convert(name) }]),
+                    { label: t("delete"), onSelect: () => setAsk({ kind: "delete", label: name }), danger: true },
+                  ]}
+                />
               </Row>
             }
           />
@@ -280,24 +283,35 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
           </Button>
         </Row>
       ) : null}
-      <Form onSubmit={submit}>
+      {message ? <Text error>{message}</Text> : null}
+      {adding ? (
+        <Form onSubmit={submit}>
+          <Row>
+            <Button type="button" size="1" variant={kind === "server" ? "solid" : "soft"} aria-pressed={kind === "server"} onClick={() => setKind("server")}>
+              {t("kindServer")}
+            </Button>
+            <Button type="button" size="1" variant={kind === "browser" ? "solid" : "soft"} aria-pressed={kind === "browser"} onClick={() => setKind("browser")}>
+              {t("kindBrowser")}
+            </Button>
+          </Row>
+          <Field label={t("label")} value={label} maxLength={80} autoComplete="off" autoFocus onChange={(event) => setLabel(event.target.value)} />
+          <Field label={t("value")} type="password" value={value} autoComplete="new-password" onChange={(event) => setValue(event.target.value)} />
+          <Row>
+            <Button type="submit" disabled={pending || label.trim() === "" || value === ""}>
+              {pending ? t("saving") : t("save")}
+            </Button>
+            <Button type="button" variant="soft" onClick={() => { setAdding(false); setMessage(null); }}>
+              {t("cancel")}
+            </Button>
+          </Row>
+        </Form>
+      ) : (
         <Row>
-          <Button type="button" size="1" variant={kind === "server" ? "solid" : "soft"} aria-pressed={kind === "server"} onClick={() => setKind("server")}>
-            {t("kindServer")}
-          </Button>
-          <Button type="button" size="1" variant={kind === "browser" ? "solid" : "soft"} aria-pressed={kind === "browser"} onClick={() => setKind("browser")}>
-            {t("kindBrowser")}
+          <Button type="button" size="1" variant="soft" onClick={() => setAdding(true)}>
+            {t("add")}
           </Button>
         </Row>
-        <Field label={t("label")} value={label} maxLength={80} autoComplete="off" onChange={(event) => setLabel(event.target.value)} />
-        <Field label={t("value")} type="password" value={value} autoComplete="new-password" onChange={(event) => setValue(event.target.value)} />
-        {message ? <Text error>{message}</Text> : null}
-        <Row>
-          <Button type="submit" disabled={pending || label.trim() === "" || value === ""}>
-            {pending ? t("saving") : t("save")}
-          </Button>
-        </Row>
-      </Form>
+      )}
       <Modal
         open={ask !== null}
         onClose={() => setAsk(null)}

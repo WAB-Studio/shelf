@@ -40,6 +40,10 @@
   gap: 12px;
 }
 
+a.brand:hover {
+  color: var(--cb-accent);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -273,6 +277,11 @@
   font-weight: 500;
 }
 
+.groupLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .groupLabel {
   margin: 0;
   color: var(--group);
@@ -340,6 +349,12 @@
   overflow: hidden;
 }
 
+.inlineLink {
+  color: var(--cb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .tags {
   margin: 0;
   color: var(--cb-accent);
@@ -373,15 +388,24 @@
   bottom: 14px;
   transform: translateX(-50%);
   flex-direction: row;
+  gap: 2px;
 }
 
 .dockLink {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
+  width: 62px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   border-radius: 14px;
   color: var(--cb-muted);
+}
+
+.dockLabel {
+  font-size: 11px;
+  line-height: 1;
 }
 
 .dockLink:hover {
@@ -399,17 +423,18 @@
   outline-offset: 2px;
 }
 
-/* «Exportar» is not on the phone's bar (DESIGN «Teléfono»). */
+/* The mark that leaves for Nexus is not on the phone's bar (DESIGN «Teléfono»). */
 .notOnPhone {
   display: none;
 }
 
 @media (min-width: 700px) {
   .notOnPhone {
-    display: grid;
+    display: flex;
   }
 
   .dock {
+    gap: 8px;
     left: 16px;
     top: 50%;
     bottom: auto;
@@ -456,6 +481,7 @@
 
 .listRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
@@ -464,6 +490,6 @@
 }
 
 .grow {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
 }

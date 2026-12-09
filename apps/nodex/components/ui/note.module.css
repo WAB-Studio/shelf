@@ -1,14 +1,8 @@
-/* A note's screen (DESIGN «Nota»): the list from 1100, the note, the margin; one column below. */
+/* A note's screen (DESIGN «Nota»): the note and its margin from 1100; one column below. */
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;
-}
-
-.list {
-  display: none;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .main {
@@ -26,11 +20,7 @@
 
 @media (min-width: 1100px) {
   .frame {
-    grid-template-columns: 300px minmax(0, 1fr) 300px;
-  }
-
-  .list {
-    display: flex;
+    grid-template-columns: minmax(0, 1fr) 280px;
   }
 }
 
@@ -87,19 +77,46 @@
   text-transform: uppercase;
 }
 
-.backlink {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--cb-raised);
+/* The margin stays quieter than the note: a hairline between neighbours, no raised ground. */
+.neighbour {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cb-panel-edge);
+  color: var(--cb-body);
+  font-size: 14px;
 }
 
-.backlinkLine {
+.neighbour:hover strong {
+  color: var(--cb-accent);
+}
+
+.neighbourArrow {
+  color: var(--cb-muted);
+}
+
+.neighbourLine {
+  grid-column: 2;
   color: var(--cb-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.tagLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.tagLink {
+  color: var(--cb-accent);
+}
+
+.tagLink:hover {
+  text-decoration: underline;
 }
 
 .panel {
@@ -110,6 +127,34 @@
   border: 1px solid var(--cb-pending);
   border-radius: 18px;
   background: var(--cb-raised);
+}
+
+.notice,
+.noticeWarn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: var(--cb-raised);
+}
+
+.noticeWarn {
+  border-color: var(--cb-pending);
+}
+
+.noticeText {
+  margin: 0;
+  color: var(--cb-muted);
+  overflow-wrap: anywhere;
+}
+
+.noticeLink {
+  margin-left: 6px;
+  color: var(--cb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .compare {
@@ -147,7 +192,8 @@
 
 .mono {
   width: 100%;
-  min-height: 320px;
+  min-height: 200px;
+  field-sizing: content;
   box-sizing: border-box;
   padding: 14px;
   border: 1px solid var(--cb-panel-edge);

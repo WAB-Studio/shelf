@@ -3,7 +3,7 @@ export type Source = "web" | "claude";
 
 export type NoteState = { id: string; version: number; title: string; folder: string; body: string; savedAt: Date; savedFrom: Source };
 
-export type Refusal = "title_taken" | "title_changed" | "body_too_long" | "secret_refused" | "note_not_found" | "note_trashed" | "note_not_in_trash" | "invalid" | "failed";
+export type Refusal = "title_taken" | "title_changed" | "body_too_long" | "secret_refused" | "note_not_found" | "note_trashed" | "note_not_in_trash" | "replacement_cycle" | "invalid" | "failed";
 
 export type WriteResult =
   | { ok: true; status: "created" | "saved" | "renamed" | "trashed" | "restored" | "purged" | "appended" | "replaced" | "no_match" | "many_matches"; note: NoteState; changed: number | null }
@@ -32,6 +32,7 @@ const REFUSALS: Record<string, Refusal> = {
   note_not_found: "note_not_found",
   note_trashed: "note_trashed",
   note_not_in_trash: "note_not_in_trash",
+  replacement_cycle: "replacement_cycle",
 };
 
 const state = (row: Row): NoteState => ({

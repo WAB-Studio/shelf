@@ -1,4 +1,4 @@
-// Drives Nodex's tables, policies and functions on the local stack (RC-01 to RC-13, RC-16, RC-26, RNC-01,
+// Drives Nodex's tables, policies and functions on the local stack (RC-01 to RC-12, RC-51, RC-16, RC-26, RNC-01,
 // RNC-02): every claim here is a statement run, never read off the migration.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -11,7 +11,9 @@ import postgres from "postgres";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
 import { SEARCH_LIMIT } from "../lib/notes/params";
-import { narrowing, searchSelect } from "../lib/notes/sql";
+import { chooseReview, isStateTitle, type ReviewItem } from "../lib/notes/review";
+import { changesSql, hintsSql, pendingSql, replacedSql, statesSql, type ChangeRow, type HintRow, type PendingRow, type ReplacedRow, type StateRow } from "../lib/notes/review-sql";
+import { facetsSql, narrowing, searchSelect } from "../lib/notes/sql";
 
 // Four: the concurrency probes hold two transactions open at once.
 const db = postgres(process.env.DATABASE_URL!, { prepare: false, max: 4, onnotice: () => {} });
@@ -35,6 +37,7 @@ let ana: Person;
 let beto: Person;
 const clients: string[] = [];
 const sources: string[] = [];
+const readers: string[] = [];
 
 async function person(): Promise<Person> {
   const id = randomUUID();
@@ -101,7 +104,7 @@ before(async () => {
 });
 
 after(async () => {
-  await db`delete from auth.users where id in ${db([ana.id, beto.id])}`;
+  await db`delete from auth.users where id in ${db([ana.id, beto.id, ...readers])}`;
   if (clients.length) await db`delete from nodex.oauth_clients where id in ${db(clients)}`;
   if (sources.length) await db`delete from nodex.oauth_calls where source in ${db(sources)}`;
   await db.end();
@@ -138,6 +141,8 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
     sql`select * from nodex.oauth_clients`,
     sql`select * from nodex.oauth_codes`,
     sql`select * from nodex.oauth_calls`,
+    sql`insert into nodex.replacements (owner_user_id, note_id, replaces_id) values (${ana.id}, ${note.id}, ${note.id})`,
+    sql`update nodex.topic_hints set dismissed_at = now()`,
     sql`select private.nodex_key_owner('x')`,
     sql`select private.nodex_email_allowed('a@b.c')`,
     sql`select * from private.nodex_key_caller('x')`,
@@ -148,7 +153,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
 });
 
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
-  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault"]) {
+  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault", "replacements", "topic_hints"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
@@ -272,10 +277,10 @@ test("a title is unique ignoring case but not accents, and a rename onto a live 
   assert.equal((await rowOf(ana, cafe.id)).title, "Cafe", "the refused rename left the note as it was");
 });
 
-test("links and tags are derived from the body and nobody writes them (RC-03, RC-05)", async () => {
+test("links and tags are derived from the body and nobody writes them (RC-03, RC-52)", async () => {
   const body = [
     "# Perfil",
-    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción.",
+    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción. PR #1044, color #141414, #2ea7ff y #278-.",
     "`#enCodigo` y `[[EnCodigo]]` y texto#pegado y http://x.com/#ancla",
     "```",
     "#enBloque [[EnBloque]]",
@@ -355,15 +360,11 @@ test("a rename that cannot finish rolls its rewrites back (RNC-02)", async () =>
 const found = (who: Person, query: string) =>
   asPerson(who, (tx) =>
     tx
-      .execute<{ title: string }>(
-        sql`select title from nodex.notes
-             where deleted_at is null and search @@ websearch_to_tsquery('simple', nodex.fold(${query}))
-             order by ts_rank(search, websearch_to_tsquery('simple', nodex.fold(${query}))) desc, title`,
-      )
+      .execute<{ title: string }>(searchSelect(query, narrowing({ folder: "", tag: "" }), SEARCH_LIMIT))
       .then((rows) => rows.map((r) => r.title)),
   );
 
-test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted phrase matches the phrase (RC-13)", async () => {
+test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted phrase matches the phrase (RC-51)", async () => {
   await save(ana, { title: "Viajes", body: "Pasamos el fin de semana en Cúcuta con la familia" });
   await save(ana, { title: "Cúcuta", body: "Frontera" });
   await save(ana, { title: "Ciudades", body: "Cucuta y otras; la familia pasamos aparte" });
@@ -374,7 +375,39 @@ test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted 
   assert.deepEqual(await found(beto, "cucuta"), []);
 });
 
-test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-13, RC-15)", async () => {
+test("search stems Spanish, takes the last word as a prefix, falls back to OR, forgives a typo in a title and survives tsquery syntax (RC-51)", async () => {
+  const dora = await person();
+  try {
+    await save(dora, { title: "Pagos de enero", body: "lo del arriendo" });
+    await save(dora, { title: "Recibos", body: "toca pagar la luz" });
+    assert.deepEqual((await found(dora, "pago")).sort(), ["Pagos de enero", "Recibos"], "singular, plural and infinitive share a stem");
+    assert.deepEqual((await found(dora, "pagos")).sort(), ["Pagos de enero", "Recibos"]);
+
+    await save(dora, { title: "Avícola Don Pepe", body: "granja de gallinas ponedoras" });
+    await save(dora, { title: "Avícola", body: "otra granja" });
+    assert.deepEqual((await found(dora, "avic")).sort(), ["Avícola", "Avícola Don Pepe"], "the last word is a prefix");
+    assert.deepEqual(await found(dora, "gallinas avic"), ["Avícola Don Pepe"], "the words before it stay whole");
+    assert.deepEqual(await found(dora, "avicla"), ["Avícola"], "a typo in a short title finds it by trigrams");
+
+    assert.deepEqual(await found(dora, "gallinas camiones"), ["Avícola Don Pepe"], "the OR runs when the AND finds nothing");
+    await save(dora, { title: "Flota", body: "gallinas y camiones" });
+    assert.deepEqual(await found(dora, "gallinas camiones"), ["Flota"], "the AND answers alone when it finds something");
+    assert.deepEqual(await found(dora, "gallinas -camiones"), ["Avícola Don Pepe"], "a minus excludes the word");
+
+    await save(dora, { title: "Plan", body: "el viaje de junio" });
+    await save(dora, { title: "Otro", body: "texto #viaje" });
+    assert.deepEqual(await found(dora, "viaje"), ["Otro", "Plan"], "a tag outweighs the same word in a body");
+
+    for (const hostile of ["a & | ! (", "'", '"', ":*", "<->", "\\", "!!", "()", "-", "ñ:*)", "x'); select 1; --"]) {
+      await assert.doesNotReject(found(dora, hostile), hostile);
+    }
+    assert.deepEqual(await found(dora, "a & | ! ("), []);
+  } finally {
+    await db`delete from auth.users where id = ${dora.id}`;
+  }
+});
+
+test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-51, RC-15)", async () => {
   const carla = await person();
   try {
     await save(carla, { title: "Raíz", body: "tema #viaje" });
@@ -535,6 +568,90 @@ test("a reveal is logged for its owner alone, appended and never changed, and on
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.secret_reveals`)), denied);
 });
 
+// A person with a note, one server-sealed secret and `keys` live keys; the people are removed with the run.
+async function reader(keys = 1) {
+  const who = await person();
+  readers.push(who.id);
+  const note = await save(who, { title: `Límites ${randomUUID()}`, body: "x" });
+  await asPerson(who, (tx) => tx.execute(sql`insert into nodex.secrets (note_id, owner_user_id, label, ciphertext, iv, auth_tag) values (${note.id}, ${who.id}, 'Wi-Fi', 'c', 'i', 't')`));
+  const ids: string[] = [];
+  for (let i = 0; i < keys; i++) ids.push((await call<{ id: string }>(who, sql`select nodex.mint_key(${`llave ${i}`}, ${randomUUID()}) as id`)).id);
+  return { who, note, keys: ids };
+}
+
+const gate = (who: Person, noteId: string, caller: string) =>
+  call<{ status: string; reveal_id: string | null; attempted: number }>(who, sql`select * from nodex.claude_read_gate(${noteId}, 'Wi-Fi', ${caller}, 'Claude Code')`);
+
+const liveKeys = async (who: Person) => (await asPerson(who, (tx) => tx.execute(sql`select 1 from nodex.keys where revoked_at is null`))).length;
+
+test("a caller reads 10 values an hour: the 11th is refused, logged as revoked and costs its key, and no other key (RC-48)", async () => {
+  const { who, note, keys } = await reader(2);
+  for (let i = 0; i < 10; i++) assert.equal((await gate(who, note.id, keys[0])).status, "ok");
+  const over = await gate(who, note.id, keys[0]);
+  assert.deepEqual([over.status, over.reveal_id, over.attempted], ["hour", null, 11]);
+  assert.equal(await liveKeys(who), 1, "only the offending key is revoked");
+  const rows = await db`select outcome, count(*)::int as n from nodex.secret_reveals where owner_user_id = ${who.id} and caller_id = ${keys[0]} group by outcome order by outcome`;
+  assert.deepEqual(rows.map((row) => [row.outcome, row.n]), [["revealed", 10], ["revoked", 1]]);
+  assert.equal((await gate(who, note.id, keys[1])).status, "ok", "the other key keeps its own count");
+});
+
+test("a caller reads 30 values a day, counted over a rolling day; an older read no longer counts (RC-48)", async () => {
+  const { who, note, keys } = await reader();
+  const insert = (hoursAgo: number, n: number) =>
+    db`insert into nodex.secret_reveals (owner_user_id, note_id, label, source, via, caller_id, revealed_at, alerted_at)
+       select ${who.id}, ${note.id}, 'Wi-Fi', 'claude', 'Claude Code', ${keys[0]}, now() - make_interval(hours => ${hoursAgo}) - make_interval(secs => g), now() from generate_series(1, ${n}) g`;
+  await insert(25, 50);
+  assert.equal((await gate(who, note.id, keys[0])).status, "ok", "reads older than a day are not counted");
+  await insert(3, 29);
+  const over = await gate(who, note.id, keys[0]);
+  assert.deepEqual([over.status, over.attempted], ["day", 31]);
+  assert.equal(await liveKeys(who), 0);
+});
+
+test("two reads at the limit at once: one passes and one is refused (RC-48)", async () => {
+  const { who, note, keys } = await reader();
+  for (let i = 0; i < 9; i++) await gate(who, note.id, keys[0]);
+  const statuses = (await Promise.all([gate(who, note.id, keys[0]), gate(who, note.id, keys[0])])).map((row) => row.status).sort();
+  assert.deepEqual(statuses, ["hour", "ok"]);
+});
+
+test("a connection's reads count together across the keys it re-mints, and revoking takes every live key of it (RC-48)", async () => {
+  const { who, note } = await reader(0);
+  const [{ id: client }] = await db<{ id: string }[]>`select private.nodex_register_oauth_client('Claude web', ${db.array(["https://claude.ai/cb"])}) as id`;
+  clients.push(client);
+  await db`insert into nodex.keys (owner_user_id, name, hash, client_id, revoked_at) values (${who.id}, 'old', ${randomUUID()}, ${client}, now())`;
+  await db`insert into nodex.keys (owner_user_id, name, hash, client_id) values (${who.id}, 'new', ${randomUUID()}, ${client})`;
+  for (let i = 0; i < 10; i++) await gate(who, note.id, client);
+  assert.equal((await gate(who, note.id, client)).status, "hour");
+  assert.equal(await liveKeys(who), 0);
+});
+
+test("a read waiting for its mail is claimed once; none is claimed inside 15 minutes of the last mail (RC-49)", async () => {
+  const { who, note, keys } = await reader();
+  const take = (owner: string) => db`select * from private.nodex_take_alerts(${owner})`;
+  const owners = async () => (await db`select private.nodex_alert_owners() as owner`).map((row) => row.owner);
+  await gate(who, note.id, keys[0]);
+  assert.ok((await owners()).includes(who.id));
+  const first = await Promise.all([take(who.id), take(who.id)]);
+  assert.deepEqual(first.map((rows) => rows.length).sort(), [0, 1], "two parallel claims share one read");
+  await gate(who, note.id, keys[0]);
+  await gate(who, note.id, keys[0]);
+  assert.equal((await take(who.id)).length, 0, "inside the window the reads wait");
+  assert.ok((await owners()).includes(who.id));
+  await db`update nodex.secret_reveals set alerted_at = now() - interval '20 minutes' where owner_user_id = ${who.id} and alerted_at is not null`;
+  const summary = await take(who.id);
+  assert.equal(summary.length, 2);
+  assert.deepEqual([summary[0].label, summary[0].via, summary[0].email.endsWith("@example.invalid")], ["Wi-Fi", "Claude Code", true]);
+  assert.equal((await take(who.id)).length, 0, "a read is never claimed twice");
+  assert.ok(!(await owners()).includes(who.id));
+});
+
+test("no API role runs the alert claim or the gate's key lookup (RC-49)", async () => {
+  for (const statement of [sql`select * from private.nodex_take_alerts(${ana.id})`, sql`select private.nodex_alert_owners()`]) {
+    await assert.rejects(asPerson(ana, (tx) => tx.execute(statement)), denied);
+  }
+});
+
 test("a vault is the person's own, made once and never changed; a «solo yo» secret never carries a server key version (RC-45)", async () => {
   const insertVault = (who: Person, iterations: number, owner: string = who.id) =>
     asPerson(who, (tx) => tx.execute(sql`insert into nodex.vault (owner_user_id, kdf, iterations, salt, verifier, verifier_iv) values (${owner}, 'pbkdf2-sha256', ${iterations}, 's', 'v', 'i')`));
@@ -639,4 +756,151 @@ test("registration is throttled per caller and the allow-list answers by functio
   const allowed = (address: string) => db`select private.nodex_email_allowed(${address}) as ok`.then((rows) => rows[0].ok as boolean);
   assert.deepEqual([await allowed(email.toUpperCase()), await allowed("nadie@example.invalid")], [true, false]);
   await db`delete from nodex.allowed_emails where email = ${email}`;
+});
+
+type Ref = { id: string; title: string };
+type Place = { replaces?: Ref[]; replacedBy?: Ref[]; current?: Ref[]; chain?: Ref[] };
+const placeOf = (who: Person, id: string) => call<{ v: Place }>(who, sql`select nodex.vigencia_of(${id}::uuid) as v`).then((row) => row.v);
+const titles = (refs: Ref[] | undefined) => (refs ?? []).map((ref) => ref.title).sort();
+const hintsOf = (who: Person, id: string) =>
+  asPerson(who, (tx) => tx.execute<{ title: string }>(sql`select title from nodex.open_hints(${id}::uuid)`).then((rows) => rows.map((row) => row.title).sort()));
+
+test("«Reemplaza a:» makes a chain: the old note says who replaced it, who is current, and the path to it (RC-53, RC-54)", async () => {
+  const a = await save(ana, { title: "Cadena A", body: "uno" });
+  const b = await save(ana, { title: "Cadena B", body: "Reemplaza a: [[cadena a]]\ndos" });
+  const c = await save(ana, { title: "Cadena C", body: "- **Reemplaza a:** [[Cadena B]]" });
+  const first = await placeOf(ana, a.id);
+  assert.deepEqual(titles(first.replacedBy), ["Cadena B"]);
+  assert.deepEqual(titles(first.current), ["Cadena C"]);
+  assert.deepEqual(first.chain?.map((ref) => ref.title), ["Cadena A", "Cadena B", "Cadena C"]);
+  assert.deepEqual(titles((await placeOf(ana, b.id)).replaces), ["Cadena A"]);
+  assert.deepEqual(await placeOf(ana, c.id), { replaces: [{ id: b.id, title: "Cadena B" }] });
+
+  // A line in code replaces nothing, and dropping the line drops the edge on the next save.
+  await save(ana, { id: c.id, base: 1, title: "Cadena C", body: "```\nReemplaza a: [[Cadena B]]\n```" });
+  assert.equal((await placeOf(ana, b.id)).replacedBy, undefined);
+  assert.deepEqual(titles((await placeOf(ana, a.id)).current), ["Cadena B"]);
+  await save(ana, { id: b.id, base: 1, title: "Cadena B", body: "dos" });
+  assert.deepEqual(await placeOf(ana, a.id), {});
+
+  // A trashed note replaces nothing.
+  await save(ana, { id: b.id, base: 2, title: "Cadena B", body: "Reemplaza a: [[Cadena A]]" });
+  assert.deepEqual(titles((await placeOf(ana, a.id)).current), ["Cadena B"]);
+  await call(ana, sql`select * from nodex.trash_note(${b.id})`);
+  assert.deepEqual(await placeOf(ana, a.id), {});
+});
+
+test("a note replaced by two notes has two heads (RC-53)", async () => {
+  const x = await save(ana, { title: "Rama X", body: "x" });
+  await save(ana, { title: "Rama Y", body: "Reemplaza a: [[Rama X]]" });
+  await save(ana, { title: "Rama Z", body: "Reemplaza a: [[Rama X]]" });
+  assert.deepEqual(titles((await placeOf(ana, x.id)).current), ["Rama Y", "Rama Z"]);
+});
+
+test("a save that would close a loop is refused as replacement_cycle and writes nothing (RC-53)", async () => {
+  const p = await save(ana, { title: "Bucle P", body: "p" });
+  const q = await save(ana, { title: "Bucle Q", body: "Reemplaza a: [[Bucle P]]" });
+  const r = await save(ana, { title: "Bucle R", body: "Reemplaza a: [[Bucle Q]]" });
+  await assert.rejects(save(ana, { id: p.id, base: 1, title: "Bucle P", body: "Reemplaza a: [[Bucle R]]" }), refusedWith("replacement_cycle"));
+  await assert.rejects(save(ana, { id: p.id, base: 1, title: "Bucle P", body: "Reemplaza a: [[Bucle P]]" }), refusedWith("replacement_cycle"));
+  await assert.rejects(append(ana, "Bucle Q", "Reemplaza a: [[Bucle R]]"), refusedWith("replacement_cycle"));
+  assert.equal((await rowOf(ana, p.id)).version, 1);
+  assert.equal((await rowOf(ana, q.id)).version, 1);
+  assert.deepEqual(titles((await placeOf(ana, p.id)).current), ["Bucle R"]);
+  assert.equal(r.status, "created");
+});
+
+test("a person reads only their own replacements and hints, and writes none (RC-53, RNC-01)", async () => {
+  const old = await save(ana, { title: "Privada vieja", body: "a" });
+  await save(ana, { title: "Privada nueva", body: "Reemplaza a: [[Privada vieja]]" });
+  const count = (who: Person) => call<{ n: number }>(who, sql`select count(*)::int as n from nodex.replacements`).then((row) => row.n);
+  assert.ok((await count(ana)) > 0);
+  assert.equal(await count(beto), 0);
+  assert.deepEqual(await placeOf(beto, old.id), {});
+  await assert.rejects(call(beto, sql`select nodex.dismiss_hint(${old.id}, ${old.id})`), refusedWith("note_not_found"));
+});
+
+test("search lists a replaced note after the notes nobody replaced, and drops none (RC-54)", async () => {
+  await save(ana, { title: "Zafiro viejo", body: "zafiro zafiro zafiro zafiro" });
+  await save(ana, { title: "Zafiro nuevo", body: "Reemplaza a: [[Zafiro viejo]]\nzafiro" });
+  const hits = (await found(ana, "zafiro")).filter((title) => title.startsWith("Zafiro"));
+  assert.deepEqual(hits, ["Zafiro nuevo", "Zafiro viejo"]);
+  const row = await asPerson(ana, (tx) =>
+    tx.execute<{ title: string; vigencia: Place }>(searchSelect("zafiro", narrowing({ folder: "", tag: "" }), SEARCH_LIMIT)).then((rows) => rows.find((r) => r.title === "Zafiro viejo")),
+  );
+  assert.deepEqual(titles(row?.vigencia.current), ["Zafiro nuevo"]);
+});
+
+test("a save hints at the live notes of the same topic that say nothing, and the person answers them (RC-55)", async () => {
+  await save(ana, { title: "Plan trimestral alfa", folder: "Proyectos", body: "uno" });
+  await save(ana, { title: "Plan trimestral alfa copia", folder: "Diario", body: "no entra" });
+  const beta = await save(ana, { title: "Plan trimestral beta", folder: "Proyectos", body: "dos" });
+  assert.deepEqual(await hintsOf(ana, beta.id), ["Plan trimestral alfa"], "the diary never hints and an unlike title never does");
+  assert.deepEqual(await hintsOf(beto, beta.id), []);
+
+  // Answered by a link: the hint goes.
+  const linked = await save(ana, { id: beta.id, base: 1, title: "Plan trimestral beta", folder: "Proyectos", body: "dos y [[Plan trimestral alfa]]" });
+  assert.deepEqual(await hintsOf(ana, linked.id), []);
+
+  // Dismissed from either side, it does not come back.
+  const gamma = await save(ana, { title: "Informe anual omega", body: "uno" });
+  const delta = await save(ana, { title: "Informe anual sigma", body: "dos" });
+  assert.deepEqual(await hintsOf(ana, delta.id), ["Informe anual omega"]);
+  await call(ana, sql`select nodex.dismiss_hint(${gamma.id}, ${delta.id})`);
+  assert.deepEqual(await hintsOf(ana, delta.id), []);
+  await save(ana, { id: delta.id, base: 1, title: "Informe anual sigma", body: "dos otra vez" });
+  assert.deepEqual(await hintsOf(ana, delta.id), []);
+  const epsilon = await save(ana, { title: "Informe anual tau", body: "tres" });
+  assert.deepEqual(await hintsOf(ana, epsilon.id), ["Informe anual omega", "Informe anual sigma"]);
+
+  // Answered by a replacement, through the same append the web uses.
+  await append(ana, "Informe anual tau", "Reemplaza a: [[Informe anual sigma]]");
+  assert.deepEqual(await hintsOf(ana, epsilon.id), ["Informe anual omega"]);
+});
+
+test("«Cambios» lists the versions Claude saved against the one before, and «Por revisar» finds what asks for a look, for its owner alone (RC-60, RC-61)", async () => {
+  const dana = await person();
+  readers.push(dana.id);
+  const stateV1 = await save(dana, { title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar", from: "claude" });
+  await save(dana, { id: stateV1.id, base: 1, title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar\n- pasaportes", from: "claude" });
+  await save(dana, { title: "Escrita a mano", body: "la web no entra en «Cambios»", from: "web" });
+
+  const changes = await asPerson(dana, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => [...rows]));
+  assert.deepEqual(changes.map((row) => [row.title, row.version]), [["Pendientes de revisión", 2], ["Pendientes de revisión", 1]]);
+  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it");
+  assert.equal(changes[1].prev_body, null, "a first version has none");
+  assert.deepEqual(await asPerson(beto, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => rows.filter((row) => row.title === "Pendientes de revisión"))), []);
+
+  // Links to a replaced note and to a note that does not exist; the diary is never asked about.
+  await save(dana, { title: "Reglamento antiguo", body: "a" });
+  await save(dana, { title: "Estatuto vigente", body: "Reemplaza a: [[Reglamento antiguo]]" });
+  await save(dana, { title: "Citador", body: "ver [[Reglamento antiguo]] y [[Ninguna nota así]]" });
+  await save(dana, { title: "2026-12-01", folder: "Diario", body: "[[Otra que no existe]] y [[Reglamento antiguo]]" });
+
+  const replaced = await asPerson(dana, (tx) => tx.execute<ReplacedRow>(replacedSql()).then((rows) => [...rows]));
+  assert.deepEqual(replaced.map((row) => [row.title, row.replaced_title, row.by_title]), [["Citador", "Reglamento antiguo", "Estatuto vigente"]]);
+  const pending = await asPerson(dana, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => [...rows]));
+  assert.deepEqual(pending.map((row) => [row.title, row.targets]), [["Citador", ["Ninguna nota así"]]]);
+
+  // Two notes of one topic that say nothing of each other, the newer first; none once dismissed.
+  await save(dana, { title: "Informe semestral omega", body: "uno" });
+  const sigma = await save(dana, { title: "Informe semestral sigma", body: "dos" });
+  const hints = await asPerson(dana, (tx) => tx.execute<HintRow>(hintsSql()).then((rows) => [...rows]));
+  assert.deepEqual(hints.map((row) => [row.title, row.other_title]), [["Informe semestral sigma", "Informe semestral omega"]]);
+  await call(dana, sql`select nodex.dismiss_hint(${sigma.id}, ${hints[0].other_id})`);
+  assert.deepEqual(await asPerson(dana, (tx) => tx.execute<HintRow>(hintsSql()).then((rows) => [...rows])), []);
+
+  // The tags with how many notes carry each, and the folders, as the filters offer them (RC-66).
+  await save(dana, { title: "Etiquetada uno", body: "#comun #rara" });
+  await save(dana, { title: "Etiquetada dos", body: "#comun" });
+  const facets = await asPerson(dana, (tx) => tx.execute<{ folders: string[]; tags: { tag: string; count: number }[] }>(facetsSql()).then((rows) => rows[0]));
+  assert.deepEqual(facets.tags, [{ tag: "comun", count: 2 }, { tag: "rara", count: 1 }]);
+  assert.deepEqual(facets.folders, ["Diario", "Proyectos"]);
+
+  const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
+  assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);
+
+  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, targets: row.targets, touched: new Date(row.touched) }))];
+  assert.equal(chooseReview(items).length, 1);
+  assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
 });

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { buildGraph } from "@/lib/map/graph";
 import { blobs, layout } from "@/lib/map/layout";
-import { fitView, placeLabels, type Scene } from "./map-draw";
+import { fitView, placeLabels, pointAlpha, type Scene } from "./map-draw";
 
 // A person's real map: twelve notes in seven folders, one pending link.
 const NOTES = [
@@ -63,4 +63,13 @@ test("the fit fills the canvas and a one-note map is not blown up", () => {
   assert.ok(Math.max((right - left) / 1200, (bottom - top) / 800) > 0.85);
   const one = [{ ...graph.nodes[0] }];
   assert.ok(fitView(one, { [one[0].id]: { x: 0, y: 0 } }, 1200, 800).k <= 1.2);
+});
+
+test("the diary is drawn dim by default and stands out only beside the selected note", () => {
+  assert.equal(pointAlpha("Diario", false, null), 0.3);
+  assert.equal(pointAlpha("Diario/2026", false, "x"), 0.3);
+  assert.equal(pointAlpha("Diario", true, "x"), 1);
+  assert.equal(pointAlpha("Equipos", false, null), 1);
+  assert.equal(pointAlpha("Equipos", false, "x"), 0.5);
+  assert.equal(pointAlpha(null, false, null), 1);
 });

@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { createNote } from "@/app/actions/notes";
-import { Button, Field, Form, Text } from "@/components/ui";
+import { Button, Field, FolderField, Form, Text } from "@/components/ui";
+import { isNewFolder } from "@/lib/notes/facets";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
 import { useProblems } from "./problems";
 
-// RC-31: a title and a folder, then the note opens in edit.
-export function NewNoteForm({ title, folder }: { title: string; folder: string }) {
+// RC-31: a title and a folder (the existing ones offered, a new name said to be new), then the note opens in edit.
+export function NewNoteForm({ title, folder, folders }: { title: string; folder: string; folders: string[] }) {
   const t = useTranslations("newNote");
   const router = useRouter();
   const problems = useProblems();
@@ -41,7 +42,7 @@ export function NewNoteForm({ title, folder }: { title: string; folder: string }
   return (
     <Form onSubmit={create}>
       <Field label={t("noteTitle")} value={values.title} onChange={(event) => setValues({ ...values, title: event.target.value })} autoFocus />
-      <Field label={t("folder")} value={values.folder} onChange={(event) => setValues({ ...values, folder: event.target.value })} />
+      <FolderField label={t("folder")} folders={folders} isNew={isNewFolder(values.folder, folders)} newHint={t("newFolder")} value={values.folder} onChange={(event) => setValues({ ...values, folder: event.target.value })} />
       {message ? <Text error>{message}</Text> : null}
       <Button type="submit" disabled={pending}>{t(pending ? "creating" : "create")}</Button>
     </Form>

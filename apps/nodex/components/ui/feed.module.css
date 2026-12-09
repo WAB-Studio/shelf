@@ -1,0 +1,79 @@
+/* «Cambios» (DESIGN «Cambios»): sections under a small caps label, a card per version, its diff in mono. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--cb-muted);
+  font-family: var(--font-display), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 16px;
+  background: var(--cb-panel);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.cardTitle {
+  font-family: var(--font-display), sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cardTitle:hover {
+  color: var(--cb-accent);
+}
+
+.diff {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 0;
+  border-radius: 10px;
+  background: var(--cb-raised);
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.diffLine {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  padding: 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.added {
+  background: rgba(134, 239, 172, 0.1);
+  color: #bbf7d0;
+}
+
+.removed {
+  background: rgba(252, 165, 165, 0.1);
+  color: #fecaca;
+}
+
+.sign {
+  user-select: none;
+}

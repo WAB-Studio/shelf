@@ -72,14 +72,20 @@ export async function readBrowserSecret(noteId: string, label: string): Promise<
   return row ? { ciphertext: row.ciphertext, iv: row.iv, authTag: row.auth_tag } : null;
 }
 
-export type Reader = { source: "web"; via: null } | { source: "claude"; via: string };
+export type Reader = { source: "web"; via: null } | { source: "claude"; via: string; callerId: string };
 
-export type Revealed = { status: "ok"; value: string } | { status: "missing" } | { status: "only_me" };
+export type Revealed =
+  | { status: "ok"; value: string; revealId: string | null }
+  | { status: "missing" }
+  | { status: "only_me" }
+  // RC-48: the read went over a limit and was refused; the caller's key is revoked. `attempted` is the count it reached.
+  | { status: "revoked"; period: "hour" | "day"; attempted: number };
 
 /**
  * The plain value of one secret. The read is logged (RC-43) in the same transaction and before the value is opened: a
- * read that cannot be logged throws and returns nothing. A «solo yo» secret (RC-45) answers `only_me` before any key is
- * loaded and before any log row: the server has nothing to open.
+ * read that cannot be logged throws and returns nothing. A Claude read goes through the limit's gate (RC-48) in that same
+ * transaction, which on the read past a limit revokes the caller's key and returns no value. A «solo yo» secret (RC-45)
+ * answers `only_me` before any key is loaded and before any log row: the server has nothing to open.
  */
 export async function revealSecret(noteId: string, label: string, reader: Reader): Promise<Revealed> {
   return withNodexDb(async (tx): Promise<Revealed> => {
@@ -90,24 +96,31 @@ export async function revealSecret(noteId: string, label: string, reader: Reader
     if (!row) return { status: "missing" };
     if (row.sealed_by !== "server") return { status: "only_me" };
     const key = loadKey(env.NODEX_SECRETS_KEY);
-    await tx.execute(sql`
-      insert into nodex.secret_reveals (owner_user_id, note_id, label, source, via)
-      values (auth.uid(), ${noteId}, ${label}, ${reader.source}, ${reader.via})`);
-    return { status: "ok", value: open({ ciphertext: row.ciphertext, iv: row.iv, authTag: row.auth_tag }, key, contextOf(noteId, label)) };
+    let revealId: string | null = null;
+    if (reader.source === "claude") {
+      const [gate] = await tx.execute<{ status: "ok" | "hour" | "day"; reveal_id: string | null; attempted: number }>(
+        sql`select status, reveal_id, attempted from nodex.claude_read_gate(${noteId}, ${label}, ${reader.callerId}, ${reader.via})`,
+      );
+      if (gate.status !== "ok") return { status: "revoked", period: gate.status, attempted: gate.attempted };
+      revealId = gate.reveal_id;
+    } else {
+      await tx.execute(sql`insert into nodex.secret_reveals (owner_user_id, note_id, label, source, via) values (auth.uid(), ${noteId}, ${label}, 'web', null)`);
+    }
+    return { status: "ok", value: open({ ciphertext: row.ciphertext, iv: row.iv, authTag: row.auth_tag }, key, contextOf(noteId, label)), revealId };
   });
 }
 
-export type RevealEntry = { id: string; noteId: string; noteTitle: string; label: string; source: "web" | "claude"; via: string | null; revealedAt: Date };
+export type RevealEntry = { id: string; noteId: string; noteTitle: string; label: string; source: "web" | "claude"; via: string | null; revealedAt: Date; revoked: boolean };
 
 // RC-43: the person's last reveals, newest first.
 export async function listReveals(limit = 50): Promise<RevealEntry[]> {
   const rows = await withNodexDb((tx) =>
-    tx.execute<{ id: string; note_id: string; title: string; label: string; source: "web" | "claude"; via: string | null; revealed_at: string }>(sql`
-      select r.id, r.note_id, n.title, r.label, r.source, r.via, r.revealed_at
+    tx.execute<{ id: string; note_id: string; title: string; label: string; source: "web" | "claude"; via: string | null; revealed_at: string; outcome: string }>(sql`
+      select r.id, r.note_id, n.title, r.label, r.source, r.via, r.revealed_at, r.outcome
         from nodex.secret_reveals r join nodex.notes n on n.id = r.note_id
        order by r.revealed_at desc, r.id limit ${limit}`),
   );
-  return rows.map((row) => ({ id: row.id, noteId: row.note_id, noteTitle: row.title, label: row.label, source: row.source, via: row.via, revealedAt: new Date(row.revealed_at) }));
+  return rows.map((row) => ({ id: row.id, noteId: row.note_id, noteTitle: row.title, label: row.label, source: row.source, via: row.via, revealedAt: new Date(row.revealed_at), revoked: row.outcome === "revoked" }));
 }
 
 /** True when a secret was there to delete. */

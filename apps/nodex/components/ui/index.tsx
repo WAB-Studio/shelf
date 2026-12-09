@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { useId, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
 import { Lock, Search } from "lucide-react";
 
@@ -55,13 +55,15 @@ export function Mark({ label, size = 28 }: { label: string; size?: number }) {
   );
 }
 
-export function Brand({ name, label }: { name: string; label: string }) {
-  return (
-    <div className={styles.brand}>
+// The mark and the name; with `href` they are a link out of the app.
+export function Brand({ name, label, href }: { name: string; label: string; href?: string }) {
+  const content = (
+    <>
       <Mark label={label} />
       {name}
-    </div>
+    </>
   );
+  return href ? <a href={href} className={styles.brand}>{content}</a> : <div className={styles.brand}>{content}</div>;
 }
 
 // A reading screen's column: Hoy, Notas, Claude.
@@ -80,6 +82,11 @@ export function PageHeader({ title, meta, actions }: { title: string; meta?: str
       {actions ? <div className={styles.row}>{actions}</div> : null}
     </header>
   );
+}
+
+// A link inside a sentence.
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className={styles.inlineLink}>{children}</Link>;
 }
 
 // A GET search: one field with its glass; Enter sends it. `keep` are the filters that travel along.
@@ -137,9 +144,10 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
-export { BacklinkRow, Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NoteFrame, NoteTitle, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
+export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, TagLinks, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
-export { LocalMap, MapCanvas } from "./map-canvas";
+export { DiffView, FeedCard, FeedSection } from "./feed-parts";
+export { MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LegendChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapStats, MapTop, Toggle } from "./map-parts";
 
 // A link that looks like a button: `solid` is the teal primary, otherwise the quiet one; `pending` is the amber of a
@@ -171,6 +179,22 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
   );
 }
 
+// The folder a note lives in: the folders that exist are offered as the person types, and a name that is none says it is new.
+export function FolderField({ label, folders, isNew, newHint, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style" | "list"> & { label: string; folders: string[]; isNew: boolean; newHint: string }) {
+  const list = useId();
+  return (
+    <div className={styles.stack}>
+      <Field label={label} list={list} autoComplete="off" {...props} />
+      <datalist id={list}>
+        {folders.map((folder) => (
+          <option key={folder} value={folder} />
+        ))}
+      </datalist>
+      {isNew ? <Text>{newHint}</Text> : null}
+    </div>
+  );
+}
+
 // A filter as a link: the URL holds it. `colour` is a folder's own; `active` rings it in teal.
 export function Chip({ href, active, colour, children }: { href: string; active?: boolean; colour?: string; children: ReactNode }) {
   return (
@@ -190,11 +214,12 @@ export function Chips({ label, children }: { label: string; children: ReactNode 
 }
 
 // A folder's island label over its notes, in the folder's colour. `grid` lays the notes as cards across the width.
-export function NoteGroup({ label, colour, count, grid, children }: { label: string; colour: string; count?: number; grid?: boolean; children: ReactNode }) {
+// With `href` the label is a link that chooses the folder.
+export function NoteGroup({ label, colour, count, grid, href, children }: { label: string; colour: string; count?: number; grid?: boolean; href?: string; children: ReactNode }) {
   return (
     <section className={styles.group} style={{ "--group": colour } as CSSProperties}>
       <h2 className={styles.groupLabel}>
-        {label}
+        {href ? <Link href={href} className={styles.groupLink}>{label}</Link> : label}
         {count !== undefined ? <span className={styles.groupCount}>{count}</span> : null}
       </h2>
       <div className={grid ? styles.cards : styles.stackTight}>{children}</div>
@@ -235,18 +260,26 @@ export function Dock({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-// An icon button, 44 square, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app.
-export function DockLink({ href, label, icon, current, desktopOnly, external }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean }) {
+// An icon over its 11px label, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app and
+// `hideLabel` keeps the name for a screen reader alone.
+export function DockLink({ href, label, icon, current, desktopOnly, external, hideLabel }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean; hideLabel?: boolean }) {
+  const className = join(styles.dockLink, desktopOnly && styles.notOnPhone);
+  const content = (
+    <>
+      {icon}
+      {hideLabel ? null : <span className={styles.dockLabel}>{label}</span>}
+    </>
+  );
   if (external) {
     return (
-      <a href={href} aria-label={label} title={label} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
-        {icon}
+      <a href={href} aria-label={hideLabel ? label : undefined} title={label} className={className}>
+        {content}
       </a>
     );
   }
   return (
-    <Link href={href} aria-label={label} title={label} aria-current={current ? "page" : undefined} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
-      {icon}
+    <Link href={href} aria-label={hideLabel ? label : undefined} aria-current={current ? "page" : undefined} className={className}>
+      {content}
     </Link>
   );
 }
