@@ -115,7 +115,9 @@ ui»), B on its own (light, pills) and C (editorial).
 - **Historial:** versions (when, from where, size), the chosen one rendered beside, «Restaurar esta».
 - **Papelera:** each note with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
 - **Claude:** «Claude lee y escribe tus notas con estas conexiones.», the keys (name, created, last used, «Revocar»), a
-  collapsed «Conectar Claude Code» with its command and copy button.
+  collapsed «Conectar Claude Code» with its command and copy button, and «Lecturas de secretos» (RC-43, RC-44): a list of
+  the last 50 reveals, each a raised row with the label (a link to its note) and «en «nota» · desde la web / por Claude
+  (llave) · hace…».
 - **Exportar:** «38 notas en 6 carpetas» and «Descargar .zip».
 - **Consent (OAuth):** the mark, «Claude quiere conectarse a tu Nodex». *Podrá:* leer, buscar, crear y editar notas,
   escribir en tu diario. *Nunca:* borrar notas, vaciar la papelera, ver o crear conexiones, guardar contraseñas o datos

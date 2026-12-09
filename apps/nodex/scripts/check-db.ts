@@ -140,6 +140,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
     sql`select * from nodex.oauth_calls`,
     sql`select private.nodex_key_owner('x')`,
     sql`select private.nodex_email_allowed('a@b.c')`,
+    sql`select * from private.nodex_key_caller('x')`,
   ]) {
     await assert.rejects(asPerson(ana, (tx) => tx.execute(statement)), denied);
   }
@@ -147,7 +148,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
 });
 
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
-  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets"]) {
+  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
@@ -515,6 +516,23 @@ test("a person edits their own map layout and no one else's (RC-34)", async () =
   assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from nodex.map_layout`))).length, 0);
   assert.equal((await asPerson(ana, (tx) => tx.execute(sql`select 1 from nodex.map_layout`))).length, 1);
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.map_layout`)), denied);
+});
+
+test("a reveal is logged for its owner alone, appended and never changed, and only for a secret that exists (RC-43)", async () => {
+  const note = await save(ana, { title: `Lecturas ${randomUUID()}`, body: "x" });
+  const reveal = (who: Person, label: string, source: string, via: string | null) =>
+    asPerson(who, (tx) => tx.execute(sql`insert into nodex.secret_reveals (owner_user_id, note_id, label, source, via) values (${who.id}, ${note.id}, ${label}, ${source}, ${via})`));
+  const rlsRefused = (error: unknown) => /row-level security/.test(String(causeOf(error).message));
+  await asPerson(ana, (tx) => tx.execute(sql`insert into nodex.secrets (note_id, owner_user_id, label, ciphertext, iv, auth_tag) values (${note.id}, ${ana.id}, 'Wi-Fi', 'c', 'i', 't')`));
+  await reveal(ana, "Wi-Fi", "web", null);
+  await reveal(ana, "Wi-Fi", "claude", "Claude Code");
+  await assert.rejects(reveal(ana, "Otro", "web", null), rlsRefused, "no secret, no log row");
+  await assert.rejects(reveal(beto, "Wi-Fi", "web", null), rlsRefused);
+  await assert.rejects(reveal(ana, "Wi-Fi", "claude", null), (error) => causeOf(error).constraint_name === "secret_reveals_via_for_claude");
+  assert.equal((await asPerson(ana, (tx) => tx.execute(sql`select 1 from nodex.secret_reveals`))).length, 2);
+  assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from nodex.secret_reveals`))).length, 0);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update nodex.secret_reveals set label = 'x'`)), denied);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.secret_reveals`)), denied);
 });
 
 const keyHash = () => randomUUID().replaceAll("-", "").repeat(2);

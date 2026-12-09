@@ -51,7 +51,17 @@
     "shownOnce": "Copia este comando ahora: la llave no se vuelve a mostrar.",
     "copy": "Copiar",
     "copied": "Copiado",
-    "copyFailed": "No se pudo copiar"
+    "copyFailed": "No se pudo copiar",
+    "revealsLink": "Lecturas de secretos"
+  },
+  "reveals": {
+    "title": "Lecturas de secretos",
+    "intro": "Cada vez que se muestra, se copia o Claude lee un secreto, queda aquí. Se guardan las últimas 50.",
+    "none": "Todavía nadie ha leído un secreto.",
+    "meta": "en «{note}» · {reader} · {when}",
+    "web": "desde la web",
+    "claude": "por Claude ({via})",
+    "back": "Volver a Claude"
   },
   "consent": {
     "title": "Conectar Claude",
@@ -230,6 +240,12 @@
   },
   "secrets": {
     "title": "Secretos",
+    "alert": {
+      "subject": "Claude leyó el secreto «{label}» de tu Nodex",
+      "body": "Claude leyó el secreto «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá).",
+      "log": "Mira todas las lecturas aquí: {url}",
+      "footer": "Si no fuiste tú, revoca esa conexión en la página de Claude."
+    },
     "none": "Esta nota no guarda secretos.",
     "show": "Mostrar",
     "hide": "Ocultar",

@@ -20,6 +20,16 @@ export async function keyOwner(bearer: string): Promise<string | null> {
   return rows[0]?.owner ?? null;
 }
 
+/**
+ * Who a live key is for the log and the alert (RC-43): the connector's name, or the key's, and its owner's address.
+ * Null for an unknown or revoked key.
+ */
+export async function keyCaller(bearerHash: string): Promise<{ via: string; email: string } | null> {
+  const rows = await db.execute<{ via: string; email: string | null }>(sql`select via, email from private.nodex_key_caller(${bearerHash})`);
+
+  return rows[0]?.email ? { via: rows[0].via, email: rows[0].email } : null;
+}
+
 // The person's live keys, newest first; the policy keeps another person's out and the grant keeps `hash` out.
 export function listKeys(): Promise<KeyRow[]> {
   return withNodexDb(async (tx) => {

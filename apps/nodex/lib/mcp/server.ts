@@ -1,11 +1,14 @@
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server";
 import { sql } from "drizzle-orm";
 import { createMcpHandler } from "mcp-handler";
 import type { z } from "zod";
 
 import { env } from "@/lib/env";
+import { keyCaller } from "@/lib/keys";
 import { descriptionOf, titleOf, tools, type ToolName } from "@/lib/mcp/tools";
 import { dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
 import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes/diary";
@@ -14,7 +17,9 @@ import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
+import { alertReveal } from "@/lib/secrets/alert";
 import { SecretsKeyError } from "@/lib/secrets/crypto";
+import { revealSender } from "@/lib/secrets/mailer";
 import { listSecretLabels, revealSecret, saveSecret } from "@/lib/secrets/queries";
 import { saveSecretSchema, secretProblem, secretRefSchema } from "@/lib/secrets/schema";
 import { appendToNote, editNote, renameNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
@@ -183,14 +188,20 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     }
   },
 
+  // RC-43: the read is logged before the value leaves, and the owner is mailed after it.
   async read_secret(input) {
     const note = await openNote(input.note, { body: false, backlinks: false });
     if (!note) return refuse(say("mcp.errors.notFound"));
     const parsed = secretRefSchema.safeParse({ noteId: note.id, label: input.label });
     if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
+    const keyHash = calling.getStore()?.keyHash;
+    const caller = keyHash ? await keyCaller(keyHash) : null;
+    if (!caller) return refuse(say("mcp.errors.unauthorized"));
     try {
-      const value = await revealSecret(parsed.data.noteId, parsed.data.label);
-      return value === null ? refuse(say("mcp.errors.noSecret")) : done({ note: note.title, label: parsed.data.label, value });
+      const value = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "claude", via: caller.via });
+      if (value === null) return refuse(say("mcp.errors.noSecret"));
+      await alertReveal({ email: caller.email, note: note.title, label: parsed.data.label, via: caller.via, at: new Date(), logUrl: `${ISSUER}/claude/lecturas` }, revealSender());
+      return done({ note: note.title, label: parsed.data.label, value });
     } catch (error) {
       if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
       throw error;
@@ -204,6 +215,9 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     return done({ title: note.title, backlinks: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
   },
 };
+
+// The key the running call came in on, for the tools that log who read what.
+const calling = new AsyncLocalStorage<{ keyHash: string | undefined }>();
 
 // The owner `withMcpAuth` carries, put there by the route's `verify` alone.
 function ownerOf(ctx: ServerContext): string | null {
@@ -221,7 +235,8 @@ async function run(ctx: ServerContext, name: ToolName, tool: () => Promise<Answe
   };
   if (owner === null) return reply({ error: say("mcp.errors.unauthorized") }, true);
   try {
-    const answer = await actAsKeyOwner(owner, tool);
+    const keyHash = ctx.http?.authInfo?.extra?.keyHash;
+    const answer = await calling.run({ keyHash: typeof keyHash === "string" ? keyHash : undefined }, () => actAsKeyOwner(owner, tool));
     return reply(answer.value, answer.refused === true);
   } catch (error) {
     console.error("mcp tool failed:", name, error instanceof Error ? error.name : "unknown", dbFacts(error));

@@ -172,6 +172,17 @@ model does not stop a second.
   «Mostrar» (decrypts on the press, «Ocultar» drops it), «Copiar» (decrypts to the clipboard without showing) and
   «Borrar» (a confirm that names the label); a form adds a label and a value, and a label already there asks to
   replace it first.
+- [x] **RC-43** Every reveal of a secret is logged: the web's «Mostrar» and «Copiar» and Claude's `read_secret`
+  each write one row to `secret_reveals` (the note, the label, the source `web` or `claude`, for Claude the key's or the
+  connector's name, and the time), in the same transaction as the read and before the value is opened, so a read that
+  cannot be logged returns no value. The person alone reads the log; no one updates or deletes a row; a purged note
+  takes its rows. A reveal by Claude also mails the owner, in Spanish: which label, which note, which key or connector,
+  when (America/Bogota) and a link to the log. A web reveal is only logged. A mail that cannot be sent (no account
+  configured, the server refuses) never blocks the read and never carries the value; only the error's name is logged.
+  Asked by the user 2026-12-09: «toca mejorar la seguridad de nodex».
+- [x] **RC-44** `/claude/lecturas`, reached from the Claude page, lists the person's last 50 reveals, newest first: the
+  label (linking to its note), the note, who read it (the web, or Claude and its key) and how long ago. Asked by the
+  user 2026-12-09.
 
 ### Non-functional requirements
 
@@ -230,6 +241,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
 | `secrets` | `id` pk, `note_id` fk cascade, `owner_user_id`, `label`, `ciphertext`, `iv`, `auth_tag` (base64), `key_version` smallint, `created_at`, `updated_at` | RC-40. Unique `(note_id, label)`. Select, insert, update and delete under `owner_user_id = auth.uid()`; a write also needs the person's own live note. |
+| `secret_reveals` | `id` pk, `owner_user_id`, `note_id` fk cascade, `label`, `source` (`web`/`claude`), `via` null, `revealed_at` | RC-43. Select and insert under `owner_user_id = auth.uid()`, an insert only for a secret the person holds; no update or delete grant. `via` is set exactly when `source` is `claude`. |
 | `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored; `hash` is its SHA-256 hex and is in no SELECT grant. Minted and revoked through `nodex.mint_key` and `nodex.revoke_key`. |
 | `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at`, `last_active_at` | No owner: registration is anonymous. Reached by definer functions only. |
 | `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.nodex_exchange_oauth_code`; valid ten minutes from `created_at`. |
@@ -245,7 +257,7 @@ Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
 - `nodex.rename_note(id, base_version, new_title, from)` — RC-06.
 - `nodex.trash_note(id)`, `nodex.restore_note(id)`, `nodex.purge_note(id)` — RC-08. A trashed note does not hold its title: another note may take it, and a restore then answers `title_taken` and that note's id.
 - `nodex.mint_key(name, hash)` and `nodex.revoke_key(id)` — RC-17, as the person.
-- `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-07) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27). No API role executes them.
+- `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-07) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27); `private.nodex_key_caller(hash)` answers a live key's connector or key name and its owner's address (RC-43). No API role executes them.
 
 Accent folding: `unaccent` is not `immutable`, so the generated `search` column calls an immutable wrapper
 pinned to `extensions.unaccent('extensions.unaccent', …)`; prove it with a probe that searches «cucuta».

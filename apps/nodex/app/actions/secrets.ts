@@ -35,7 +35,7 @@ export async function revealNoteSecret(input: unknown): Promise<SecretOutcome<st
   const parsed = secretRefSchema.safeParse(input);
   if (!parsed.success) return { ok: false, problem: secretProblem(parsed.error) };
   try {
-    const value = await revealSecret(parsed.data.noteId, parsed.data.label);
+    const value = await revealSecret(parsed.data.noteId, parsed.data.label, { source: "web", via: null });
     return value === null ? { ok: false, problem: "secretMissing" } : { ok: true, value };
   } catch (error) {
     return failed(error);
