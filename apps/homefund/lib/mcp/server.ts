@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
+import { answerCommandsOnce } from "@repo/mcp-commands";
 import { createMcpHandler } from "mcp-handler";
 import { createTranslator } from "next-intl";
 import { z } from "zod";
@@ -11,7 +12,7 @@ import { listCallerMembers } from "@/db/queries/group-members";
 import { getMonthReview } from "@/db/queries/month-review";
 import { getSpendingPatterns, GROWTH_PERCENT } from "@/db/queries/spending-patterns";
 import { importStatement, previewStatement, StatementError } from "@/db/queries/statement-import";
-import { actAsCredentialOwner } from "@/db/session";
+import { actAsCredentialOwner, withHeldDb } from "@/db/session";
 import { SILENT_AFTER_DAYS, readAlertChannels } from "@/lib/alert-channels";
 import { MONTH_PATTERN, lastClosedMonth } from "@/lib/dates";
 import { ABOVE_USUAL_FACTOR, USUAL_WINDOW_MONTHS } from "@/lib/month-review-rules";
@@ -246,6 +247,16 @@ export function buildHandler(): (request: Request) => Promise<Response> {
       tool,
       args,
     ) => (tool.inputSchema ? readInput(tool.inputSchema, args, (key, values) => t(key as never, values as never), knownSentence) : args);
+    // Nexus resends a command until it hears back: each write answers its `nexus/commandId` once.
+    answerCommandsOnce(server, {
+      schema: "finances",
+      hold: (ctx, fn) => {
+        const owner = ownerOf(ctx);
+        if (owner === null) return Promise.resolve(text({ error: t("errors.unauthorized") }, true));
+        return actAsCredentialOwner(owner, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
+      },
+      refuse: (why) => text({ error: say(`errors.command.${why}`) }, true),
+    });
     registerReadTools(server);
     registerStatementTools(server);
     registerLedgerTools(server, run, say);

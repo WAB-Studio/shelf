@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
+import { claimCommand, saveCommand, type Exec } from "@repo/mcp-commands";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
 import { SEARCH_LIMIT } from "../lib/notes/params";
@@ -940,4 +941,54 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, folder: row.folder, targets: row.targets, touched: new Date(row.touched) }))];
   assert.equal(chooseReview(items).length, 1);
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
+});
+
+test("a command id is claimed once per person: a repeat, even one waiting on the first, reads its answer; another person's is their own (RC-97)", async () => {
+  const id = randomUUID();
+  const answer = { content: [{ type: "text" as const, text: "{\"line\":\"10:00 hola\"}" }] };
+  const exec = (tx: Tx): Exec => (statement) => tx.execute(statement);
+  const claim = (who: Person, tool = "append_diary") => asPerson(who, (tx) => claimCommand(exec(tx), "nodex", id, tool));
+
+  // The first call claims and stores its answer in one transaction; a second call, started while the first is still
+  // open, waits on the key and reads the answer the first committed.
+  let open!: () => void;
+  const claimed = new Promise<void>((resolve) => (open = resolve));
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  const first = asPerson(ana, async (tx) => {
+    assert.equal(await claimCommand(exec(tx), "nodex", id, "append_diary"), null);
+    open();
+    await finished;
+    await saveCommand(exec(tx), "nodex", id, answer);
+  });
+  await claimed;
+  const waiting = claim(ana);
+  finish();
+  await first;
+  assert.deepEqual(await waiting, { tool: "append_diary", result: JSON.stringify(answer) });
+  assert.deepEqual(await claim(ana, "write_note"), { tool: "append_diary", result: JSON.stringify(answer) }, "the tool it ran with is answered");
+
+  // Beto's id is his own: the same id claims afresh for him, and each reads only their own rows.
+  assert.equal(await claim(beto), null);
+  const mine = (who: Person) => asPerson(who, (tx) => tx.execute<{ user_id: string }>(sql`select user_id from nodex.mcp_commands where command_id = ${id}`).then((rows) => rows.map((row) => row.user_id)));
+  assert.deepEqual(await mine(ana), [ana.id]);
+  assert.deepEqual(await mine(beto), [beto.id]);
+
+  // No column but the answer is ever rewritten, and nobody reaches another person's row.
+  await asPerson(beto, (tx) => tx.execute(sql`update nodex.mcp_commands set result = 'robado'`));
+  await asPerson(beto, (tx) => tx.execute(sql`delete from nodex.mcp_commands`));
+  assert.deepEqual(await db`select result from nodex.mcp_commands where user_id = ${ana.id} and command_id = ${id}`.then((rows) => rows.map((row) => row.result)), [JSON.stringify(answer)]);
+  await assert.rejects(asPerson(beto, (tx) => tx.execute(sql`insert into nodex.mcp_commands (user_id, command_id, tool) values (${ana.id}, ${randomUUID()}, 'x')`)), denied);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update nodex.mcp_commands set tool = 'x'`)), denied);
+});
+
+test("a person's commands are kept 30 days and pruned by their next claim (RC-97)", async () => {
+  const kept = randomUUID();
+  const old = randomUUID();
+  await db`insert into nodex.mcp_commands (user_id, command_id, tool, result, created_at)
+    values (${ana.id}, ${kept}, 'append_diary', '{}', now() - interval '29 days'), (${ana.id}, ${old}, 'append_diary', '{}', now() - interval '31 days'),
+           (${beto.id}, ${old}, 'append_diary', '{}', now() - interval '31 days')`;
+  assert.equal(await asPerson(ana, (tx) => claimCommand((statement) => tx.execute(statement), "nodex", randomUUID(), "append_diary")), null);
+  const left = await db`select user_id, command_id from nodex.mcp_commands where command_id in (${kept}, ${old})`;
+  assert.deepEqual(left.map((row) => [row.user_id, row.command_id]).sort(), [[ana.id, kept], [beto.id, old]].sort());
 });

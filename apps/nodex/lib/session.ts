@@ -2,6 +2,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { heldTransactions } from "@repo/mcp-commands/held";
 import { createSupabaseServerClient, sessionUser, verifiedClaims, type SessionUser } from "@repo/supabase-auth";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
@@ -39,6 +40,8 @@ export function actAsKeyOwner<T>(userId: string, fn: () => Promise<T>): Promise<
  * query returns everyone's rows instead of failing.
  */
 export async function withNodexDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  const joined = held.join(fn);
+  if (joined) return joined;
   const session = acting.getStore() ?? (await verifiedClaims(createClient));
 
   return withSettledTransaction<Transaction, T>(
@@ -49,4 +52,11 @@ export async function withNodexDb<T>(fn: (tx: Transaction) => Promise<T>): Promi
     (tx, statement) => tx.execute(statement),
     fn,
   );
+}
+
+const held = heldTransactions<Transaction>();
+
+/** Runs `fn` in one transaction every `withNodexDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
+export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  return withNodexDb((tx) => held.hold(tx, () => fn(tx)));
 }

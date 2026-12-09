@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server";
 import { sql } from "drizzle-orm";
+import { answerCommandsOnce } from "@repo/mcp-commands";
 import { createMcpHandler } from "mcp-handler";
 import type { z } from "zod";
 
@@ -27,7 +28,7 @@ import { listSecretLabels, revealSecret, saveSecret } from "@/lib/secrets/querie
 import { takeAlerts } from "@/lib/secrets/pending";
 import { saveSecretSchema, secretProblem, secretRefSchema } from "@/lib/secrets/schema";
 import { appendToNote, editNote, renameNote, saveNote, type NoteState, type WriteResult } from "@/lib/notes/write";
-import { actAsKeyOwner, withNodexDb } from "@/lib/session";
+import { actAsKeyOwner, withHeldDb, withNodexDb } from "@/lib/session";
 
 import pkg from "../../package.json";
 
@@ -246,6 +247,8 @@ function ownerOf(ctx: ServerContext): string | null {
   return typeof owner === "string" && owner !== "" ? owner : null;
 }
 
+const refusalReply = (error: string): CallToolResult => ({ content: [{ type: "text", text: renderAnswer({ error }).text }], isError: true });
+
 // Every tool runs as the key's owner, so the policies scope it as they scope that person's screens. A failure
 // answers a sentence, never the driver's message: it carries the query.
 async function run(ctx: ServerContext, name: ToolName, tool: () => Promise<Answer>): Promise<CallToolResult> {
@@ -268,6 +271,16 @@ async function run(ctx: ServerContext, name: ToolName, tool: () => Promise<Answe
 export function buildHandler(): (request: Request) => Promise<Response> {
   return createMcpHandler(
     (server) => {
+      // Nexus resends a command until it hears back: each write answers its `nexus/commandId` once.
+      answerCommandsOnce(server, {
+        schema: "nodex",
+        hold: (ctx, fn) => {
+          const owner = ownerOf(ctx);
+          if (owner === null) return Promise.resolve(refusalReply(say("mcp.errors.unauthorized")));
+          return actAsKeyOwner(owner, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
+        },
+        refuse: (why) => refusalReply(say(`mcp.errors.command.${why}`)),
+      });
       for (const name of Object.keys(tools) as ToolName[]) {
         const spec = tools[name];
         const handle = handlers[name] as (input: unknown) => Promise<Answer>;
