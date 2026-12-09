@@ -2263,7 +2263,7 @@
       "command": {
         "badCommandId": "nexus/commandId debe ser un UUID. No se escribió nada.",
         "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se escribió nada.",
-        "failed": "HomeFund no pudo con este comando y no escribió nada. Puedes reintentarlo con el mismo nexus/commandId."
+        "failed": "HomeFund no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó escrito, responde lo que escribió; si no, lo escribe una vez."
       },
       "input": {
         "required": "es obligatorio",

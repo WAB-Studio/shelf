@@ -78,7 +78,7 @@ export async function withUserDb<T>(
   // request's verified session: no second claims read, which would queue behind the first.
   const shared = sharedTransaction.getStore();
   if (shared) return fn(shared.tx);
-  const joined = held.join(fn);
+  const joined = held.join(acting.getStore()?.user.id, fn);
   if (joined) return joined;
 
   const session = await getVerifiedClaims();
@@ -100,7 +100,9 @@ const held = heldTransactions<Transaction>();
 
 /** Runs `fn` in one transaction every `withUserDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
 export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  return withUserDb((tx) => held.hold(tx, () => fn(tx)));
+  const who = acting.getStore()?.user.id;
+  if (!who) throw new Error("withHeldDb called outside actAsCredentialOwner");
+  return withUserDb((tx) => held.hold(tx, who, () => fn(tx)));
 }
 
 type SharedTransaction = { tx: Transaction };

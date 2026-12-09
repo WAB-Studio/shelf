@@ -943,10 +943,11 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
 });
 
+const exec = (tx: Tx): Exec => (statement) => tx.execute(statement);
+
 test("a command id is claimed once per person: a repeat, even one waiting on the first, reads its answer; another person's is their own (RC-97)", async () => {
   const id = randomUUID();
   const answer = { content: [{ type: "text" as const, text: "{\"line\":\"10:00 hola\"}" }] };
-  const exec = (tx: Tx): Exec => (statement) => tx.execute(statement);
   const claim = (who: Person, tool = "append_diary") => asPerson(who, (tx) => claimCommand(exec(tx), "nodex", id, tool));
 
   // The first call claims and stores its answer in one transaction; a second call, started while the first is still
@@ -988,7 +989,7 @@ test("a person's commands are kept 30 days and pruned by their next claim (RC-97
   await db`insert into nodex.mcp_commands (user_id, command_id, tool, result, created_at)
     values (${ana.id}, ${kept}, 'append_diary', '{}', now() - interval '29 days'), (${ana.id}, ${old}, 'append_diary', '{}', now() - interval '31 days'),
            (${beto.id}, ${old}, 'append_diary', '{}', now() - interval '31 days')`;
-  assert.equal(await asPerson(ana, (tx) => claimCommand((statement) => tx.execute(statement), "nodex", randomUUID(), "append_diary")), null);
+  assert.equal(await asPerson(ana, (tx) => claimCommand(exec(tx), "nodex", randomUUID(), "append_diary")), null);
   const left = await db`select user_id, command_id from nodex.mcp_commands where command_id in (${kept}, ${old})`;
   assert.deepEqual(left.map((row) => [row.user_id, row.command_id]).sort(), [[ana.id, kept], [beto.id, old]].sort());
 });

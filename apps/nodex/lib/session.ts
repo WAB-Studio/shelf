@@ -40,7 +40,7 @@ export function actAsKeyOwner<T>(userId: string, fn: () => Promise<T>): Promise<
  * query returns everyone's rows instead of failing.
  */
 export async function withNodexDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  const joined = held.join(fn);
+  const joined = held.join(acting.getStore()?.claims.sub as string | undefined, fn);
   if (joined) return joined;
   const session = acting.getStore() ?? (await verifiedClaims(createClient));
 
@@ -58,5 +58,7 @@ const held = heldTransactions<Transaction>();
 
 /** Runs `fn` in one transaction every `withNodexDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
 export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  return withNodexDb((tx) => held.hold(tx, () => fn(tx)));
+  const who = acting.getStore()?.claims.sub;
+  if (typeof who !== "string") throw new Error("withHeldDb called outside actAsKeyOwner");
+  return withNodexDb((tx) => held.hold(tx, who, () => fn(tx)));
 }

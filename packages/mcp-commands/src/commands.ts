@@ -2,10 +2,10 @@ import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprot
 import { sql, type SQL } from "drizzle-orm";
 
 /** Where a caller puts its command id: the request's `_meta`, so no tool's arguments change. */
-export const COMMAND_ID = "nexus/commandId";
+const COMMAND_ID = "nexus/commandId";
 
-/** How long a command's answer is kept: a retry after this writes again. */
-export const KEPT_DAYS = 30;
+/** How long a command's answer is kept at least; the person's next command prunes the older ones. */
+const KEPT_DAYS = 30;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,6 +57,8 @@ type Options = {
   /** Runs `fn` in one transaction as the call's owner, every door of the app joining it (`heldTransactions`). */
   hold: (ctx: ServerContext, fn: (exec: Exec) => Promise<CallToolResult>) => Promise<CallToolResult>;
   refuse: (why: Refusal) => CallToolResult;
+  /** An error answer that still wrote (Nodex's answer over its size limit): kept instead of rolled back. */
+  wrote?: (result: CallToolResult) => boolean;
 };
 
 type Handler = (...args: unknown[]) => CallToolResult | Promise<CallToolResult>;
@@ -83,7 +85,7 @@ async function once(tool: string, ctx: ServerContext, call: () => Promise<CallTo
       const stored = await claimCommand(exec, options.schema, commandId, tool);
       if (stored) return stored.tool === tool ? (JSON.parse(stored.result) as CallToolResult) : options.refuse("otherTool");
       const result = await call();
-      if (result.isError) throw new Undone(result);
+      if (result.isError && !options.wrote?.(result)) throw new Undone(result);
       await saveCommand(exec, options.schema, commandId, result);
       return result;
     });
