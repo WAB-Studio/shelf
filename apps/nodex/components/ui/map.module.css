@@ -306,7 +306,7 @@
   .zoom {
     top: auto;
     right: 32px;
-    bottom: 32px;
+    bottom: 64px;
   }
 
   .card {
@@ -315,7 +315,7 @@
     top: 96px;
     bottom: auto;
     width: 340px;
-    max-height: calc(100dvh - 276px);
+    max-height: calc(100dvh - 308px);
     padding: 24px;
     gap: 14px;
     border-radius: 20px;

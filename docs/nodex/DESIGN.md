@@ -43,13 +43,17 @@ ui»), B on its own (light, pills) and C (editorial).
 ## Mapa (desktop, from 1100)
 
 - The map fills the window. Over it, floating panels with radius 18–23 on the panel ground:
-  - top left the mark and «Nodex»;
-  - top centre the search bar, 520 wide, «Buscar o saltar a una nota» and `Ctrl K`;
+  - top left the mark and «Nodex» (to «Mapa»), the mark centred over the dock's icon column and on the search bar's middle line;
+  - top centre the search bar, 520 wide, «Buscar o saltar a una nota» (Ctrl or ⌘ K focuses it; Enter picks the first match, ↑ ↓ move,
+    Escape clears it and then closes the card). The search, the fit of the map and the window share one centre: the free area is
+    104 px in from each side;
   - left a dock of five items, each an icon over its 11px label: Hoy, Notas, Cambios, Mapa, Conexiones (a plug); the current one
-    teal; above them the mark leaves for the portal («Nexus: todas las apps»), and so does the mark beside «Nodex» at the top left;
-  - right the **note card**, 340 wide: the folder chip in its colour, the title (Space Grotesk 26), the first lines,
-    two figures («enlaza a», «la enlazan»), each linked note as a chip that selects it, «Guardada hace… · desde…»,
-    «Abrir nota». A pending link's card says it has no note and offers «Crear "Título"» in amber;
+    teal; above them the mark leaves for the portal («Nexus: todas las apps»);
+  - right the **note card**, 340 wide, never taller than the room above the zoom buttons (it scrolls): the folder chip in its
+    colour, the title (Space Grotesk 26), the first lines in plain words (no heading, cut at a word with «…»), each linked note
+    as a one-line chip that selects it (long titles end in «…»), «Guardada hace… · desde…», «Abrir nota». No figures: the chips
+    say it. A pending link's card has no folder chip, says in its lead that no note has the title, and offers «Crear "Título"»
+    in amber. Choosing a note pans the map just enough that it and its neighbours sit clear of the card;
   - no bar at the bottom: no toggles, no legend, no counts. The islands name the folders. Asked by the user 2026-12-09:
     «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
@@ -58,9 +62,10 @@ ui»), B on its own (light, pills) and C (editorial).
   a pending link dashed amber.
 - **Islands** (always drawn): a rounded blob behind each folder's points, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
-  in capitals and the folder's count («DIARIO 2») sit on the blob near its top, at the first spot that hides no point
-  and no other label. A note's title goes to the right of its point, else to the
-  left, below, above or diagonally, and is left out when none is free; the most linked notes' titles are bold.
+  in capitals, only the folder's last segment and no count («EDNET»), sits just above the blob's top, never outside the free area
+  and at the first spot that hides no point and no other label. A label never shapes a blob. A note's title (32 characters at most, then «…»)
+  goes to the right of its point, else to the left, below, above or diagonally, and is left out when none is free; zoomed out
+  only the 12 most connected try for one; the most linked notes' titles are bold.
   (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
 - **Layout.** Points are placed by a force layout run in the browser, folder by folder, with air as in Obsidian: long
   links, points pushing each other well apart, and the islands packed with clear empty space between them so none
@@ -96,7 +101,8 @@ ui»), B on its own (light, pills) and C (editorial).
 ## Teléfono (under 700)
 
 - «Mapa» full screen with its islands and search at the top.
-- Touching a point raises a sheet over the map: folder, title, counts, «Abrir nota».
+- Touching a point raises a sheet over the map: folder, title, the linked notes as a row of chips, «Abrir nota». Its grip closes it
+  (a tap or a drag down). Two fingers pinch to zoom.
 - A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the mark for Nexus is on the desktop's dock alone).
 - «Notas» and a note are one screen each; the margin sits under the body.
 - Tablet (700–1099): the dock and the map; the note card becomes a sheet from the right.

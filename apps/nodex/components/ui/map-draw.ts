@@ -54,10 +54,10 @@ export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact
 
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
-// The panels over the map: the dock at the left, the zoom at the right, the search on top and, on a phone, the bar below.
+// The panels over the map: the dock at the left, the zoom at the right, the search on top and, on a phone, the bar below (the zoom sits at the right there too).
 // The search sits in this same free area (map.module.css `.top`), so the search, the fit and the window share one centre.
 export const mapInsets = (width: number): Insets =>
-  width < 700 ? { top: 84, right: 20, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 104 };
+  width < 700 ? { top: 84, right: 64, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 104 };
 
 // The rectangle a label may sit in: the free area, with its top reaching just under the search.
 const labelArea = (width: number, height: number): Box => {

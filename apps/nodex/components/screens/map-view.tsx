@@ -26,7 +26,7 @@ import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
 
-// «Mapa» (RC-67, RC-69, RC-34): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
+// «Mapa» (RC-90, RC-91, RC-69, RC-34): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
   const format = useFormatter();

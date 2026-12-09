@@ -232,13 +232,19 @@ model does not stop a second.
   enters next to the notes it links to.
 - [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
   never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
-- [x] **RC-67** *(successor of RC-32)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+- [x] **RC-90** *(successor of RC-67)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
   RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
-  notes are drawn dimmed unless one is selected or beside the selected note. Touching a point selects it: its lines and
-  neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
-  link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
-  for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus. (2026-11-28: «lo que vemos en obsidian que
-  las conexiones se ven se haga en la misma aplicacion»)
+  notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
+  characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
+  folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
+  dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
+  (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
+  saved, and «Abrir nota», or «Crear "Título"» for a pending link, which says only that no note has the title yet. The card closes
+  with Escape, by touching the empty map or, on the phone, by the grip. «Mapa» is the screen Nodex opens on; the mark in the dock
+  leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
+  ven se haga en la misma aplicacion»)
+- [x] **RC-91** The map's search takes the keyboard: Enter picks the first match (or the highlighted one), ↑ and ↓ move the
+  highlight, Escape clears the search and, with it empty, closes the card. Two fingers pinch the map to zoom on a touch screen.
 - [x] **RC-40** A note keeps secrets beside its text: a label (1 to 80 characters, one line, unique per note, and
   itself not a line RC-26 refuses) and a value of 1 to 2 000 characters, stored encrypted with AES-256-GCM, a random
   12-byte IV per write and the note and label as authenticated data, under the key `NODEX_SECRETS_KEY` (base64 of
@@ -310,6 +316,12 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-67** (retired 2026-12-09, successor RC-90) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
+  notes are drawn dimmed unless one is selected or beside the selected note. Touching a point selects it: its lines and
+  neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
+  link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
+  for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus.
 - [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,

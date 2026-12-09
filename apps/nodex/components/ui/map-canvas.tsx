@@ -138,8 +138,7 @@ export function MapCanvas(props: MapCanvasProps) {
     const reach = (n: (typeof ring)[number]) => Math.max(radiusOf(n, compact) * view.k, 10) + pad;
     const xs = ring.flatMap((n) => [positions[n.id].x * view.k + view.x - reach(n), positions[n.id].x * view.k + view.x + reach(n)]);
     const ys = ring.flatMap((n) => [positions[n.id].y * view.k + view.y - reach(n), positions[n.id].y * view.k + view.y + reach(n)]);
-    // The chosen note's title goes beside its point: room for most of it.
-    const box = { x0: Math.min(...xs), x1: Math.max(...xs, mine.x * view.k + view.x + 160), y0: Math.min(...ys), y1: Math.max(...ys) };
+    const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     const factor = Math.min(1, Math.max(0.5, Math.min((free.x1 - free.x0) / (box.x1 - box.x0), (free.y1 - free.y0) / (box.y1 - box.y0))));
     const [ax, ay] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
     const scaled = { x0: ax + (box.x0 - ax) * factor, x1: ax + (box.x1 - ax) * factor, y0: ay + (box.y0 - ay) * factor, y1: ay + (box.y1 - ay) * factor };
