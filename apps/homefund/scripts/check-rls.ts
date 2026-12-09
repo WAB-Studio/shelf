@@ -3284,7 +3284,7 @@ async function checkAuditLogPolicies() {
 
   // 114: no audited write path skips capture — every RLS-enabled public table but the log itself
   // carries a `capture_audit` trigger. The allowed list and the sign-in counter hold no fund data and no
-  // scope, and no API role can write either, so they are exempt; so is `mcp_commands` (RF-366), which holds
+  // scope, and no API role can write either, so they are exempt; so is `mcp_commands` (RF-367), which holds
   // answers whose writes the trigger already captured on their own tables. Runs outside any role switch; it reads
   // only the catalog.
   const uncovered = await sql<{ tablename: string }[]>`
@@ -5312,7 +5312,7 @@ const INSERT_GRANT_GAPS: Record<string, string[]> = {
   labels: ["created_at", "id", "updated_at"],
   // A schedule row is written whole on insert; `id` and the stamp are the table's (RF-264).
   loan_schedule_rows: ["created_at", "id"],
-  // A command is claimed by its id and tool; the owner is `auth.uid()` and the answer comes after (RF-366).
+  // A command is claimed by its id and tool; the owner is `auth.uid()` and the answer comes after (RF-367).
   mcp_commands: ["created_at", "result", "user_id"],
   // `created_by` is the column default from `auth.uid()` (RF-183).
   member_debts: ["created_at", "created_by", "id"],
@@ -5508,7 +5508,7 @@ const UPDATE_GRANT_GAPS: Record<string, string[]> = {
     "remaining_cents",
     "total_cents",
   ],
-  // Only the answer of a command is written after its claim (RF-366).
+  // Only the answer of a command is written after its claim (RF-367).
   mcp_commands: ["command_id", "created_at", "tool", "user_id"],
   // An entry is replaced by deleting it and writing it again (RF-183): no column is writable.
   member_debts: ["amount_cents", "created_at", "created_by", "creditor_member_id", "currency", "debtor_member_id", "description", "group_id", "id", "kind", "occurred_on"],
@@ -5603,7 +5603,7 @@ const DELETE_GRANTS: string[] = [
   "installment_plans",
   "labels",
   "loan_schedule_rows",
-  // A person's commands past 30 days are pruned by their next one (RF-366).
+  // A person's commands past 30 days are pruned by their next one (RF-367).
   "mcp_commands",
   "member_debts",
   "planned_payments",

@@ -161,7 +161,7 @@ model does not stop a second.
   are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. Each
   refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId` or `failed`. An
   answer over the size limit after the write is kept, not undone. Without the id a tool behaves as before; a read tool
-  ignores it. Kept at least 30 days per person, as HomeFund's RF-366. Asked by the user 2026-12-09 for Nexus Desktop's retries.
+  ignores it. Kept at least 30 days per person, as HomeFund's RF-367. Asked by the user 2026-12-09 for Nexus Desktop's retries.
 
 #### Privacy
 

@@ -23499,7 +23499,7 @@ async function cardCupoSuite(): Promise<void> {
   );
 }
 
-// RF-366: a write sent with `_meta["nexus/commandId"]` answers that command once. A repeat, sequential or concurrent, answers the
+// RF-367: a write sent with `_meta["nexus/commandId"]` answers that command once. A repeat, sequential or concurrent, answers the
 // first call's bytes and writes nothing; a call without the id writes as it always did; the ids are the caller's own.
 async function mcpCommandSuite(): Promise<void> {
   console.log("");
@@ -23541,7 +23541,7 @@ async function mcpCommandSuite(): Promise<void> {
   const first = await call("record_movement", expense("repetido"), commandId);
   const again = await call("record_movement", expense("repetido"), commandId);
   assert(
-    next("RF-366: record_movement sent twice with one nexus/commandId books one movement and the repeat answers the first call's exact text"),
+    next("RF-367: record_movement sent twice with one nexus/commandId books one movement and the repeat answers the first call's exact text"),
     !first.isError && again.text === first.text && (await booked("repetido")) === 1,
     JSON.stringify({ first, again }),
   );
@@ -23550,7 +23550,7 @@ async function mcpCommandSuite(): Promise<void> {
   const racedId = randomUUID();
   const raced = await Promise.all([1, 2, 3].map(() => call("record_movement", expense("carrera"), racedId)));
   assert(
-    next("RF-366: three concurrent calls with one nexus/commandId book one movement and all answer the same text"),
+    next("RF-367: three concurrent calls with one nexus/commandId book one movement and all answer the same text"),
     raced.every((one) => !one.isError && one.text === raced[0].text) && (await booked("carrera")) === 1,
     JSON.stringify(raced),
   );
@@ -23558,7 +23558,7 @@ async function mcpCommandSuite(): Promise<void> {
   // Without the id nothing changes: two calls are two movements, as claude.ai's connector has always had them.
   const plain = [await call("record_movement", expense("sin id")), await call("record_movement", expense("sin id"))];
   assert(
-    next("RF-366: record_movement without nexus/commandId books each call, two calls two movements"),
+    next("RF-367: record_movement without nexus/commandId books each call, two calls two movements"),
     plain.every((one) => !one.isError) && (await booked("sin id")) === 2,
     JSON.stringify(plain),
   );
@@ -23568,7 +23568,7 @@ async function mcpCommandSuite(): Promise<void> {
   const refused = await call("record_movement", expense("corregido", { categoryId: randomUUID() }), fixedId);
   const fixed = await call("record_movement", expense("corregido"), fixedId);
   assert(
-    next("RF-366: a write refused under a nexus/commandId stores nothing, and the same id then books once"),
+    next("RF-367: a write refused under a nexus/commandId stores nothing, and the same id then books once"),
     refused.isError && !fixed.isError && fixed.text !== refused.text && (await booked("corregido")) === 1,
     JSON.stringify({ refused, fixed }),
   );
@@ -23578,7 +23578,7 @@ async function mcpCommandSuite(): Promise<void> {
   const badId = await call("record_movement", expense("id malo"), "no-es-un-uuid");
   const labels = Number((await fixtureSql`select count(*)::int as n from labels where name = ${name("etiqueta")}`)[0].n);
   assert(
-    next("RF-366: a nexus/commandId already used by record_movement refuses create_label with {error, code: otherTool}, and an id that is no UUID with {error, code: badCommandId}; neither writes"),
+    next("RF-367: a nexus/commandId already used by record_movement refuses create_label with {error, code: otherTool}, and an id that is no UUID with {error, code: badCommandId}; neither writes"),
     otherTool.isError && otherTool.text === JSON.stringify({ error: es.mcp.errors.command.otherTool, code: "otherTool" }) && labels === 0 &&
       badId.isError && badId.text === JSON.stringify({ error: es.mcp.errors.command.badCommandId, code: "badCommandId" }) && (await booked("id malo")) === 0,
     JSON.stringify({ otherTool, badId }),
@@ -23591,7 +23591,7 @@ async function mcpCommandSuite(): Promise<void> {
   const dry = await call("reconcile_card_from_limit", { accountId: cardId, availableCreditCents: 7_000_000_00, dryRun: true }, randomUUID());
   const counts = Number((await fixtureSql`select count(*)::int as n from account_reconciliations where account_id = ${cardId}`)[0].n);
   assert(
-    next("RF-366: reconcile_card_from_limit with dryRun under a nexus/commandId answers the count and writes no reconciliation"),
+    next("RF-367: reconcile_card_from_limit with dryRun under a nexus/commandId answers the count and writes no reconciliation"),
     !card.isError && !dry.isError && counts === 0,
     JSON.stringify({ card, dry, counts }),
   );
@@ -23604,7 +23604,7 @@ async function mcpCommandSuite(): Promise<void> {
   await asUser(stranger, () => withUserDb((tx) => tx.execute(sql`delete from mcp_commands`)));
   const replayed = await call("record_movement", expense("repetido"), commandId);
   assert(
-    next("RF-366: a stranger's call with the owner's nexus/commandId books its own movement; each person reads, rewrites and deletes only their own commands, and a read stores none"),
+    next("RF-367: a stranger's call with the owner's nexus/commandId books its own movement; each person reads, rewrites and deletes only their own commands, and a read stores none"),
     !theirs.isError && theirs.text !== first.text && (await booked("ajeno")) === 1 && !reads.isError &&
       (await commands(owner)) === 5 && (await commands(stranger)) === 0 && replayed.text === first.text && (await booked("repetido")) === 1,
     JSON.stringify({ theirs, replayed, owner: await commands(owner), stranger: await commands(stranger) }),
