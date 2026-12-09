@@ -236,9 +236,16 @@ model does not stop a second.
 
 #### Map
 
-- [x] **RC-69** *(successor of RC-33)* The map always draws each folder as an island behind its points, named and in its
-  colour; the layout pulls a folder's points together, so no two islands overlap. There is no toggle, no folder legend and
-  no count bar. Asked by the user 2026-12-09: «aca nada me sirve».
+- [x] **RC-92** *(successor of RC-69)* The map draws one island behind each top-level folder, named and in its colour, holding every
+  note of it and of its subfolders at any depth; each subfolder is a lighter island of its own, inside its parent's, in the same
+  colour. The layout keeps a folder's subfolders together inside their top-level island, no two subfolders of one parent overlap
+  and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
+  «Proyectos es el papá; si tiene hijos level 1 se renderizan dentro del level 0».
+- [x] **RC-93** The map shows more as the zoom grows, relative to the fit of «Centrar»: at the fit only the top-level islands are named
+  and only the few most linked notes (8; 5 on the phone) have a title; from 1.35× the subfolders' islands and names fade in, a level
+  further down at 1.9 times the one before; the titles grow with the square of the zoom. The selected note always has its title and
+  its folder chain is named and drawn at any zoom. The phone has the same levels. Asked by the user 2026-12-09: «cuando estamos
+  viendo el general no se vea tanta data».
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.
@@ -354,6 +361,9 @@ model does not stop a second.
   neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
   link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
   for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus.
+- [x] **RC-69** (retired 2026-12-09, successor RC-92) The map always draws each folder as an island behind its points, named and in its
+  colour; the layout pulls a folder's points together, so no two islands overlap. There is no toggle, no folder legend and
+  no count bar. Asked by the user 2026-12-09: «aca nada me sirve».
 - [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,

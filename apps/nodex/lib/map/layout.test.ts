@@ -194,3 +194,59 @@ test("no point lies over another, a point dropped on a saved one included", () =
     }
   }
 });
+
+// The shape of a real map: a hub in «Proyectos» and one note in each project's folder, a client with its own subfolders.
+const NESTED = [
+  ["Proyectos", ["Proyectos", "Nodex", "Turno", "Shelf", "HomeFund", "WordBook", "TimeLog"]],
+  ["Proyectos/Turno", ["Turno app"]],
+  ["Proyectos/Shelf", ["Shelf app"]],
+  ["Proyectos/HomeFund", ["HomeFund app", "HomeFund fondo"]],
+  ["Trabajo/Iridian", ["Iridian"]],
+  ["Trabajo/Iridian/EdNet", ["EdNet a", "EdNet b"]],
+  ["Trabajo/Iridian/Heel", ["Heel a"]],
+  ["Trabajo/Iridian/Promos", ["Promos a"]],
+  ["Personal", ["Perfil", "Salud"]],
+  ["Diario", ["d1", "d2", "d3"]],
+] as const;
+const nested = NESTED.flatMap(([folder, titles]) => titles.map((title) => ({ id: `${folder}|${title}`, folder })));
+const nestedEdges = nested.flatMap((node, i) => (i % 4 === 0 && i + 5 < nested.length ? [{ from: node.id, to: nested[i + 5].id }] : []));
+
+const insideOf = (outline: { x: number; y: number }[], p: { x: number; y: number }) =>
+  outline.reduce((odd, a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !odd : odd;
+  }, false);
+
+test("a subfolder's points lie inside its top-level island and top-level islands do not meet", () => {
+  const at = layout({ nodes: nested, edges: nestedEdges });
+  const found = islands(nested, at);
+  assert.deepEqual(found.map((island) => island.folder).sort(), ["Diario", "Personal", "Proyectos", "Trabajo"]);
+  for (const node of nested) {
+    const island = found.find((candidate) => candidate.folder === node.folder.split("/")[0])!;
+    assert.ok(((at[node.id].x - island.cx) / island.rx) ** 2 + ((at[node.id].y - island.cy) / island.ry) ** 2 <= 1, node.id);
+  }
+  assert.equal(separate({ nodes: nested, edges: nestedEdges }), 4);
+});
+
+test("sibling subfolders stay apart and each one's blob sits inside its parent's", () => {
+  const at = layout({ nodes: nested, edges: nestedEdges });
+  const found = blobs(nested, at);
+  assert.deepEqual(found.filter((blob) => blob.depth === 0).map((blob) => blob.folder).sort(), ["Diario", "Personal", "Proyectos", "Trabajo"]);
+  const byFolder = (folder: string) => found.find((blob) => blob.folder === folder)!;
+  assert.equal(byFolder("Trabajo/Iridian/EdNet").depth, 2);
+  assert.equal(byFolder("Trabajo/Iridian").depth, 1);
+  for (const blob of found.filter((b) => b.depth > 0)) {
+    const parent = byFolder(blob.folder.split("/").slice(0, -1).join("/") || blob.folder) ?? byFolder(blob.folder.split("/")[0]);
+    for (const node of nested.filter((n) => n.folder === blob.folder)) {
+      assert.ok(insideOf(blob.outlines[0], at[node.id]), `${node.id} in its blob`);
+      assert.ok(parent.outlines.some((outline) => insideOf(outline, at[node.id])), `${node.id} in its parent's blob`);
+      for (const other of found.filter((b) => b.depth === blob.depth && b !== blob && b.folder.startsWith(blob.folder.split("/").slice(0, -1).join("/") + "/"))) {
+        assert.ok(!other.outlines.some((outline) => insideOf(outline, at[node.id])), `${node.id} is inside ${other.folder}`);
+      }
+    }
+  }
+});
+
+test("a saved map from an older layout is laid out again", () => {
+  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2, v: 3 }).success);
+});
