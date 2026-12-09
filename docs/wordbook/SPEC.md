@@ -288,6 +288,28 @@ this gets built, and no schema, table or column is "prepared for" it.
   file to an MCP client: the most looked-up words, the most recent ones, and the full history of one
   word. It only ever reads the file; no tool modifies it. The server is not part of the deployed app.
   - Driven 2026-10-30 by `scripts/mcp/server.test.ts`, over the server's own stdio: the protocol and its errors, the three tools, and the file left byte for byte as it was.
+- [x] **RL-100** — The deployed app answers MCP at `/mcp`, for Nexus Desktop and any client that holds the reader's
+  Supabase access token (`Authorization: Bearer`, the one sign-in shared with HomeFund, Nodex and TimeLog): an invited
+  reader's token opens it, anything else answers 401, and Auth or the invitation list not answering answers 503. No
+  cookie and no key of WordBook's opens it. It reads and writes the account's copy (RL-22) as that reader, under the
+  copy's own policies, and nothing on a device that has not copied. Three tools: `search_words` and `get_word` read
+  (`readOnlyHint`), the saved words with their latest translation and definition, one word's searches and the
+  reader's phrases that carry it; `save_word` adds one search, as a word the network answered (RL-90: its
+  translations and its definition) and, when given, the sentence the reader read it in with its translation, as a
+  phrase the reader translated, so the word draws it among its phrases (RL-97) and the review takes it (RL-78). It
+  records no example: the examples are the reader's own phrases (RL-42's retirement). The saves are recorded by one
+  device per reader, «Claude, desde otras apps» in the device list (RL-25), under the copy's daily cap; retiring it
+  removes what it saved, and the next save starts a new one. The word is saved as the caller names it, its
+  dictionary form asked of the caller, since the server holds no dictionary. A `save_word` whose request
+  `_meta` carries `"nexus/commandId"` (a UUID) runs once for that reader: a later call with the same id, sequential or
+  concurrent, answers the first call's exact result without saving again, and the save and its command commit
+  together, so an error answer saved nothing and the id may be sent again; an id that is not a UUID, or one already
+  used by another tool, is refused in Spanish and saves nothing. Without the id a save behaves as before; a read
+  ignores it. Kept at least 30 days per reader in `reading.mcp_commands`, as HomeFund's RF-366 and Nodex's RC-97. RL-27's local server stays as it is. Asked by the user
+  2026-12-09 for Nexus Desktop (its RF-25 and RF-26).
+  - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the door and the reader a tool runs as),
+    `apps/wordbook/lib/mcp/tools.test.ts` (the rows a save adds) and `apps/wordbook/scripts/check-sync.ts` S59 (the
+    statements under the policies, two readers, a retired device; S60-S61 the command ids, their grants and their pruning).
 - [x] **RL-98** *(refines RL-63, RL-99, RL-96)* — On a desktop (1024 px and up) `/registro` is one table by day with its own column names, and the review is one centred column. The table lists the words under day headers («Hoy», «Ayer», then weekday and date): the word, its translation, its state («Aprendiendo» when the review holds a card for it, else a dash), how many times it was searched and the time of its last search; a row opens the word's page and carries a «⋯» menu whose «Quitar del registro» asks the question of RL-99. The header row of the screen holds a «Descargar» menu — the record's file, the Anki file (RL-96, RL-92, RL-72) and, after a hairline, «Vaciar el registro» with its confirmation (RL-70) — and the «Repasar N» button, drawn only when something is due. Three filters narrow the list beside the typed one (RL-63): all, the ones in learning, the phrases. On a phone the list keeps one column. The review is a 680 px column centred in what the sidebar leaves, with its progress, its count and the way out in one line above the card, and its four grades in one row of equal width. Decided by the user 2026-11-19 from the boards `C-frio-Registro` and `C-frio-Repaso`; built from `docs/wordbook/DESIGN.md` "Registro y Repaso en escritorio".
   - Proved 2026-11-19 on the lane's own run: `apps/wordbook/e2e/escritorio.spec.ts` (the table with its column names and day groups, the row menu removing a word, the review column centred, the grades 64 px and equal), green.
 - [x] **RL-96** *(successor of RL-72)* — The log can be exported from the app as a file the reader saves onto their device: every recorded search, with its date and the headword it reached, in a documented and versioned JSON shape, which is the complete copy. The CSV for Anki (RL-92) is offered beside it. The export is deliberate: it is reached from outside the search screen and nothing triggers it on its own. Decided by the user 2026-10-16; kept when RL-72 was retired 2026-11-15.
@@ -795,7 +817,7 @@ Principles, not recipes:
   exactly what RL-09 already does for the sentence path, and it is what keeps a third party from
   learning which word a reader is looking up. The request reaches the network only as the answer
   draws and only with a connection, and never blocks or delays the text.
-- **The server surface is eight route handlers, five pages and one file of server actions, and nothing else** (`/repaso` added 2026-10-30, RL-68). Counted
+- **The server surface is nine route handlers, five pages and one file of server actions, and nothing else** (`/repaso` added 2026-10-30, RL-68; `/mcp` 2026-12-09, RL-100). Counted
   2026-09-14 against the files `apps/wordbook/app` serves, correcting a figure stale since before this
   slice: the text here read «five route handlers and one page … becoming seven» and had fallen three
   handlers and three pages behind what had already shipped.
@@ -807,6 +829,9 @@ Principles, not recipes:
     **only** a request that carries a session the reader opened on purpose; with no account they
     answer 401 without opening a connection.
   - `app/auth/confirm/route.ts` — landing the sign-in link (RL-22).
+  - `app/mcp/route.ts` — the copy of the reader's record over MCP (RL-100). It answers only a request whose bearer is an
+    invited reader's Supabase access token, and reads and writes the copy under that reader's policies; with no token
+    it answers 401 without opening a connection.
   - `app/actions/account.ts` — the server actions of `/cuenta`: the sign-in link request (RL-22, RL-69, RL-75, RL-89), the
     code check (RL-73) and sign out. Added to this list 2026-11-08; it was already serving.
   - `app/api/word/text/route.ts` — the word's decoration (RL-41, RL-45): a definition for the entries
@@ -863,6 +888,7 @@ Principles, not recipes:
 | Harness registry | **@repo/harness-registry** (workspace `*`, dev) | Records every identity and run a suite creates, so a purge names only its own rows. |
 | Script runner | **tsx** (`^4.23.12`, dev) | Runs the dictionary build, the checks and the harness scripts under `node --import tsx`. |
 | Type packages | **@types/node** (`^22`), **@types/react**, **@types/react-dom** (`^19`, dev) | The types `tsgo` and `eslint` read. |
+| MCP | **mcp-handler 2** (`^2.4.0`), **@modelcontextprotocol/server 2** (`^2.4.0`) | `/mcp` (RL-100): the protocol, the transport and the bearer door, as HomeFund, Nodex and TimeLog serve theirs. |
 | Spaced repetition | **ts-fsrs 5** (`^5.4.2`) | The FSRS scheduler RL-68 reviews with; 6.0.0 was two days old when chosen. |
 | TEI parse | **fast-xml-parser** (`^5.11.1`, dev) | Streams the source TEI into the payload; the build script's only dependency. |
 

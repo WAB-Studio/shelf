@@ -7,6 +7,7 @@ import { z } from "zod";
 import { elapsed } from "@/lib/format/elapsed";
 import { deviceZone, yearWhenDifferent } from "@/lib/format/zone";
 import { markRetired, readSyncState } from "@/lib/log/record";
+import { MCP_DEVICE_LABEL } from "@/lib/sync/device-label";
 import { Button, Flex, Grid, Heading, MetaLabel, Separator, Spinner, Text } from "@/components/ui";
 
 // A client-side reparse of `lib/sync/devices.ts`'s `DeviceRow`, not an import
@@ -79,14 +80,17 @@ function DeviceRowItem({
   // The server formats in its own zone (UTC in production); the reader reads their own day.
   const timeZone = deviceZone();
   const { browser, platform } = parseLabel(row.label);
+  const isClaude = row.label === MCP_DEVICE_LABEL;
   const name =
-    browser && platform
-      ? t("label", { browser: t(`browser.${browser}`), platform: t(`platform.${platform}`) })
-      : browser
-        ? t("labelBrowserOnly", { browser: t(`browser.${browser}`) })
-        : platform
-          ? t("labelPlatformOnly", { platform: t(`platform.${platform}`) })
-          : t("labelUnknown");
+    isClaude
+      ? t("labelClaude")
+      : browser && platform
+        ? t("label", { browser: t(`browser.${browser}`), platform: t(`platform.${platform}`) })
+        : browser
+          ? t("labelBrowserOnly", { browser: t(`browser.${browser}`) })
+          : platform
+            ? t("labelPlatformOnly", { platform: t(`platform.${platform}`) })
+            : t("labelUnknown");
 
   return (
     <Flex direction="column" gap="2">
@@ -134,7 +138,8 @@ function DeviceRowItem({
         <Flex direction="column" gap="2" align="start">
           <Text size="2">{t("confirmBody")}</Text>
           {isThisDevice && <Text size="2">{t("confirmBodyOwn")}</Text>}
-          {isOnlyDevice && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
+          {/* Claude's saves live only in the copy: no record stays «here» when its device goes. */}
+          {isOnlyDevice && !isClaude && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
           <Flex gap="2">
             <Button size="2" variant="soft" color="gray" onClick={onCancel}>
               {t("cancel")}
