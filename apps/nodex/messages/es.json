@@ -106,8 +106,6 @@
     "search": "Buscar o saltar a una nota",
     "searchHint": "Ctrl K",
     "searchNothing": "Nada con «{query}». Busca otra palabra o crea la nota.",
-    "groups": "Ver grupos",
-    "neighboursOnly": "Solo vecinas",
     "root": "Raíz",
     "noNote": "Sin nota",
     "card": "Nota elegida",
@@ -123,10 +121,8 @@
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
     "fit": "Centrar",
-    "stats": "{notes, plural, one {# nota} other {# notas}} · {links, plural, one {# conexión} other {# conexiones}} · {pending, plural, one {# pendiente} other {# pendientes}}",
     "leftOut": "Se muestran las {shown} notas más conectadas; quedan {count} fuera.",
-    "saveFailed": "No se pudo guardar la posición. Mueve el punto otra vez.",
-    "groupsShort": "Grupos"
+    "saveFailed": "No se pudo guardar la posición. Mueve el punto otra vez."
   },
   "notes": {
     "newNote": "Nueva nota",

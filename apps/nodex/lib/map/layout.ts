@@ -145,7 +145,7 @@ type Cluster = { ids: number[]; x: number; y: number; r: number; anchored: boole
 
 /**
  * Each folder is laid out as a compact cluster of its own (links inside the folder pull, a strong pull holds it
- * to its centre), then the clusters are packed so no two islands touch (RC-33). A new note starts beside the notes
+ * to its centre), then the clusters are packed so no two islands touch (RC-69). A new note starts beside the notes
  * it links to: in its own folder, at the folder's edge nearest the notes it links to elsewhere. A new folder is
  * packed next to the notes it links to. A pending link sits beside the notes that link it, outside every island.
  */
@@ -301,7 +301,7 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
 }
 
 
-/** An ellipse around each folder's points, every one of them inside it (RC-33). */
+/** An ellipse around each folder's points, every one of them inside it (RC-69). */
 export function islands(nodes: { id: string; folder: string | null }[], positions: Positions, padding = ISLAND_PADDING): Island[] {
   const byFolder = new Map<string, Point[]>();
   for (const node of nodes) {
@@ -410,7 +410,7 @@ function bridges(points: Point[]): Point[] {
 
 /**
  * A folder's island as a soft blob round its points and whatever `extra` puts beside them (titles, its name); with
- * no `extra`, room for a title to the right of each point. It lies inside `islands()`' ellipse (RC-33).
+ * no `extra`, room for a title to the right of each point. It lies inside `islands()`' ellipse (RC-69).
  */
 export function blobs(nodes: { id: string; folder: string | null }[], positions: Positions, extra?: Map<string, Point[]>): Blob[] {
   const byFolder = new Map<string, { count: number; spots: Point[] }>();
