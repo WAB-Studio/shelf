@@ -146,12 +146,14 @@ test("a database failure is logged by code, constraint and routine, never its me
   assert.equal(dbFacts(new Error("boom")), "");
 });
 
-test("the instructions say to trust the current note, ask about related ones, and never pick between contradictions (RC-58)", () => {
+test("the instructions say to trust the current note, ask about related ones, never pick between contradictions and date aged ranges (RC-58)", () => {
   const text = say("mcp.instructions");
   assert.match(text, /replacedBy o current, apóyate en la vigente/);
   assert.match(text, /related, pregunta a la persona/);
   assert.match(text, /Reemplaza a: \[\[Título\]\]/);
   assert.match(text, /no elijas una: pregunta/);
+  assert.match(text, /rango de aged .* di su fecha/);
+  assert.doesNotMatch(text, /Si un dato tiene más de 90 días/);
 });
 
 test("a note that was replaced answers its replacer, its heads and its chain; one that was not answers nothing of the kind (RC-54)", () => {

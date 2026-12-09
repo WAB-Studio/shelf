@@ -12,6 +12,7 @@ import { keyCaller } from "@/lib/keys";
 import { descriptionOf, titleOf, tools, type ToolName } from "@/lib/mcp/tools";
 import { dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
 import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes/diary";
+import { agedRanges, lineDates } from "@/lib/notes/blame";
 import { readHints } from "@/lib/notes/hint-queries";
 import { findSecret } from "@/lib/notes/privacy";
 import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
@@ -47,7 +48,7 @@ const cutNote = () => say("mcp.answers.cut");
 const iso = (date: Date) => date.toISOString();
 
 // RC-20: a note is named by its id or by its title; a title that looks like an id is still a title.
-async function openNote(ref: string, options?: { backlinks?: boolean; body?: boolean }): Promise<NoteDetail | null> {
+async function openNote(ref: string, options?: { backlinks?: boolean; body?: boolean; versions?: boolean }): Promise<NoteDetail | null> {
   const note = await readNote(ref, options);
   if (note) return note;
   const found = await noteByTitle(ref, { body: false });
@@ -104,9 +105,11 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   },
 
   async read_note(input) {
-    const note = await openNote(input.note);
+    const note = await openNote(input.note, { versions: true });
     if (!note) return refuse(say("mcp.errors.notFound"));
-    const { body, backlinks, savedAt, tags, linkTargets, vigencia, ...rest } = note;
+    const { body, backlinks, savedAt, tags, linkTargets, vigencia, versions, ...rest } = note;
+    // RC-57: the date each line was last written, from the versions kept and the note itself; only the old lines are answered.
+    const aged = agedRanges(body, lineDates([...versions, { body, savedAt }]), new Date());
     const page = pageOf(body, input.offset ?? 0);
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
     const out = fitting(linkTargets, LINKS_BUDGET);
@@ -125,6 +128,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
       linksIn: linksIn.items,
       secrets,
       ...vigenciaBrief(vigencia),
+      ...(aged.length > 0 ? { aged } : {}),
       ...(out.cut || linksIn.cut || shownTags.cut ? { listsCut: true } : {}),
     });
   },

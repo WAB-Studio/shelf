@@ -129,6 +129,11 @@ model does not stop a second.
   first). `write_note` and `edit_note` answer them as `related` (`title`, `folder`) when there are any, in one query more.
   A pair the person dismissed (RC-56) is never raised again, from either note; one a link or a replacement answers
   stops being offered. Asked by the user 2026-12-09.
+- [x] **RC-57** `read_note` answers `aged`: the ranges of lines of the body whose last change was more than 90 days ago, each
+  `{ from, to, since }` (lines from 1, `since` as `AAAA-MM-DD`), adjacent lines with one date merged and blank lines
+  skipped; nothing when every line is recent. The date of a line is the save that wrote or last changed it, read from the
+  last 200 versions kept and the note itself, so a line of an older version than those counts from the oldest one walked.
+  Asked by the user 2026-12-09.
 - [x] **RC-58** *(successor of RC-47)* Every tool has a Spanish title and an annotation class: `read_index`,
   `search_notes`, `read_note`, `list_backlinks` and `read_secret` are read-only; `write_note`, `edit_note`,
   `rename_note` and `save_secret` overwrite (`destructiveHint: true`); `write_note` and `edit_note` answer the body
@@ -141,8 +146,8 @@ model does not stop a second.
   asks for it nor replaces it; a card or an account number is never stored (RC-26); a note that another replaced (`replacedBy`, `current`, RC-54) is
   answered by the current one, saying the old one was replaced; when a write answers `related` (RC-55) it asks the
   person whether the new note replaces those and, if so, adds the line «Reemplaza a: [[Título]]» (RC-53); when two notes
-  contradict and no replacement joins them it picks neither and asks which holds; when a fact is older than 90 days
-  its date is said before relying on it; confirm with the person before overwriting a note. `save_secret` takes a note
+  contradict and no replacement joins them it picks neither and asks which holds; a range of `aged` (RC-57) may be
+  outdated, so its date is said before relying on it; confirm with the person before overwriting a note. `save_secret` takes a note
   (title or id), a label and a value, always seals it on the server, overwrites the same label and answers the label,
   never the value; it refuses a label that holds a «solo yo» secret and changes nothing. `read_secret` answers one
   value, or refuses a «solo yo» secret in Spanish, saying only the person can open it on the web of Nodex, without
