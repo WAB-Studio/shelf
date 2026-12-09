@@ -330,6 +330,7 @@ async function main() {
   await checkCardDeferrals();
   await checkLoanSchedule();
   await checkCardWithoutRate();
+  await checkInboxRealtime();
 }
 
 // RF-136: a deferral is read and written exactly when its purchase's liability account is, carries 2 to 72
@@ -14881,6 +14882,47 @@ async function checkCardWithoutRate() {
   const [{ count: left }] = await sql<{ count: string }[]>`
     select count(*)::text as count from accounts where name like ${`rls cupo % ${tag}`}`;
   assert(tailLabel, left === "0", `rows named 'rls cupo %' = ${left}, its audit trail = ${auditPurged} purged`);
+}
+
+// RF-368: Realtime streams `ingest_deliveries` to whoever its SELECT policy and column grants let read a row, so the
+// publication carries the table, `anon` reads no column of it, and a second person reads none of the owner's rows.
+async function checkInboxRealtime() {
+  console.log("");
+  const owner = randomUUID();
+  const other = randomUUID();
+  const shape = createHash("sha256").update(randomUUID()).digest("hex");
+  const forcedRollback = Symbol("forced rollback");
+  const [{ published, anonReads }] = await sql<{ published: boolean; anonReads: boolean }[]>`
+    select
+      exists (select 1 from pg_publication_tables
+              where pubname = 'supabase_realtime' and schemaname = 'finances' and tablename = 'ingest_deliveries') as published,
+      has_any_column_privilege('anon', 'finances.ingest_deliveries', 'SELECT') as "anonReads"`;
+  let seen = { owner: "unread", other: "unread" };
+  await sql
+    .begin(async (tx) => {
+      await tx`insert into auth.users (id) values (${owner}), (${other})`;
+      await tx`insert into app_users (id) values (${owner}), (${other})`;
+      await enterUserContext(tx, owner);
+      const [delivery] = await tx<{ id: string }[]>`
+        insert into ingest_deliveries (external_ref, raw_text, shape_hash)
+        values ('rls-realtime-owner', 'fixture', ${shape}) returning id`;
+      const countAs = async (who: string) => {
+        await enterUserContext(tx, who);
+        const [{ count }] = await tx<{ count: string }[]>`
+          select count(*)::text as count from ingest_deliveries where id = ${delivery.id}`;
+        return count;
+      };
+      seen = { owner: await countAs(owner), other: await countAs(other) };
+      throw forcedRollback;
+    })
+    .catch((error: unknown) => {
+      if (error !== forcedRollback) throw error;
+    });
+  assert(
+    "rf368-1. supabase_realtime carries ingest_deliveries, anon reads none of its columns, and only the owner reads a delivery",
+    published && !anonReads && seen.owner === "1" && seen.other === "0",
+    `published ${published}, anon reads ${anonReads}, owner sees ${seen.owner}, another person sees ${seen.other}`,
+  );
 }
 
 // Wrapped in an async IIFE (not top-level await) so the runner can transpile
