@@ -895,7 +895,7 @@ test("«Cambios» lists the versions Claude saved against the one before, and «
   await save(dana, { title: "Etiquetada dos", body: "#comun" });
   const facets = await asPerson(dana, (tx) => tx.execute<{ folders: string[]; tags: { tag: string; count: number }[] }>(facetsSql()).then((rows) => rows[0]));
   assert.deepEqual(facets.tags, [{ tag: "comun", count: 2 }, { tag: "rara", count: 1 }]);
-  assert.deepEqual(facets.folders, ["Proyectos"]);
+  assert.deepEqual(facets.folders, ["Diario", "Proyectos"]);
 
   const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
   assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);
