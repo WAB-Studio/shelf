@@ -973,7 +973,8 @@ async function pathnameHeaderSuite(): Promise<void> {
       headers: { cookie, "x-pathname": claimed },
     });
 
-  const noFund = title("common.noFundTitle");
+  // As drawn text: the client messages carry every string, the sentence included, on every page.
+  const noFund = `>${title("common.noFundTitle")}<`;
   const refusedStill = await forged(`/${LOCALE}/settings/members`, `/${LOCALE}/inbox`);
   assert(
     next("a forged x-pathname does not lift the members refusal"),
