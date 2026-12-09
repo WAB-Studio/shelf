@@ -77,3 +77,23 @@
   font-variant-numeric: tabular-nums;
   color: var(--gray-12);
 }
+
+/* With the figure first, a phone reads title, figure, then the actions; from the desktop band the actions return to
+   the title's row. */
+.header[data-figure-first] .figure {
+  order: 1;
+}
+
+.header[data-figure-first] .actions {
+  order: 2;
+}
+
+@media (min-width: 1024px) {
+  .header[data-figure-first] .figure {
+    order: 3;
+  }
+
+  .header[data-figure-first] .actions {
+    order: 0;
+  }
+}

@@ -44,6 +44,8 @@ import { budgetPercent, budgetTotals } from "@/lib/fund/glance";
 import { useMoneyText } from "@/lib/use-privacy";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
+const PERIOD_KEY = { weekly: "periodWeekly", monthly: "periodMonthly", yearly: "periodYearly" } as const;
+
 // The subject of a menu action, not a dialog's own field state: closing any of
 // the dialogs below clears this, and reopening one always names a budget.
 type RowAction =
@@ -153,6 +155,7 @@ export function BudgetsScreen({
     spentCents: budget.spentCents,
     limitCents: budget.limitCents,
     remainingCents: budget.remainingCents,
+    period: budget.period,
     thresholdPct: budget.thresholdPct,
     overThreshold: budget.overThreshold,
     overspent: budget.overspent,
@@ -180,6 +183,11 @@ export function BudgetsScreen({
     );
   }
 
+  const totals = budgetTotals(budgets);
+  const mixedPeriods = new Set(totals.map((total) => total.period)).size > 1;
+  // Which currency a figure counts is said only when the list holds more than one (RF-124).
+  const manyCurrencies = new Set(budgets.map((budget) => budget.currency)).size > 1;
+
   const addButton = (
     <Button type="button" onClick={() => setFormTarget("new")}>
       <Plus size={16} />
@@ -190,22 +198,26 @@ export function BudgetsScreen({
   return (
     <Flex direction="column" gap="4">
       <ScreenHeader
+        figureFirst
         title={t("title")}
         meta={hasGroup ? <FundChip label={tKey("fund.label")} /> : undefined}
         figure={
           !archived && budgets.length > 0
-            ? budgetTotals(budgets)
-                .map((total) =>
-                  total.spentCents > total.limitCents
-                    ? t("headlineOver", {
-                        over: figureOf(total.spentCents - total.limitCents, total.currency),
-                        limit: figureOf(total.limitCents, total.currency),
-                      })
-                    : t("headlineLeft", {
-                        left: figureOf(total.limitCents - total.spentCents, total.currency),
-                        limit: figureOf(total.limitCents, total.currency),
-                      }),
-                )
+            ? totals
+                .map((total) => {
+                  const line =
+                    total.spentCents > total.limitCents
+                      ? t("headlineOver", {
+                          over: figureOf(total.spentCents - total.limitCents, total.currency),
+                          limit: figureOf(total.limitCents, total.currency),
+                        })
+                      : t("headlineLeft", {
+                          left: figureOf(total.limitCents - total.spentCents, total.currency),
+                          limit: figureOf(total.limitCents, total.currency),
+                        });
+                  // A week's or a year's limit is no part of the month's: each has its own line, named.
+                  return mixedPeriods ? `${t(PERIOD_KEY[total.period])}: ${line}` : line;
+                })
                 .join(" · ")
             : undefined
         }
@@ -228,10 +240,12 @@ export function BudgetsScreen({
           </SegmentedControl.Item>
         </SegmentedControl.Root>
 
-        <MonthStepper
-          month={month}
-          onChange={(next) => pushQuery(next, archived)}
-        />
+        {!archived && (
+          <MonthStepper
+            month={month}
+            onChange={(next) => pushQuery(next, archived)}
+          />
+        )}
       </Flex>
 
       <Box display={{ initial: "block", lg: "none" }}>
@@ -257,6 +271,7 @@ export function BudgetsScreen({
                 }
                 color={categoryColors.get(budget.categoryId) ?? null}
                 archived={archived}
+                manyCurrencies={manyCurrencies}
                 onEdit={() => setFormTarget(budget)}
                 onArchive={() => setRowAction({ kind: "archive", budget })}
                 onRestore={() => setRowAction({ kind: "restore", budget })}
@@ -355,6 +370,7 @@ function BudgetCard({
   suffix,
   color,
   archived,
+  manyCurrencies,
   onEdit,
   onArchive,
   onRestore,
@@ -365,6 +381,7 @@ function BudgetCard({
   suffix: string | null;
   color: string | null;
   archived: boolean;
+  manyCurrencies: boolean;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -479,11 +496,16 @@ function BudgetCard({
         >
           {status}
         </Text>
-        {/* Which spend the limit counts: the movements booked in this one
-            currency and no other (RF-124). */}
-        <Text size="1" color="gray" wrap="nowrap">
-          {tKey("planning.inCurrency", { currency: budget.currency })}
-        </Text>
+        {(manyCurrencies || budget.period !== "monthly") && (
+          <Text size="1" color="gray" wrap="nowrap">
+            {[
+              budget.period === "monthly" ? null : t(PERIOD_KEY[budget.period]),
+              manyCurrencies ? budget.currency : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        )}
       </Flex>
     </Flex>
   );

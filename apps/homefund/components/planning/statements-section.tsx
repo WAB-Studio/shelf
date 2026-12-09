@@ -32,14 +32,14 @@ import { useActionErrorToast } from "@/lib/use-action-toast";
 import { civilDateToDate } from "@/lib/dates";
 
 const STATEMENT_WIDTHS = {
-  period: "minmax(0, 1fr)",
-  cutOff: "110px",
-  dueDate: "110px",
-  balance: "140px",
-  minimum: "130px",
-  interest: "130px",
-  fees: "130px",
-  gap: "140px",
+  period: "minmax(96px, 1fr)",
+  cutOff: "90px",
+  dueDate: "90px",
+  balance: "120px",
+  minimum: "110px",
+  interest: "110px",
+  fees: "110px",
+  gap: "120px",
 } as const;
 
 /**
@@ -277,6 +277,7 @@ export function StatementsSection({
           rows={statements}
           rowKey={(statement) => statement.id}
           empty={emptyState}
+          columnGap="12px"
         />
       </Box>
 

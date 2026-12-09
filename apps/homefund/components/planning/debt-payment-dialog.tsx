@@ -22,8 +22,8 @@ import {
   FieldMessage,
   Flex,
   Money,
-  SegmentedControl,
   Select,
+  StackedSegmentedControl,
   Spinner,
   Text,
   TextLink,
@@ -110,6 +110,12 @@ export function paymentDebtOf(row: {
 
 export type PaymentSource = PayFromAccount;
 
+// A debt is paid from an account that settles in its own currency; with none, every asset is offered and says its currency.
+function sourcesFor(payFrom: PaymentSource[], currency: CurrencyCode): { sources: PaymentSource[]; tagged: boolean } {
+  const same = payFrom.filter((account) => account.currency === undefined || account.currency === currency);
+  return same.length > 0 ? { sources: same, tagged: false } : { sources: payFrom, tagged: true };
+}
+
 export function DebtPaymentDialog({
   open,
   onOpenChange,
@@ -180,7 +186,6 @@ function PaymentForm({
       : totalCents > 0
         ? "total"
         : "other";
-  const [choice, setChoice] = useState<Choice>(firstChoice);
   const firstAmount =
     firstChoice === "minimum"
       ? preset(minimumCents)
@@ -190,6 +195,17 @@ function PaymentForm({
           ? preset(instalmentCents)
           : "";
 
+  // The first source that covers what is preselected, else the fullest one with the amount left for the person to
+  // type: a figure that overdraws the account is never written for them.
+  const { sources, tagged } = sourcesFor(payFrom, currency);
+  const wanted = firstAmount === "" ? null : parseAmount(firstAmount);
+  const covering = wanted === null ? undefined : sources.find((account) => account.balanceCents >= wanted);
+  const startSource = covering ?? [...sources].sort((a, b) => b.balanceCents - a.balanceCents)[0];
+  const startAmount = wanted === null || covering ? firstAmount : "";
+
+  // With nothing preselected the choice says so, rather than naming a figure the amount does not hold.
+  const [choice, setChoice] = useState<Choice>(startAmount === "" && wanted !== null ? (loan ? "extra" : "other") : firstChoice);
+
   // One key per opening: a payment sent again after a lost answer carries the same one, and
   // the form unmounts on close, so the next opening mints its own.
   const [requestRef] = useState(() => crypto.randomUUID());
@@ -197,11 +213,11 @@ function PaymentForm({
   const form = useForm<RecordDebtPaymentInput>({
     resolver: zodResolver(recordDebtPaymentSchema),
     defaultValues: {
-      fromAccountId: payFrom[0]?.id ?? "",
+      fromAccountId: startSource?.id ?? "",
       // The destination is fixed, never a control: it is the debt the caller
       // opened this on.
       toAccountId: debt.accountId,
-      amount: firstAmount,
+      amount: startAmount,
       occurredAt: todayInBogota(),
     },
   });
@@ -352,9 +368,9 @@ function PaymentForm({
                   />
                 </FieldControl>
                 <Select.Content position="popper">
-                  {payFrom.map((account) => (
+                  {sources.map((account) => (
                     <Select.Item key={account.id} value={account.id}>
-                      {account.name}
+                      {tagged && account.currency ? `${account.name} · ${account.currency}` : account.name}
                     </Select.Item>
                   ))}
                 </Select.Content>
@@ -366,7 +382,8 @@ function PaymentForm({
 
         <Field>
           <FieldLabel id="debt-payment-choice-label">{t("howMuchLabel")}</FieldLabel>
-          <SegmentedControl.Root
+          <StackedSegmentedControl.Root
+            wrap
             size="3"
             value={choice}
             onValueChange={(next) => choose(next as Choice)}
@@ -375,29 +392,29 @@ function PaymentForm({
           >
             {loan ? (
               <>
-                <SegmentedControl.Item value="instalment">
+                <StackedSegmentedControl.Item value="instalment">
                   {instalmentCents === null
                     ? t("choiceInstalment")
                     : t("choiceInstalmentOf", { amount: moneyText(instalmentCents, currency, locale) })}
-                </SegmentedControl.Item>
-                <SegmentedControl.Item value="extra">{t("choiceExtra")}</SegmentedControl.Item>
+                </StackedSegmentedControl.Item>
+                <StackedSegmentedControl.Item value="extra">{t("choiceExtra")}</StackedSegmentedControl.Item>
               </>
             ) : (
               <>
                 {minimumCents > 0 && (
-                  <SegmentedControl.Item value="minimum">
+                  <StackedSegmentedControl.Item value="minimum">
                     {t("choiceMinimum", { amount: moneyText(minimumCents, currency, locale) })}
-                  </SegmentedControl.Item>
+                  </StackedSegmentedControl.Item>
                 )}
                 {totalCents > 0 && (
-                  <SegmentedControl.Item value="total">
+                  <StackedSegmentedControl.Item value="total">
                     {t("choiceTotal", { amount: moneyText(totalCents, currency, locale) })}
-                  </SegmentedControl.Item>
+                  </StackedSegmentedControl.Item>
                 )}
-                <SegmentedControl.Item value="other">{t("choiceOther")}</SegmentedControl.Item>
+                <StackedSegmentedControl.Item value="other">{t("choiceOther")}</StackedSegmentedControl.Item>
               </>
             )}
-          </SegmentedControl.Root>
+          </StackedSegmentedControl.Root>
           {!loan && debt.minimumPaid && (
             <Text size="2" color="gray">
               {t("minimumAlreadyPaid")}
@@ -508,7 +525,7 @@ function PaymentForm({
             </Dialog.Close>
             <Button type="submit" disabled={isPending}>
               {isPending && <Spinner />}
-              {t("paymentSave")}
+              {t(loan ? "paymentSaveLoan" : "paymentSaveCard")}
             </Button>
           </Flex>
         </Field>

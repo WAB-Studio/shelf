@@ -920,26 +920,7 @@
     }
   },
   "planning": {
-    "title": "Planning",
-    "inCurrency": "in {currency}",
-    "budgetsTitle": "Budgets",
-    "budgetsSummary": "{count, plural, =0 {No active budgets} one {# active · {spent} of {limit} this month} other {# active · {spent} of {limit} this month}}",
-    "goalsTitle": "Savings goals",
-    "goalsSummary": "{count, plural, =0 {No goals} one {# goal · {saved} set aside} other {# goals · {saved} set aside}}",
-    "noConcept": "No concept",
-    "debtsTitle": "Debts",
-    "debtsSummary": "{total} · next payment on {date}",
-    "debtsSummaryNoDate": "{total} in debts",
-    "debtsEmpty": "No debts",
-    "nav": "Planning sections",
-    "over": "Over",
-    "spentOf": "{spent} of {limit}",
-    "goalLeft": "{amount} to go",
-    "goalLeftPace": "{amount} to go · {pace}/mo",
-    "debtsNext": "Next payment on {date}",
-    "upcomingTitle": "Coming up",
-    "upcomingEmpty": "Nothing coming up",
-    "upcomingSummary": "Next · {concept} on {date}"
+    "inCurrency": "in {currency}"
   },
   "budgets": {
     "ofLimit": " / {amount}",
@@ -984,15 +965,10 @@
     "deleted": "Budget deleted.",
     "tableCategory": "Category",
     "tableProgress": "Progress",
-    "tableStatus": "Status",
     "tableSpent": "Spent",
     "tableLimit": "Limit",
     "tableRemaining": "Left",
-    "tableTotal": "Total",
-    "tableNearLimit": "Warns at {threshold}%",
-    "tableOverspent": "Over",
     "tableProgressLabel": "{name}: {amount} of {limit}, {pct} percent",
-    "tableTotalProgressLabel": "Total: {amount} of {limit}, {pct} percent",
     "errors": {
       "limitRequired": "Enter a limit.",
       "limitInvalid": "Enter a valid limit.",
@@ -1029,7 +1005,6 @@
     "contribute": "Add",
     "contributeTitle": "Add to {name}",
     "amountLabel": "Amount",
-    "virtualHint": "Goals are a virtual envelope: you set money aside without taking it out of your accounts.",
     "emptyTitle": "No goals yet",
     "emptyDescription": "Create the first one to set money aside toward a target.",
     "activeTab": "Active",
@@ -1047,20 +1022,15 @@
     "updated": "Goal updated.",
     "deleted": "Goal deleted.",
     "contributed": "Amount added.",
-    "listMeta": "{count, plural, =1 {# goal} other {# goals}}",
-    "savedOf": "set aside of",
     "tableGoal": "Goal",
     "tableProgress": "Progress",
     "tablePace": "Pace",
-    "tableRemaining": "Left",
-    "tableTotal": "Total",
     "perMonth": "/mo",
     "paceOnTrack": "On track",
     "paceBehind": "Behind",
     "paceReached": "Reached",
     "paceNoDate": "No date",
     "progressLabel": "{name}: {amount} set aside, {pct} percent of the goal",
-    "totalProgressLabel": "Total set aside: {saved} of {target}, {pct} percent",
     "pageRange": "{from}–{to} of {total}",
     "previousPage": "Previous",
     "nextPage": "Next",
@@ -1086,7 +1056,9 @@
       "contributionInvalid": "That contribution is not valid.",
       "scopeViolation": "The account does not belong to the same scope as the goal."
     },
-    "headlineSaved": "Set aside"
+    "headline": "Saved {saved} of {target}",
+    "overdueSince": "Late · was due {date}",
+    "tableTarget": "Target"
   },
   "plannedPayments": {
     "title": "Planned payments",
@@ -1169,10 +1141,8 @@
   },
   "upcoming": {
     "title": "Coming up",
-    "cardMinimum": "Statement total; minimum {minimum}",
-    "cardTotalOnly": "Statement total",
-    "cardNoStatement": "Its statement is missing: this is the card’s payment day",
-    "loanOverdue": "Installment {number} overdue · {amount} · was due {date}",
+    "cardMinimum": "Minimum {minimum}",
+    "cardNoStatement": "Statement missing",
     "loanNumber": "Cuota {number} of {count}",
     "add": "Add",
     "emptyTitle": "Nothing coming up yet",
@@ -1182,7 +1152,6 @@
       "loan": "Loan cuota",
       "payment": "Payment",
       "income": "Coming to you",
-      "subscription": "Subscription",
       "repeat": {
         "weekly": "Repeats {n, plural, one {every week} other {every # weeks}}",
         "monthly": "Repeats {n, plural, one {every month} other {every # months}}",
@@ -1193,10 +1162,8 @@
     "late": {
       "debt": "Overdue",
       "payment": "Overdue",
-      "income": "Should have arrived",
-      "subscription": "Should have been charged and has not shown up"
+      "income": "Should have arrived"
     },
-    "estimate": "Estimated from {count, plural, one {# earlier charge} other {# earlier charges}}",
     "act": {
       "pay": "Pay",
       "arrived": "It arrived",
@@ -1205,8 +1172,7 @@
         "monthly": "Skip this month",
         "yearly": "Skip this year"
       },
-      "edit": "Edit",
-      "seeMovements": "See movements"
+      "edit": "Edit"
     },
     "menu": {
       "pause": "Pause",
@@ -1278,11 +1244,15 @@
       "hintReceive": "It counts as received only when an income of about this amount reaches that account, whether you note it or it arrives through the Inbox.",
       "hintRepeat": "The movements create themselves and stay marked as automatic until you confirm them."
     },
-    "cadence": {
-      "monthly": "Every month",
-      "weekly": "Every week"
+    "cardMinimumPaid": "Minimum paid",
+    "skipConfirm": "{name} moves from {from} to {to}. You can undo it afterwards.",
+    "columns": {
+      "date": "Date",
+      "name": "Name",
+      "account": "Account",
+      "amount": "Amount"
     },
-    "subscriptionsLine": "Subscriptions: {amount} a month"
+    "loanOverdue": "Instalment {number} overdue · {amount} · was due {date}"
   },
   "recurringRules": {
     "title": "Recurring",
@@ -1388,7 +1358,7 @@
     "nextInstalment": "Installment {number} · {amount} · {date}",
     "instalmentOverdue": "Installment {number} overdue, was due",
     "instalmentNumber": "Installment {number}",
-    "minimumPaidMonth": "Minimum for {month} paid",
+    "minimumPaidMonth": "Minimum paid",
     "owesForeign": "You owe {amount}",
     "toBill": "(≈ {amount} to be billed)",
     "minimumPayment": "Minimum payment",
@@ -1398,7 +1368,7 @@
     "revolvingMeta": "Revolving · {rate}% E.A.",
     "paidBy": "Paid by {person}",
     "installmentMeta": "Installments",
-    "noTermsMeta": "Balance yes, interest no · rate missing",
+    "noTermsMeta": "Rate missing: no interest is counted",
     "completeTerms": "Complete details",
     "emptyTitle": "No debts yet",
     "emptyDescription": "Record the first one to see what you owe and its interest.",
@@ -1420,10 +1390,7 @@
     "institutionLabel": "Institution",
     "lastFourLabel": "Last four digits",
     "lastFourDescription": "Used to recognize this account in bank alerts.",
-    "listMeta": "{count, plural, =1 {# debt} other {# debts}} · next payment on {date}",
-    "listMetaNoPayment": "{count, plural, =1 {# debt} other {# debts}}",
     "tileTotal": "Total debt",
-    "tileTotalNote": "{count, plural, =1 {# obligation} other {# obligations}}",
     "tileMonthlyInterest": "Monthly interest",
     "tileNoInterest": "No interest",
     "tileNoNextPayment": "No scheduled installments",
@@ -1460,8 +1427,8 @@
       "rate": "Rate",
       "save": "Save amount",
       "saved": "Billed amount saved.",
-      "empty": "No purchases in another currency to settle.",
-      "replacedEstimate": "Replaces the estimate."
+      "replacedEstimate": "Replaces the estimate.",
+      "rateValue": "{rate} {billed} per {spent}"
     },
     "errors": {
       "beforeReconciliation": "You already reconciled this account after that purchase: confirm it from the reconciliation.",
@@ -1511,7 +1478,11 @@
     "cupoTotalHint": "The total limit the bank gave you, not the available one.",
     "cupoSave": "Save limit",
     "cupoSaving": "Saving…",
-    "cupoSaved": "Limit saved"
+    "cupoSaved": "Limit saved",
+    "tileTotalAlso": "and {amounts} in other currencies",
+    "tileDue": "Due {date}",
+    "tileDueCutOff": "Due {date} · cut-off {cutOff}",
+    "cupoAdd": "Add limit"
   },
   "deferrals": {
     "title": "Deferred purchases",
@@ -1569,9 +1540,7 @@
     "statementNoneToMinimum": "No statement: record it to see the minimum payment",
     "statementMinimumMissing": "No minimum: neither the terms nor the last statement carry one.",
     "statementInterest": "Interest",
-    "currentPeriod": "Open period",
     "statementsTitle": "Statements",
-    "periodStart": "From",
     "statementsEmpty": "No closed statements yet.",
     "statementsEmptyRecord": "Record the first statement by hand.",
     "statementRecord": "Record statement",
@@ -1639,7 +1608,9 @@
       "startDateInvalid": "Choose a valid date.",
       "startDateRequired": "Choose a date.",
       "toAccountInvalid": "Choose the debt you are paying down."
-    }
+    },
+    "paymentSaveCard": "Pay card",
+    "paymentSaveLoan": "Pay instalment"
   },
   "session": {
     "label": "Keep me signed in",

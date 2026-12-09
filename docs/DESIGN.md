@@ -1041,3 +1041,36 @@ Se construye con estas palabras, sin tablero previo.
 - Under the grid, one gray line with a key icon, «Credenciales y envío por API: N activas», and a ghost button «Ver
   credenciales» that reveals the credentials table or cards, «Crear credencial» and «Cómo enviar un movimiento».
 - Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.
+
+## Decisión del 2026-12-09: Planeación sin basura, por el usuario («tanta basura suelta»)
+
+La crítica por capturas halló cifras repetidas, bordes que no alinean y páginas largas sin razón. Se quita lo que no responde a
+una tarea; cada cifra se dice una vez.
+
+- **Se va el mosaico de Planeación.** `/planning` lleva a «Lo que viene». Ninguna página enlaza a `/planning`; el panel de
+  Ajustes lista las cuatro páginas.
+- **«Lo que viene» sin suscripciones detectadas.** Ni filas «Suscripción» ni el botón «Suscripciones: $X al mes». Solo lo que la
+  persona programó (pagos, ingresos esperados, reglas) y el pago de cada tarjeta y crédito, también la tarjeta cuyo mínimo ya
+  está pagado (su total sigue vencido).
+- **A 1280, una tabla de una línea por fila:** Fecha · Nombre (con «lo que es» y lo que pasa, debajo) · Cuenta · Monto, a la
+  derecha, en una columna · una acción de contorno (ámbar si venció) · menú. Cada fila reserva las mismas pistas, así el borde
+  derecho de los montos es uno solo. En el celular, una lista compacta dentro de una sola `Card`: nombre y monto en la
+  primera línea, «fecha · qué es · cuenta» debajo, y un menú cuyo primer renglón es la acción.
+- **«Saltar» pregunta antes:** «Mercado semanal pasa del 30 dic al 6 ene 2027. Después puedes deshacerlo.», con el botón que se
+  llama como la acción.
+- **Deudas:** una sola fila de cuatro fichas. La deuda en otra moneda va en la nota de «Deuda total»; no hay contadores
+  («2 deudas», «2 obligaciones»), ni «Totales por moneda», ni «en COP». «Próximo pago» cuenta la tarjeta con el mínimo pagado
+  por su total. El ícono «Personal» solo existe dentro de un fondo. Los botones del celular son de superficie, sin márgenes
+  negativos, y no se pisan.
+- **El detalle de una deuda** dice el saldo una vez (arriba), el próximo pago con su vencimiento y su corte en una ficha, y no
+  tiene «Periodo abierto». Una tarjeta sin extracto ni cupo lo dice y ofrece «Registrar extracto» o «Agregar cupo»;
+  «Compras en otra moneda» solo aparece con compras por liquidar, y la tasa lleva su unidad.
+- **Presupuestos:** sin columna «Estado» ni fila TOTAL; el color y el signo de «Quedan» llevan el estado. Lo semanal y lo anual
+  tienen su propia línea en el titular, nombrada. Sin «en COP» con una sola moneda. Archivados no tiene selector de mes.
+- **Metas:** el titular dice «Apartado $X de $Y» una vez; columna «Objetivo», sin «Faltan» ni TOTAL. Una meta vencida dice
+  «Atrasada · venció el 9 oct 2026», sin «/mes». La cuenta de una meta solo ofrece cuentas de activo.
+- **«Pagar tarjeta»:** «Pagar desde» ofrece cuentas de la misma moneda; no escribe un monto que sobregire la cuenta; sus
+  opciones bajan de línea en el celular y el botón dice «Pagar tarjeta» (o «Pagar cuota»).
+- **Botones y bordes:** el botón principal de cada pantalla hermana es el sólido; los menús ⋮ quedan dentro del borde de su tabla;
+  en el celular la cifra del titular va debajo del título y las acciones después. El formulario de una tarjeta o un crédito
+  junta en dos columnas, desde el escritorio, lo que va de a dos.

@@ -11,6 +11,8 @@ export type PayFromAccount = {
   name: string;
   balanceCents: number;
   pockets: CoverPocket[];
+  // What the account settles in, where the source of a debt payment has to match the debt's own.
+  currency?: string;
 };
 
 export type PocketCover = {

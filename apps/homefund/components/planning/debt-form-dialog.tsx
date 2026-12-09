@@ -24,6 +24,7 @@ import {
   FieldLabel,
   FieldMessage,
   Flex,
+  Grid,
   SegmentedControl,
   Select,
   Spinner,
@@ -492,6 +493,7 @@ function DebtForm({
           />
         )}
 
+        <Grid columns={{ initial: "1", sm: "2" }} gap="4">
         {isCreate && (
           <Controller
             name="institution"
@@ -548,7 +550,9 @@ function DebtForm({
             )}
           />
         )}
+        </Grid>
 
+        <Grid columns={{ initial: "1", sm: "2" }} gap="4">
         {/* Above the amounts because it decides how they read (RF-121). */}
         {isCreate && (
           <Controller
@@ -596,6 +600,7 @@ function DebtForm({
             )}
           />
         )}
+        </Grid>
 
         {isCreate && (
           <Controller
@@ -637,8 +642,10 @@ function DebtForm({
                 </Field>
               )}
             />
-            {dayField("paymentDueDay", "debt-due-day", t("dueDayLabel"))}
-            {dayField("termMonths", "debt-term", t("termLabel"), t("termHint"))}
+            <Grid columns={{ initial: "1", sm: "2" }} gap="4">
+              {dayField("paymentDueDay", "debt-due-day", t("dueDayLabel"))}
+              {dayField("termMonths", "debt-term", t("termLabel"), t("termHint"))}
+            </Grid>
           </>
         ) : (
           <>
@@ -668,8 +675,10 @@ function DebtForm({
                 </Field>
               )}
             />
-            {dayField("statementCutOffDay", "debt-cut-off-day", t("cutOffDayLabel"))}
-            {dayField("paymentDueDay", "debt-due-day", t("dueDayLabel"))}
+            <Grid columns={{ initial: "1", sm: "2" }} gap="4">
+              {dayField("statementCutOffDay", "debt-cut-off-day", t("cutOffDayLabel"))}
+              {dayField("paymentDueDay", "debt-due-day", t("dueDayLabel"))}
+            </Grid>
 
             {/* The minimum is a fixed amount XOR a percentage: the toggle nulls the
                 value it hides, so only one ever reaches the schema. */}

@@ -56,8 +56,9 @@ test.afterEach(async () => {
   await fixtureSql`delete from categories where id = ${ids.category}`;
 });
 
+// The laptop's table row; the phone's list is one card, which the narrow test below reads whole.
 function row(page: Page): Locator {
-  return page.locator(".rt-Card").filter({ hasText: RULE }).filter({ visible: true });
+  return page.getByRole("row").filter({ hasText: RULE }).filter({ visible: true });
 }
 
 const visibleText = (scopeOf: Locator | Page, text: string) =>

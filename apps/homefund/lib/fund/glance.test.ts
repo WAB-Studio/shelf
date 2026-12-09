@@ -5,6 +5,7 @@ import {
   averageOfActive,
   budgetPercent,
   budgetTotals,
+  goalPastDue,
   CHART_PALETTE,
   categoryChartColor,
   chartColor,
@@ -78,9 +79,27 @@ test("budgetTotals sums per currency and never across them", () => {
     { id: "c", limitCents: 200, spentCents: 10, currency: "COP" },
   ]);
   assert.deepEqual(totals, [
-    { currency: "COP", limitCents: 300, spentCents: 50 },
-    { currency: "USD", limitCents: 50, spentCents: 60 },
+    { currency: "COP", period: "monthly", limitCents: 300, spentCents: 50 },
+    { currency: "USD", period: "monthly", limitCents: 50, spentCents: 60 },
   ]);
+});
+
+test("budgetTotals keeps a weekly budget out of the monthly total", () => {
+  const totals = budgetTotals([
+    { id: "w", limitCents: 50, spentCents: 0, currency: "COP", period: "weekly" },
+    { id: "m", limitCents: 1000, spentCents: 200, currency: "COP", period: "monthly" },
+  ]);
+  assert.deepEqual(totals, [
+    { currency: "COP", period: "monthly", limitCents: 1000, spentCents: 200 },
+    { currency: "COP", period: "weekly", limitCents: 50, spentCents: 0 },
+  ]);
+});
+
+test("goalPastDue is a missed date with the target unmet, never a reached goal or one with no date", () => {
+  assert.equal(goalPastDue({ targetDate: "2026-10-09", reachedTarget: false }, "2026-12-09"), true);
+  assert.equal(goalPastDue({ targetDate: "2026-10-09", reachedTarget: true }, "2026-12-09"), false);
+  assert.equal(goalPastDue({ targetDate: null, reachedTarget: false }, "2026-12-09"), false);
+  assert.equal(goalPastDue({ targetDate: "2026-12-09", reachedTarget: false }, "2026-12-09"), false);
 });
 
 test("dayNet counts income and expense only, per currency", () => {
@@ -138,4 +157,21 @@ test("budgetPercent rounds half up in integer math and reads a no-limit budget b
   assert.equal(budgetPercent(0, 100), 0);
   assert.equal(budgetPercent(5, 0), 100);
   assert.equal(budgetPercent(0, 0), 0);
+});
+
+test("nextDebtPayment leaves out a card whose minimum is paid unless the caller counts its total", () => {
+  const card = {
+    accountId: "visa",
+    currency: "COP",
+    owedCents: 500,
+    minimumPaymentCents: 50,
+    totalDueCents: 400,
+    minimumPaid: true,
+    nextDueDate: "2027-01-05",
+  };
+  assert.equal(nextDebtPayment([card]), null);
+  const next = nextDebtPayment([card], { countMinimumPaid: true });
+  assert.equal(next?.accountId, "visa");
+  assert.equal(next?.amountCents, 400);
+  assert.equal(next?.date, "2027-01-05");
 });

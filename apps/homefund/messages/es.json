@@ -920,26 +920,7 @@
     }
   },
   "planning": {
-    "title": "Planeación",
-    "inCurrency": "en {currency}",
-    "budgetsTitle": "Presupuestos",
-    "budgetsSummary": "{count, plural, =0 {Sin presupuestos activos} one {# activo · {spent} de {limit} este mes} other {# activos · {spent} de {limit} este mes}}",
-    "goalsTitle": "Metas de ahorro",
-    "goalsSummary": "{count, plural, =0 {Sin metas} one {# meta · {saved} apartado} other {# metas · {saved} apartado}}",
-    "noConcept": "Sin concepto",
-    "debtsTitle": "Deudas",
-    "debtsSummary": "{total} · próximo pago el {date}",
-    "debtsSummaryNoDate": "{total} en deudas",
-    "debtsEmpty": "Sin deudas",
-    "nav": "Secciones de planeación",
-    "over": "Superado",
-    "spentOf": "{spent} de {limit}",
-    "goalLeft": "Faltan {amount}",
-    "goalLeftPace": "Faltan {amount} · {pace}/mes",
-    "debtsNext": "Próximo pago el {date}",
-    "upcomingTitle": "Lo que viene",
-    "upcomingEmpty": "Nada por venir",
-    "upcomingSummary": "Próximo · {concept} el {date}"
+    "inCurrency": "en {currency}"
   },
   "budgets": {
     "ofLimit": " / {amount}",
@@ -984,15 +965,10 @@
     "deleted": "Presupuesto eliminado.",
     "tableCategory": "Categoría",
     "tableProgress": "Avance",
-    "tableStatus": "Estado",
     "tableSpent": "Gastado",
     "tableLimit": "Límite",
     "tableRemaining": "Quedan",
-    "tableTotal": "Total",
-    "tableNearLimit": "Aviso al {threshold}%",
-    "tableOverspent": "Superado",
     "tableProgressLabel": "{name}: {amount} de {limit}, {pct} por ciento",
-    "tableTotalProgressLabel": "Total: {amount} de {limit}, {pct} por ciento",
     "errors": {
       "limitRequired": "Escribe un límite.",
       "limitInvalid": "Escribe un límite válido.",
@@ -1029,7 +1005,6 @@
     "contribute": "Aportar",
     "contributeTitle": "Aportar a {name}",
     "amountLabel": "Monto",
-    "virtualHint": "Las metas son un sobre virtual: apartas dinero sin sacarlo de tus cuentas.",
     "emptyTitle": "Aún no hay metas",
     "emptyDescription": "Crea la primera para apartar dinero hacia un objetivo.",
     "activeTab": "Activas",
@@ -1047,20 +1022,15 @@
     "updated": "Meta actualizada.",
     "deleted": "Meta eliminada.",
     "contributed": "Aporte registrado.",
-    "listMeta": "{count, plural, =1 {# meta} other {# metas}}",
-    "savedOf": "apartado de",
     "tableGoal": "Meta",
     "tableProgress": "Avance",
     "tablePace": "Ritmo",
-    "tableRemaining": "Faltan",
-    "tableTotal": "Total",
     "perMonth": "/mes",
     "paceOnTrack": "Al día",
     "paceBehind": "Atrasada",
     "paceReached": "Cumplida",
     "paceNoDate": "Sin fecha",
     "progressLabel": "{name}: {amount} apartado, {pct} por ciento de la meta",
-    "totalProgressLabel": "Total apartado: {saved} de {target}, {pct} por ciento",
     "pageRange": "{from}–{to} de {total}",
     "previousPage": "Anteriores",
     "nextPage": "Siguientes",
@@ -1086,7 +1056,9 @@
       "contributionInvalid": "Ese aporte no es válido.",
       "scopeViolation": "La cuenta no pertenece al mismo ámbito que la meta."
     },
-    "headlineSaved": "Apartado"
+    "headline": "Apartado {saved} de {target}",
+    "overdueSince": "Atrasada · venció el {date}",
+    "tableTarget": "Objetivo"
   },
   "plannedPayments": {
     "title": "Pagos planificados",
@@ -1169,10 +1141,8 @@
   },
   "upcoming": {
     "title": "Lo que viene",
-    "cardMinimum": "Total del extracto; mínimo {minimum}",
-    "cardTotalOnly": "Total del extracto",
-    "cardNoStatement": "Falta su extracto: esta es la fecha de pago de la tarjeta",
-    "loanOverdue": "Cuota {number} vencida · {amount} · venció el {date}",
+    "cardMinimum": "Mínimo {minimum}",
+    "cardNoStatement": "Falta su extracto",
     "loanNumber": "Cuota {number} de {count}",
     "add": "Agregar",
     "emptyTitle": "Aún no tienes nada por venir",
@@ -1182,7 +1152,6 @@
       "loan": "Cuota del crédito",
       "payment": "Pago",
       "income": "Te llega",
-      "subscription": "Suscripción",
       "repeat": {
         "weekly": "Se repite {n, plural, one {cada semana} other {cada # semanas}}",
         "monthly": "Se repite {n, plural, one {cada mes} other {cada # meses}}",
@@ -1193,10 +1162,8 @@
     "late": {
       "debt": "Venció",
       "payment": "Venció",
-      "income": "Debió llegar",
-      "subscription": "Debió cobrarse y aún no aparece"
+      "income": "Debió llegar"
     },
-    "estimate": "Estimado con {count, plural, one {# cobro anterior} other {# cobros anteriores}}",
     "act": {
       "pay": "Pagar",
       "arrived": "Ya llegó",
@@ -1205,8 +1172,7 @@
         "monthly": "Saltar este mes",
         "yearly": "Saltar este año"
       },
-      "edit": "Editar",
-      "seeMovements": "Ver movimientos"
+      "edit": "Editar"
     },
     "menu": {
       "pause": "Pausar",
@@ -1278,11 +1244,15 @@
       "hintReceive": "Se da por recibido solo cuando entra un ingreso de cerca de este monto a esa cuenta, sea que lo anotes tú o llegue por la Bandeja.",
       "hintRepeat": "Los movimientos se crean solos y quedan marcados como automáticos hasta que los confirmes."
     },
-    "cadence": {
-      "monthly": "Cada mes",
-      "weekly": "Cada semana"
+    "cardMinimumPaid": "Mínimo pagado",
+    "skipConfirm": "{name} pasa del {from} al {to}. Después puedes deshacerlo.",
+    "columns": {
+      "date": "Fecha",
+      "name": "Nombre",
+      "account": "Cuenta",
+      "amount": "Monto"
     },
-    "subscriptionsLine": "Suscripciones: {amount} al mes"
+    "loanOverdue": "Cuota {number} vencida · {amount} · venció el {date}"
   },
   "recurringRules": {
     "title": "Recurrentes",
@@ -1388,7 +1358,7 @@
     "nextInstalment": "Cuota {number} · {amount} · {date}",
     "instalmentOverdue": "Cuota {number} vencida, venció el",
     "instalmentNumber": "Cuota {number}",
-    "minimumPaidMonth": "Mínimo de {month} pagado",
+    "minimumPaidMonth": "Mínimo pagado",
     "owesForeign": "Debes {amount}",
     "toBill": "(≈ {amount} por facturar)",
     "minimumPayment": "Pago mínimo",
@@ -1398,7 +1368,7 @@
     "revolvingMeta": "Rotativo · {rate} % E.A.",
     "paidBy": "Lo paga {person}",
     "installmentMeta": "A cuotas",
-    "noTermsMeta": "Saldo sí, interés no · falta la tasa",
+    "noTermsMeta": "Falta la tasa: no se cuentan intereses",
     "completeTerms": "Completar datos",
     "emptyTitle": "Aún no hay deudas",
     "emptyDescription": "Registra la primera para ver cuánto debes y su interés.",
@@ -1420,10 +1390,7 @@
     "institutionLabel": "Entidad",
     "lastFourLabel": "Últimos cuatro",
     "lastFourDescription": "Para reconocer esta cuenta en los avisos del banco.",
-    "listMeta": "{count, plural, =1 {# deuda} other {# deudas}} · próximo pago el {date}",
-    "listMetaNoPayment": "{count, plural, =1 {# deuda} other {# deudas}}",
     "tileTotal": "Deuda total",
-    "tileTotalNote": "{count, plural, =1 {# obligación} other {# obligaciones}}",
     "tileMonthlyInterest": "Interés mensual",
     "tileNoInterest": "Sin interés",
     "tileNoNextPayment": "Sin cuotas programadas",
@@ -1460,8 +1427,8 @@
       "rate": "Tasa",
       "save": "Guardar monto",
       "saved": "Monto facturado guardado.",
-      "empty": "No hay compras en otra moneda por liquidar.",
-      "replacedEstimate": "Reemplaza el estimado."
+      "replacedEstimate": "Reemplaza el estimado.",
+      "rateValue": "{rate} {billed} por {spent}"
     },
     "errors": {
       "beforeReconciliation": "Ya cuadraste esta cuenta después de esa compra: confírmala desde el cuadre.",
@@ -1511,7 +1478,11 @@
     "cupoTotalHint": "El cupo total que te dio el banco, no el disponible.",
     "cupoSave": "Guardar cupo",
     "cupoSaving": "Guardando…",
-    "cupoSaved": "Cupo guardado"
+    "cupoSaved": "Cupo guardado",
+    "tileTotalAlso": "y {amounts} en otras monedas",
+    "tileDue": "Vence {date}",
+    "tileDueCutOff": "Vence {date} · corte {cutOff}",
+    "cupoAdd": "Agregar cupo"
   },
   "deferrals": {
     "title": "Compras diferidas",
@@ -1569,9 +1540,7 @@
     "statementNoneToMinimum": "Sin extracto: regístralo para ver el pago mínimo",
     "statementMinimumMissing": "Sin mínimo: ni los términos ni el último extracto lo traen.",
     "statementInterest": "Interés",
-    "currentPeriod": "Periodo abierto",
     "statementsTitle": "Extractos",
-    "periodStart": "Desde",
     "statementsEmpty": "Todavía no hay extractos cerrados.",
     "statementsEmptyRecord": "Registra el primer extracto a mano.",
     "statementRecord": "Registrar extracto",
@@ -1639,7 +1608,9 @@
       "startDateInvalid": "Elige una fecha válida.",
       "startDateRequired": "Elige una fecha.",
       "toAccountInvalid": "Elige la deuda que vas a abonar."
-    }
+    },
+    "paymentSaveCard": "Pagar tarjeta",
+    "paymentSaveLoan": "Pagar cuota"
   },
   "session": {
     "label": "Mantener la sesión abierta",

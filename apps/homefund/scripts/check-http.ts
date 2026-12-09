@@ -168,7 +168,13 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
     },
     { path: `/${LOCALE}/reports`, status: 200, title: title("reports.title") },
     { path: `/${LOCALE}/reports/review`, status: 200, title: title("review.entry") },
-    { path: `/${LOCALE}/planning`, status: 200, title: title("planning.title") },
+    {
+      path: `/${LOCALE}/planning`,
+      status: 200,
+      title: title("upcoming.title"),
+      landsOn: `/${LOCALE}/planning/upcoming`,
+      why: "Planeación's hub was removed; it opens on «Lo que viene»",
+    },
     {
       path: `/${LOCALE}/planning/budgets`,
       status: 200,

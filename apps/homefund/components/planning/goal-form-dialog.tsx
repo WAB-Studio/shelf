@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -284,7 +283,9 @@ function GoalForm({
                 </FieldControl>
                 <Select.Content position="popper">
                   <Select.Item value={NONE}>{t("accountNone")}</Select.Item>
-                  {options.accounts.map((account) => (
+                  {options.accounts
+                    .filter((account) => account.kind === "asset")
+                    .map((account) => (
                     <Select.Item key={account.id} value={account.id}>
                       {account.name}
                     </Select.Item>
@@ -330,13 +331,6 @@ function GoalForm({
             )}
           />
         )}
-
-        <Callout.Root color="jade" variant="soft">
-          <Callout.Icon>
-            <Info size={16} aria-hidden />
-          </Callout.Icon>
-          <Callout.Text>{t("virtualHint")}</Callout.Text>
-        </Callout.Root>
 
         {stale && (
           <Callout.Root color="red" variant="soft" role="alert">
