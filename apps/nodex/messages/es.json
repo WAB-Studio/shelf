@@ -145,7 +145,8 @@
     "related": "{count, plural, =0 {Conectadas} other {Conectadas · #}}",
     "noRelated": "Esta nota no enlaza a otra ni otra la enlaza todavía.",
     "sameFolder": "Más en {folder}",
-    "allNotes": "Ver todas las notas"
+    "allNotes": "Ver todas las notas",
+    "seeAll": "Ver las {count} de {folder}"
   },
   "today": {
     "empty": "Nada todavía hoy.",
@@ -395,9 +396,9 @@
       "entry": "La línea a agregar, sin saltos.",
       "newTitle": "El título nuevo.",
       "baseVersionRename": "La versión que leíste de la nota.",
-    "secretLabel": "Nombre del secreto, por ejemplo «Wi-Fi de la casa».",
-    "secretValue": "El valor del secreto.",
-    "secretNote": "Título o id de la nota a la que pertenece el secreto."
+      "secretLabel": "Nombre del secreto, por ejemplo «Wi-Fi de la casa».",
+      "secretValue": "El valor del secreto.",
+      "secretNote": "Título o id de la nota a la que pertenece el secreto."
     },
     "errors": {
       "unauthorized": "Esta llave no abre Nodex.",
