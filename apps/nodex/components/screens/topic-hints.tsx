@@ -9,8 +9,9 @@ import { Button, Notice, Row, Text } from "@/components/ui";
 
 type Hint = { id: string; title: string };
 
-// RC-56: «Posible contradicción con [[Y]]» and its two answers; the page re-reads once one is given.
-export function TopicHints({ noteId, hints }: { noteId: string; hints: Hint[] }) {
+// RC-56: «Posible contradicción con [[Y]]» and its two answers; the page re-reads once one is given. `about` names the note
+// when the screen is not that note's own (RC-60), and then the answer says which note replaces which.
+export function TopicHints({ noteId, hints, about }: { noteId: string; hints: Hint[]; about?: string }) {
   const t = useTranslations("note");
   const router = useRouter();
   const [failed, setFailed] = useState(false);
@@ -32,9 +33,9 @@ export function TopicHints({ noteId, hints }: { noteId: string; hints: Hint[] })
   return (
     <>
       {hints.map((hint) => (
-        <Notice key={hint.id} warn text={t("hintTitle")} links={[{ href: `/notas/${hint.id}`, label: hint.title }]}>
+        <Notice key={hint.id} warn text={about ? t("hintAbout", { title: about }) : t("hintTitle")} links={[{ href: `/notas/${hint.id}`, label: hint.title }]}>
           <Row>
-            <Button variant="soft" disabled={pending} onClick={() => answer(replaceFromHint, hint.id)}>{t("hintReplaces")}</Button>
+            <Button variant="soft" disabled={pending} onClick={() => answer(replaceFromHint, hint.id)}>{about ? t("hintReplacesNamed", { title: about }) : t("hintReplaces")}</Button>
             <Button variant="soft" disabled={pending} onClick={() => answer(dismissFromHint, hint.id)}>{t("hintDismiss")}</Button>
           </Row>
         </Notice>

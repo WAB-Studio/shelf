@@ -79,13 +79,17 @@ export function Panel({ children }: { children: ReactNode }) {
 
 // A notice above a note (RC-56): a sentence and the notes it names as links, a `warn` one in the amber of a decision pending,
 // its answers as `children`.
-export function Notice({ text, links, warn, children }: { text: string; links?: { href: string; label: string }[]; warn?: boolean; children?: ReactNode }) {
+// A link may say a word first (`before`): «enlaza a», «reemplazada por».
+export function Notice({ text, links, warn, children }: { text: string; links?: { href: string; label: string; before?: string }[]; warn?: boolean; children?: ReactNode }) {
   return (
     <section className={warn ? styles.noticeWarn : styles.notice} role={warn ? "alert" : "note"}>
       <p className={styles.noticeText}>
         {text}
         {links?.map((link) => (
-          <Link key={link.href} href={link.href} className={styles.noticeLink}>{link.label}</Link>
+          <span key={link.href}>
+            {link.before ? ` ${link.before}` : null}
+            <Link href={link.href} className={styles.noticeLink}>{link.label}</Link>
+          </span>
         ))}
       </p>
       {children}

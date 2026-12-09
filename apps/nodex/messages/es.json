@@ -210,7 +210,9 @@
     "tags": "Etiquetas de la nota",
     "trashed": "«{title}» · Movida a la papelera",
     "undo": "Deshacer",
-    "undoFailed": "No se pudo deshacer. Búscala en la papelera."
+    "undoFailed": "No se pudo deshacer. Búscala en la papelera.",
+    "hintAbout": "En «{title}»: posible contradicción con",
+    "hintReplacesNamed": "«{title}» la reemplaza"
   },
   "newNote": {
     "title": "Nueva nota",
@@ -426,6 +428,33 @@
     "answers": {
       "cut": "La respuesta se cortó por su tamaño: afina con carpeta, etiqueta o búsqueda.",
       "tooLarge": "La respuesta pasa de 60 000 caracteres y no se pudo enviar."
+    }
+  },
+  "changes": {
+    "intro": "Lo que Claude escribió en los últimos 14 días, lo más nuevo primero.",
+    "empty": "Claude no ha escrito nada en los últimos 14 días.",
+    "created": "creada por Claude · {when}",
+    "edited": "editada por Claude · {when}",
+    "diff": "Líneas cambiadas",
+    "seeAll": "Ver todo",
+    "noText": "Sin cambios de texto.",
+    "today": "Hoy",
+    "yesterday": "Ayer"
+  },
+  "review": {
+    "title": "Por revisar · {count}",
+    "stale": "{lines, plural, one {# línea} other {# líneas}} sin tocar desde {since} en",
+    "replacedLinks": "enlaza a",
+    "replacedBy": "reemplazada por",
+    "pending": "Enlaces a notas que no existen, en",
+    "mail": {
+      "subject": "Nodex: {count, plural, one {# cosa por revisar} other {# cosas por revisar}}",
+      "intro": "{count, plural, one {Hay # cosa que pide una mirada en tu Nodex:} other {Hay # cosas que piden una mirada en tu Nodex:}}",
+      "hint": "• «{title}» y «{other}» podrían contradecirse",
+      "stale": "• «{title}»: {lines, plural, one {# línea} other {# líneas}} sin tocar desde {since}",
+      "replaced": "• «{title}» enlaza a «{replaced}», reemplazada por «{by}»",
+      "pending": "• «{title}» enlaza a notas que no existen: {targets}",
+      "link": "Revísalas aquí: {url}"
     }
   }
 }
