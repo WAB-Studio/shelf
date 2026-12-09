@@ -34,7 +34,6 @@ const stamp = randomUUID().slice(0, 8);
 const SCREEN_FILES = [
   "app/[locale]/(app)/error.tsx",
   "app/[locale]/bienvenida/page.tsx",
-  "components/cash/withdraw-dialog.tsx",
   "components/ingest/delivery-card.tsx",
   "components/ingest/silenced-shapes.tsx",
   "components/onboarding/onboarding-stepper.tsx",

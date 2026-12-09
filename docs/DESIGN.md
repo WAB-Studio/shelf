@@ -1041,3 +1041,34 @@ Se construye con estas palabras, sin tablero previo.
 - Under the grid, one gray line with a key icon, «Credenciales y envío por API: N activas», and a ghost button «Ver
   credenciales» that reveals the credentials table or cards, «Crear credencial» and «Cómo enviar un movimiento».
 - Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.
+
+## Decisión del 2026-12-09: pulido de Inicio, Movimientos, detalle, Bandeja, Reportes y Registrar, por el usuario («tanta basura suelta»)
+
+Cada cifra una vez, cada borde alineado, ninguna página larga para nada. Sustituye lo de «Inicio en líneas cortas» (2026-11-17) que
+aquí se contradice: «En <mes> gastaste», «Viene», «Por pagar» y la tarjeta de tres cifras del mes ya no existen.
+
+- **Inicio.** La tarjeta oscura dice «Tienes en tus cuentas» (una cifra por moneda, el patrimonio debajo a la izquierda) sin
+  «Totales por moneda», sin ojo propio (queda el de la barra lateral y el de la cabecera del teléfono) y sin la insignia «sin revisar».
+  Debajo, «En <mes>»: una línea por moneda, «Entró $3.418.725 · salió $3.828.844 · −$410.119», las tres categorías más grandes en
+  gris (cada una abre sus gastos del mes) y «Ver reportes» en la cabecera. Sin «Ver reportes · Planeación» sueltos, sin «Anota un gasto…»
+  y sin «Retirar efectivo». «Este mes pagas» incluye tarjetas (o «falta su extracto»), cuotas, pagos planeados y corridas de planes;
+  lo vencido va en rojo, «venció el 3 dic». «Por arreglar» sale también en el teléfono y recoge cuenta bajo cero, Bandeja, cuotas cortas,
+  presupuesto superado o cerca, cobro repetido, movimientos automáticos por confirmar, meta atrasada, revisar el mes pasado y cuentas sin
+  cuadrar. Todas las tarjetas llevan el mismo relleno (16 px). A 1024 px o más: la tarjeta oscura, el mes y los movimientos a la
+  izquierda; «Este mes pagas» y «Por arreglar» a la derecha, pegajosos, sin una columna de 1400 px vacíos.
+- **Movimientos.** Un solo encabezado a todo ancho: título grande, la cifra neta con su periodo («Neto de diciembre de 2026», con
+  «, con los filtros» si hay filtros), sin contador. Los filtros en una rejilla de pistas iguales; en el teléfono las pestañas de tipo
+  saltan de línea. La etiqueta es una píldora bajo la descripción; filas de 44 px más un respiro; «Confirmar» en el menú de una fila
+  automática sin confirmar; los pasos de la paginación miden 44 px.
+- **Detalle.** El mismo a 390 y a 1280: monto sobre el icono, descripción (o categoría) como título, tarjeta con cuenta, categoría,
+  fecha, quién lo hizo y quién lo registró («Tú»); sin «Tipo», sin fecha en la cabecera, sin «Nota», sin «total» junto a una sola línea.
+  «Confirmar» es el botón sólido; «Editar» es gris junto a «Eliminar».
+- **Registrar.** Cierra con ✕ al final de la cabecera; la pestaña elegida va rellena a cualquier ancho; sin «−$ 0» antes de escribir;
+  sin «Opcional» en la entrada rápida; «Guardar movimiento» queda fijo al borde inferior de la hoja.
+- **Bandeja.** El vacío empieza en el borde izquierdo del título.
+- **Reportes.** Título a la izquierda y selector de mes debajo, también a la izquierda. «Lo que sobresale en <mes>» aparece sólo
+  cuando algo sobresale (RF-327). Cada gráfico lleva su moneda cuando hay dos; la leyenda sólo lista las series con barra y trae
+  «Promedio $X» (nunca encima de una barra); la nota de los meses vacíos va justo bajo su gráfico. «Gastos por categoría» ocupa el
+  ancho completo sin fondo; cada fila abre los gastos de esa categoría en el mes; un reparto menor a 1 % dice «<1 %» en una pista
+  fija. La barra lleva el color de su icono; una categoría sin color usa uno de la paleta.
+

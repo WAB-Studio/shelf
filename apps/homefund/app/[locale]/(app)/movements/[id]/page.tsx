@@ -43,10 +43,10 @@ export default async function MovementPage(
     getTranslations({ locale }),
     getMovementDeferral(id),
   ]);
-  // «Corregir» in «Revisar el mes» opens the movement with `?review=YYYY-MM`: back leads there (RF-155).
+  // «Corregir» in Reportes' flagged list opens the movement with `?review=YYYY-MM`: back leads there (RF-155).
   const back =
     typeof review === "string" && MONTH_PATTERN.test(review)
-      ? { href: `/reports/review?month=${review}`, label: tr("review.entry") }
+      ? { href: `/reports?month=${review}`, label: tr("review.back") }
       : { href: "/movements", label: tr("transactions.listTitle") };
 
   if (!movement) notFound();

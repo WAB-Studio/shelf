@@ -44,6 +44,7 @@ export function DataTable<Row>({
   footer,
   minWidth,
   columnGap,
+  dense,
 }: {
   label: string;
   // A head inside the frame, over the column headers: what this run of rows is
@@ -68,6 +69,8 @@ export function DataTable<Row>({
   // Space between two tracks, for a table whose end-aligned figure would
   // otherwise run into the column before it. Unset, the tracks abut.
   columnGap?: string;
+  // Rows hold only the 44px target and a hair of air, for a ledger read many to a screen.
+  dense?: boolean;
 }) {
   const groups: DataSection<Row>[] = sections ?? [
     { key: "rows", label: "", rows: rows ?? [] },
@@ -85,6 +88,7 @@ export function DataTable<Row>({
         role="table"
         aria-label={label}
         className={styles.container}
+        data-dense={dense || undefined}
         style={
           {
             "--data-table-columns": columns.map((c) => c.width).join(" "),

@@ -19,7 +19,6 @@ import { TIME_ZONE } from "@/lib/locales";
 import { fixtureSql } from "../scripts/harness/fixtures";
 import { asHarnessUser, clearLedger, readScope, test } from "./global-setup";
 
-const dashboard = messages.dashboard;
 const reports = messages.reports;
 
 const scope = readScope();
@@ -47,9 +46,15 @@ function pesos(cents: number): string {
   return String(cents / 100);
 }
 
-// A dashboard month figure sits under its own label, which carries no digits.
-function monthStat(page: Page, label: string): Locator {
-  return page.getByText(label, { exact: true }).locator("..");
+// The dashboard's month line, whose three figures read «Entró $X · salió $Y · $Z» in that order.
+function monthLine(page: Page): Locator {
+  return page.locator('[data-line="month"]').getByText(/^Entró /).first();
+}
+
+// The three figures of the month line, digits only, in order: income, expense, net.
+async function monthFigures(page: Page): Promise<string[]> {
+  const text = await monthLine(page).innerText();
+  return text.split("·").map((part) => (part.match(/\d/g) ?? []).join(""));
 }
 
 /**
@@ -61,7 +66,7 @@ function monthStat(page: Page, label: string): Locator {
  * already carries.
  */
 function band(page: Page): Locator {
-  return page.locator("main > .rt-Box").filter({ visible: true });
+  return page.locator("main > .rt-Flex > .rt-Box").filter({ visible: true });
 }
 
 // One bar's drawn height against another's. Both are drawn against the same
@@ -143,15 +148,11 @@ test("the dashboard reads the month's income, expense and net, the transfer in n
 }) => {
   await page.goto("/es");
 
-  expect(await digitsOf(monthStat(page, dashboard.monthIncome))).toBe(
+  expect(await monthFigures(page)).toEqual([
     pesos(INCOME_CENTS),
-  );
-  expect(await digitsOf(monthStat(page, dashboard.monthExpense))).toBe(
     pesos(EXPENSE_CENTS),
-  );
-  expect(await digitsOf(monthStat(page, dashboard.monthNet))).toBe(
     pesos(INCOME_CENTS - EXPENSE_CENTS),
-  );
+  ]);
 });
 
 test("the breakdown reads the month's expense under its category", async ({
@@ -270,42 +271,33 @@ test.describe("a +400.000 adjustment this month", () => {
     await dropGapAccounts(booked);
   });
 
-  test("the dashboard's month card reads «Descuadre del mes» +$ 400.000 after the net", async ({
+  test("the dashboard's month card reads «Ajuste por cuadre del mes» +$ 400.000 under the month's line", async ({
     page,
   }) => {
     await page.goto("/es");
 
-    const stat = monthStat(page, ADJUSTMENT_LABEL);
+    const stat = page.locator('[data-line="month"]').getByText(ADJUSTMENT_LABEL);
     await expect(stat).toBeVisible();
 
     // Raw text: the digits alone would pass with the sign and without it.
     expect(flatText(await stat.innerText())).toContain("+$ 400.000");
 
-    const net = await monthStat(page, dashboard.monthNet).boundingBox();
+    const line = await monthLine(page).boundingBox();
     const adjustment = await stat.boundingBox();
-    expect(net).not.toBeNull();
+    expect(line).not.toBeNull();
     expect(adjustment).not.toBeNull();
-    // After «Neto del mes»: on the same row to its right, or on the next row.
-    const after =
-      adjustment!.y > net!.y + net!.height - 1 || adjustment!.x > net!.x + net!.width - 1;
-    expect(after).toBe(true);
+    expect(adjustment!.y).toBeGreaterThan(line!.y);
   });
 
   test.describe("on a 390 px screen", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("the four month stats wrap without overflowing @mobile", async ({ page }) => {
+    test("the month line and its adjustment wrap without overflowing @mobile", async ({ page }) => {
       await page.goto("/es");
 
-      const labels = [
-        dashboard.monthIncome,
-        dashboard.monthExpense,
-        dashboard.monthNet,
-        ADJUSTMENT_LABEL,
-      ];
-      for (const label of labels) {
-        await expect(monthStat(page, label)).toBeVisible();
-        const box = await monthStat(page, label).boundingBox();
+      for (const locator of [monthLine(page), page.locator('[data-line="month"]').getByText(ADJUSTMENT_LABEL)]) {
+        await expect(locator).toBeVisible();
+        const box = await locator.boundingBox();
         expect(box!.x).toBeGreaterThanOrEqual(0);
         expect(box!.x + box!.width).toBeLessThanOrEqual(390);
       }

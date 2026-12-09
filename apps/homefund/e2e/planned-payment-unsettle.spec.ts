@@ -1,6 +1,6 @@
 /**
  * Deleting a movement that settled a planned payment (RF-161): the confirmation names
- * the payment and says it goes back to «Por pagar»; a movement that settled nothing
+ * the payment and says it goes back to «Lo que viene»; a movement that settled nothing
  * keeps the old sentence. Pending holds both buttons, a refusal leaves the dialog and
  * the payment alone, cancelling sends nothing, and confirming puts the payment back
  * among the ones still to pay.
@@ -27,7 +27,7 @@ const scope = readScope();
 
 const NAME = "Matrícula";
 const NAMED_SENTENCE =
-  "Este movimiento saldó «Matrícula». Al eliminarlo, el pago vuelve a «Por pagar».";
+  "Este movimiento saldó «Matrícula». Al eliminarlo, el pago vuelve a «Lo que viene».";
 const PLAIN_SENTENCE = "Esta acción no se puede deshacer.";
 
 let paymentId = "";
@@ -111,7 +111,7 @@ test.describe("the sentence in the confirmation", () => {
 
 test.describe("confirming the delete of a settling movement", () => {
 
-  test("done: the payment is under «Por pagar» again and Lo que viene offers it to pay", async ({
+  test("done: the payment is pending again and Lo que viene offers it to pay", async ({
     page,
   }) => {
     // Kills: a delete that removes the movement and leaves the payment done, so nothing is owed any more.
@@ -126,14 +126,6 @@ test.describe("confirming the delete of a settling movement", () => {
       .poll(async () => (await paymentRow()).status)
       .toBe("pending");
     expect((await paymentRow()).settled_transaction_id).toBeNull();
-
-    await page.goto("/es");
-    await expect(page.getByRole("heading", { name: "Por pagar", level: 2 })).toBeVisible();
-    // The card's own row: «Este mes pagas» and «Viene» may name the same payment in their lines.
-    const dueCard = page
-      .getByRole("heading", { name: "Por pagar", level: 2 })
-      .locator("xpath=ancestor::*[contains(@class, 'rt-Card')][1]");
-    await expect(dueCard.getByRole("link").filter({ hasText: NAME })).toHaveCount(1);
 
     await page.goto("/es/planning/upcoming");
     await expect(

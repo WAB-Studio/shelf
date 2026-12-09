@@ -1,64 +1,65 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import {
   BandCard,
   BandCards,
   BandFigure,
-  BandStats,
-  Badge,
   Button,
+  Card,
   Dialog,
   Disc,
   Flex,
+  Heading,
   Money,
-  PlainLink,
   ProportionBar,
   SummaryBand,
-  TapTarget,
   Text,
+  TextLink,
 } from "@/components/ui";
 import type { MoneyTone } from "@/components/ui";
 import type { MonthAdjustment } from "@/db/queries/home-lines";
 import type { DashboardData } from "@/db/queries/reports/dashboard";
 import type { OwnerNetWorthNamed } from "@/db/queries/reports/dashboard";
-import { PrivacyToggle } from "@/components/fund/privacy-toggle";
-import { Link as LocaleLink } from "@/i18n/navigation";
+import type { CategoryExpense } from "@/db/queries/reports/expenses-by-category";
 import type { CurrencyCode } from "@/lib/currency";
+import { civilDateToDate } from "@/lib/dates";
+import { scopedCategoryName } from "@/lib/fund/category-names";
+import { topWithRest } from "@/lib/fund/glance";
 import type { Holding } from "@/lib/fund/home-lines";
+
+// How many categories the month's line names.
+const TOP_CATEGORIES = 3;
 
 /**
  * The home dashboard's headline: what is in the person's accounts as the big figure, the net worth under it
  * small and opening its sum, over a pill per owner (RF-88), the group counting as one bucket rather than split across its members
- * (RF-67), then this month's income, expense and net. Every figure arrives already
- * derived and stays an integer in the stored scale; the reading is `Money`'s. No
- * per-account balance list lives here.
+ * (RF-67); then the month in one line per currency, «Entró $X · salió $Y · $Z», with its three largest categories
+ * under it, each a way into that category's movements. Every figure arrives already derived and stays an integer in the
+ * stored scale; the reading is `Money`'s. No per-account balance list lives here.
  *
- * Nothing on this screen adds two currencies (RF-124): a fund holding both draws
- * two net-worth figures, two chips for the owner who holds both, and two sets of
- * month figures — each saying which currency it counts.
- *
- * From `md` up the net worth is a band of its own and the month's figures sit in
- * one compact card under it, as display figures; below it the two blocks stack as
- * they always have. The cash withdrawal is a button beside quick entry, not a card.
+ * Nothing on this screen adds two currencies (RF-124): a fund holding both draws two net-worth figures, two chips
+ * for the owner who holds both, and two month lines — each saying which currency it counts.
  */
 export function DashboardSummary({
   data,
   holdings,
   adjustments,
+  expenses,
+  month,
 }: {
   data: DashboardData;
   holdings: Holding[];
+  // The month's expenses by category, the source of the three under each month line.
+  expenses: CategoryExpense[];
+  // The month the lines are for, as `YYYY-MM`.
+  month: string;
   // The month's adjustments account by account, the rows the «Ajuste por cuadre» total is the sum of.
   adjustments: MonthAdjustment[];
 }) {
   const t = useTranslations("dashboard");
-  const tc = useTranslations("common");
-  const tr = useTranslations("reports");
-  const tn = useTranslations("nav");
-
-  const { netWorth, monthFlow, unreviewedCount } = data;
+  const { netWorth } = data;
 
   // The group reads before the members it holds; `sort` is stable, so the rest
   // keep the order the query gave them.
@@ -71,23 +72,11 @@ export function DashboardSummary({
       <BandCards>
         <BandCard ratio={1.35} featured data-card="net">
           <Flex direction="column" gap="2">
-            {/* Two figures are two totals, so the stack takes a name of its own;
-                one figure is already named by the label under it. */}
-            {holdings.length > 1 && (
-              <Text size="2" color="gray">
-                {tc("currencyTotals")}
-              </Text>
-            )}
-
-            {holdings.map((holding, index) => (
+            {holdings.map((holding) => (
               <Flex key={holding.currency} direction="column" gap="1">
-                {/* One switch for the whole app, on the first figure's label row. */}
-                <Flex align="center" justify="between" gap="2">
-                  <Text size="2" color="gray">
-                    {holdings.length > 1 ? t("haveLabelIn", { currency: holding.currency }) : t("haveLabel")}
-                  </Text>
-                  {index === 0 && <PrivacyToggle />}
-                </Flex>
+                <Text size="2" color="gray">
+                  {holdings.length > 1 ? t("haveLabelIn", { currency: holding.currency }) : t("haveLabel")}
+                </Text>
                 <BandFigure
                   minor={holding.haveCents}
                   currency={holding.currency}
@@ -96,20 +85,6 @@ export function DashboardSummary({
                 <NetWorthSum holding={holding} />
               </Flex>
             ))}
-
-            {unreviewedCount > 0 && (
-              <Flex gap="2" wrap="wrap">
-                {/* Deep-links to the ledger filtered to generated-unreviewed rows; hidden
-                    once nothing awaits review (RF-31). */}
-                <PlainLink href="/movements?unreviewed=1" alignSelf="flex-start">
-                  <TapTarget align="center">
-                    <Badge color="amber" variant="soft" radius="full">
-                      {t("unreviewedBadge", { count: unreviewedCount })}
-                    </Badge>
-                  </TapTarget>
-                </PlainLink>
-              </Flex>
-            )}
 
             {byCurrencyBuckets(buckets).map(([currency, owners]) => {
               // Only what is owned has a share of the bar; a bucket below zero is listed
@@ -160,59 +135,10 @@ export function DashboardSummary({
           </Flex>
         </BandCard>
 
-        <BandCard ratio={1} data-card="month">
-          <Flex direction="column" gap="4">
-            {monthFlow.map((flow) => (
-              <Flex key={flow.currency} direction="column" gap="2">
-                {/* One currency is already named by the net-worth label beside. */}
-                {monthFlow.length > 1 && (
-                  <Text size="2" color="gray">
-                    {tr("inCurrency", { currency: flow.currency })}
-                  </Text>
-                )}
-                <BandStats count={flow.adjustmentCents !== 0 ? 4 : 3}>
-                  <MonthStat
-                    label={t("monthIncome")}
-                    minor={flow.incomeCents}
-                    currency={flow.currency}
-                    tone="income"
-                  />
-                  <MonthStat
-                    label={t("monthExpense")}
-                    minor={flow.expenseCents}
-                    currency={flow.currency}
-                    tone="expense"
-                    signed={false}
-                  />
-                  <MonthStat
-                    label={t("monthNet")}
-                    minor={flow.netCents}
-                    currency={flow.currency}
-                    tone={signTone(flow.netCents, "income")}
-                  />
-                  {flow.adjustmentCents !== 0 && (
-                    <AdjustmentStat
-                      flow={flow}
-                      rows={adjustments.filter((row) => row.currency === flow.currency)}
-                    />
-                  )}
-                </BandStats>
-              </Flex>
-            ))}
-          </Flex>
-        </BandCard>
 
       </BandCards>
 
-      <Flex gap="2" wrap="wrap">
-        <Button asChild tap variant="ghost">
-          <LocaleLink href="/reports">{t("viewReports")}</LocaleLink>
-        </Button>
-        {/* The phone's bar holds no Planeación tab; this and Ajustes are its way in. */}
-        <Button asChild tap variant="ghost">
-          <LocaleLink href="/planning">{tn("planning")}</LocaleLink>
-        </Button>
-      </Flex>
+      <MonthCard flows={data.monthFlow} expenses={expenses} adjustments={adjustments} month={month} />
     </SummaryBand>
   );
 }
@@ -262,36 +188,88 @@ function bucketLabel(
   return bucket.name ?? t("selfLabel");
 }
 
-// One month figure: a muted label over its amount, which carries its own sign
-// and colour.
-function MonthStat({
-  label,
-  minor,
-  currency,
-  tone,
-  signed,
+// The month in a line per currency: what came in, what went out and what is left, then the largest categories.
+function MonthCard({
+  flows,
+  expenses,
+  adjustments,
+  month,
 }: {
-  label: string;
-  minor: number;
-  currency: CurrencyCode;
-  tone: MoneyTone;
-  signed?: boolean | "always";
+  flows: DashboardData["monthFlow"];
+  expenses: CategoryExpense[];
+  adjustments: MonthAdjustment[];
+  month: string;
 }) {
+  const t = useTranslations("dashboard");
+  const tKey = useTranslations();
+  const format = useFormatter();
+  const monthName = format.dateTime(civilDateToDate(`${month}-01`), { month: "long" });
+  const [year, number] = month.split("-").map(Number);
+  const to = `${month}-${String(new Date(Date.UTC(year, number, 0)).getUTCDate()).padStart(2, "0")}`;
+
+  // A currency with nothing in the month has no line, unless it is the only one.
+  const active = flows.filter((flow) => flow.incomeCents !== 0 || flow.expenseCents !== 0 || flow.adjustmentCents !== 0);
+  const shown = active.length > 0 ? active : flows.slice(0, 1);
+
   return (
-    <Flex direction="column" gap="1">
-      <Text size="2" color="gray">
-        {label}
-      </Text>
-      <Text size={{ initial: "4", md: "7" }} weight={{ initial: "medium", md: "bold" }}>
-        <Money
-          minor={minor}
-          currency={currency}
-          tone={tone}
-          signed={signed}
-          size="inherit"
-        />
-      </Text>
-    </Flex>
+    <Card size="2" data-line="month">
+      <Flex direction="column" gap="3">
+        <Flex justify="between" align="baseline" gap="3">
+          <Heading as="h2" size="4">
+            {t("monthTitle", { month: monthName })}
+          </Heading>
+          <TextLink href="/reports" size="2" weight="medium">
+            {t("viewReports")}
+          </TextLink>
+        </Flex>
+
+        {shown.map((flow) => {
+          const { top } = topWithRest(
+            expenses.filter((row) => row.currency === flow.currency),
+            TOP_CATEGORIES,
+          );
+
+          return (
+            <Flex key={flow.currency} direction="column" gap="1">
+              <Text size="3" weight="medium">
+                {t.rich("monthLine", {
+                  income: () => <Money minor={flow.incomeCents} currency={flow.currency} signed={false} size="inherit" />,
+                  expense: () => <Money minor={flow.expenseCents} currency={flow.currency} signed={false} size="inherit" />,
+                  net: () => (
+                    <Money
+                      minor={flow.netCents}
+                      currency={flow.currency}
+                      tone={signTone(flow.netCents, "income")}
+                      signed="always"
+                      size="inherit"
+                    />
+                  ),
+                })}
+              </Text>
+              {top.length > 0 && (
+                <Flex gapX="4" gapY="1" wrap="wrap">
+                  {top.map((row) => (
+                    <TextLink
+                      key={row.categoryId}
+                      href={{ pathname: "/movements", query: { category: row.categoryId, from: `${month}-01`, to, type: "expense" } }}
+                      size="2"
+                    >
+                      <Text color="gray">
+                        {scopedCategoryName(row.name, row.scope, (name) => tKey("categories.fundMark", { name }))}{" "}
+                        <Money minor={row.totalCents} currency={row.currency} size="inherit" signed={false} />
+                      </Text>
+                    </TextLink>
+                  ))}
+                </Flex>
+              )}
+              {flow.adjustmentCents !== 0 && (
+                <AdjustmentStat flow={flow} rows={adjustments.filter((row) => row.currency === flow.currency)} />
+              )}
+            </Flex>
+          );
+        })}
+      </Flex>
+    </Card>
   );
 }
 
@@ -302,13 +280,15 @@ function NetWorthSum({ holding }: { holding: Holding }) {
 
   return (
     <Dialog.Root>
-      <Dialog.Trigger>
-        <Button variant="ghost" color="gray" size="1" tap>
-          {t.rich("netSeeLabel", {
-            amount: () => <Money minor={netCents} currency={currency} size="inherit" />,
-          })}
-        </Button>
-      </Dialog.Trigger>
+      <Flex justify="start">
+        <Dialog.Trigger>
+          <Button variant="ghost" color="gray" size="1" tap>
+            {t.rich("netSeeLabel", {
+              amount: () => <Money minor={netCents} currency={currency} size="inherit" />,
+            })}
+          </Button>
+        </Dialog.Trigger>
+      </Flex>
       <Dialog.Content>
         <Dialog.Title>{t("netTitle")}</Dialog.Title>
         <Flex direction="column" gap="3">
@@ -362,20 +342,17 @@ function AdjustmentStat({ flow, rows }: { flow: DashboardData["monthFlow"][numbe
   const t = useTranslations("dashboard");
 
   const stat = (
-    <MonthStat
-      label={t("monthAdjustment")}
-      minor={flow.adjustmentCents}
-      currency={flow.currency}
-      tone="plain"
-      signed="always"
-    />
+    <Text size="2" color="gray">
+      {t("monthAdjustment")}{" "}
+      <Money minor={flow.adjustmentCents} currency={flow.currency} tone="plain" signed="always" size="inherit" />
+    </Text>
   );
   if (rows.length === 0) return stat;
 
   return (
     <Dialog.Root>
       <Dialog.Trigger>
-        <Button variant="ghost" color="gray">
+        <Button variant="ghost" color="gray" tap>
           {stat}
         </Button>
       </Dialog.Trigger>

@@ -24,7 +24,8 @@
     "fund": "Fund",
     "currencyTotals": "Totals by currency",
     "optional": "Optional",
-    "openCalendar": "Open calendar"
+    "openCalendar": "Open calendar",
+    "close": "Close"
   },
   "auth": {
     "signOut": "Sign out",
@@ -121,14 +122,6 @@
     }
   },
   "dashboard": {
-    "dueTitle": "To pay",
-    "dueSee": "See payments",
-    "dueSeeAll": "See all {count}",
-    "dueIncomeSoon": "Expected income {date}",
-    "dueIncomeLate": "Expected {date}",
-    "dueSoon": "Due {date}",
-    "dueNoMinimum": "No minimum: record the statement",
-    "dueLate": "Was due {date}",
     "dueNoName": "Unnamed payment",
     "emptyTitle": "No movements yet",
     "emptyDescription": "This is where the fund's balances and movements will appear.",
@@ -136,10 +129,6 @@
     "createFund": "Create a fund",
     "groupLabel": "The fund's share",
     "selfLabel": "Your share",
-    "monthIncome": "Income this month",
-    "monthExpense": "Expenses this month",
-    "monthNet": "Net this month",
-    "unreviewedBadge": "{count, plural, one {# to review} other {# to review}}",
     "viewReports": "View reports",
     "title": "Home",
     "firstAccountTitle": "Open your first account",
@@ -147,14 +136,6 @@
     "monthAdjustment": "Count adjustment this month",
     "reviewLine": "Review {month} · {count, plural, one {# movement} other {# movements}}",
     "reconcileNudgeLine": "{count, plural, one {# account not reconciled in over a month} other {# accounts not reconciled in over a month}} · Reconcile everything",
-    "asideBudgets": "Close to the limit",
-    "asideBudgetsSee": "See budgets",
-    "budgetOver": "Over",
-    "budgetSpent": "{spent} of {limit}",
-    "asideGoal": "Goal",
-    "goalLeft": "{amount} to go",
-    "goalLeftPace": "{amount} to go · {pace}/mo",
-    "asideDebt": "Next debt payment",
     "ownerBarLabel": "Net worth by owner in {currency}",
     "haveLabel": "You have in your accounts",
     "haveLabelIn": "You have in your accounts · {currency}",
@@ -178,19 +159,26 @@
     "paysLoanOverdue": "{name}: installment {number} overdue · <amount></amount> · was due {date}",
     "paysLoan": "{name} installment {number} <amount></amount> on {date}",
     "paysPayment": "{name} <amount></amount> on {date}",
-    "spentTitle": "In {month} you spent <amount></amount>",
-    "spentNone": "In {month} you have not spent anything yet.",
-    "spentSee": "See reports",
     "fixTitle": "To fix",
     "fixPocket": "{pocket} spent <amount></amount> more than it held",
     "fixNegative": "{name} is below zero: <amount></amount>",
     "fixInbox": "{count, plural, one {# notice to review in the Inbox} other {# notices to review in the Inbox}}",
     "fixOverdue": "{name}: installment {number} overdue · <amount></amount> · was due {date}",
     "fixShort": "{name}: {count, plural, one {one instalment was paid short} other {# instalments were paid short}} by <amount></amount>",
-    "aheadTitle": "Coming",
-    "aheadIncome": "Income of <amount></amount> ({name}) on {date}",
-    "aheadBill": "{name} <amount></amount> on {date}",
-    "createFundHint": "A fund is a shared account: you invite other people and keep the household's spending together."
+    "createFundHint": "A fund is a shared account: you invite other people and keep the household's spending together.",
+    "monthTitle": "In {month}",
+    "monthLine": "In <income></income> · out <expense></expense> · <net></net>",
+    "paysCardNoStatementNoDate": "{name}: its statement is missing",
+    "paysCardOverdue": "{name} <amount></amount> · was due {date}",
+    "paysPaymentOverdue": "{name} <amount></amount> · was due {date}",
+    "fixLate": "{name} <amount></amount> · was due {date}",
+    "fixBudgetOver": "{name} is over budget: <spent></spent> of <limit></limit>",
+    "fixBudgetNear": "{name} is at {pct}% of its budget: <spent></spent> of <limit></limit>",
+    "fixGoalBehind": "Goal «{name}» is behind: <amount></amount> to go",
+    "fixGoalBehindPace": "Goal «{name}» is behind: <amount></amount> to go · <pace></pace> a month",
+    "fixGoalPastDue": "Goal «{name}»: its date ({date}) has passed and <amount></amount> is left",
+    "fixAuto": "{count, plural, one {# automatic movement to confirm} other {# automatic movements to confirm}}",
+    "fixRepeat": "{category}: {count} near-identical charges in {month} (<amount></amount>) and one is automatic and unconfirmed"
   },
   "reports": {
     "title": "Reports",
@@ -208,7 +196,6 @@
     "noGroup": "Contributions are a fund figure. You have no fund yet.",
     "monthAdjustment": "Count adjustment this month",
     "shareLabel": "{pct}% of the month's spending",
-    "averageLabel": "Average {amount}",
     "emptyMonths": "No movements in {months}: the average leaves them out.",
     "potIn": "Fund in {currency}",
     "potSpent": "Fund spending this month",
@@ -218,7 +205,10 @@
     "forPersonTitle": "Who it was for",
     "forPersonIn": "Spent for each person in {currency}",
     "madeByHousehold": "The household",
-    "contributionsNote": "Unassigned are incomes into the fund that arrived without «From whom»; open them to choose who put them in."
+    "contributionsNote": "Unassigned are incomes into the fund that arrived without «From whom»; open them to choose who put them in.",
+    "legendAverage": "Average {amount}",
+    "sharePct": "{pct} %",
+    "shareLessThanOne": "<1 %"
   },
   "ownership": {
     "of": "{name}'s",
@@ -710,7 +700,6 @@
   },
   "transactions": {
     "quickTitle": "New movement",
-    "quickPlaceholder": "Jot down an expense…",
     "quickAction": "Note an expense",
     "homeEmptyTitle": "No movements yet",
     "homeEmptyDescription": "Note your first expense and it will show up here.",
@@ -806,8 +795,8 @@
     "confirmedToast": "Movement confirmed.",
     "deleteTitle": "Delete movement",
     "deleteDescription": "This action cannot be undone.",
-    "deleteSettlesPayment": "This movement settled “{name}”. Deleting it returns the payment to “To pay”.",
-    "deleteSettlesPaymentUnnamed": "This movement settled a planned payment. Deleting it returns the payment to “To pay”.",
+    "deleteSettlesPayment": "This movement settled “{name}”. Deleting it returns the payment to “Coming up”.",
+    "deleteSettlesPaymentUnnamed": "This movement settled a planned payment. Deleting it returns the payment to “Coming up”.",
     "splitAddCategory": "Add category",
     "splitRowCategory": "Category {position}",
     "splitRowAmount": "Amount {position}",
@@ -876,8 +865,6 @@
     "allLabels": "All labels",
     "allPersons": "Anyone",
     "typeLabel": "Type",
-    "listMeta": "{count, plural, =1 {# movement} other {# movements}}",
-    "listMetaAdjustments": "{count, plural, =1 {# gap} other {# gaps}}",
     "export": "Export",
     "emptyTitle": "No movements yet",
     "unreviewedFilter": "Unreviewed",
@@ -889,7 +876,6 @@
     "forHousehold": "For the household",
     "forHouseholdHint": "A household bill paid from your account: it counts as your contribution to the fund.",
     "forHouseholdCounts": "Counts as a contribution by whoever paid it",
-    "dayLeftOut": "The total leaves out <amount></amount> moved between your accounts",
     "headlineNetMonth": "Net for {month}",
     "headlineNetRange": "Net from {from} to {to}",
     "headlineNetFrom": "Net since {from}",
@@ -899,19 +885,11 @@
     "contributorPlaceholder": "Choose who",
     "madeByLabel": "Made by",
     "madeByUnknown": "Someone else",
-    "madeByNone": "The household"
+    "madeByNone": "The household",
+    "headlineFiltered": "{title}, with the filters",
+    "autoExplain": "A repeating plan created this movement. Confirm it if it is right."
   },
   "cash": {
-    "withdrawAction": "Withdraw cash",
-    "withdrawTitle": "Withdraw cash",
-    "sourceLabel": "From",
-    "sourceBalance": "Balance:",
-    "amountLabel": "Amount",
-    "destinationLabel": "To cash",
-    "willCreateHint": "Your cash account will be created.",
-    "noSource": "You have no account to withdraw from. Create an account first.",
-    "withdrawSave": "Withdraw",
-    "withdrawSaved": "Withdrawal recorded.",
     "errors": {
       "sourceInvalid": "Choose a valid account.",
       "amountRequired": "Enter an amount.",
@@ -2216,10 +2194,6 @@
     }
   },
   "review": {
-    "entry": "Review the month",
-    "title": "Review {month}",
-    "prev": "‹ previous month",
-    "next": "next month ›",
     "rules": {
       "above_usual": "Is this amount right?",
       "twin": "Was it recorded twice?",
@@ -2242,16 +2216,14 @@
     "saving": "Saving…",
     "fix": "Fix",
     "reviewed": "Reviewed ({count})",
-    "empty": "Nothing stands out in {month}.",
-    "allDone": "You reviewed {month}.",
-    "nothingNoted": "You noted nothing in {month}.",
     "errors": {
       "cannotMark": "You can't mark this movement.",
       "cannotUndo": "You can't undo this mark."
     },
     "back": "Back to Reports",
     "readerOnly": "Whoever manages {account} fixes it.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "standoutTitle": "What stands out in {month}"
   },
   "reminderMail": {
     "subject": "Reminder: {name} is due on {due}",

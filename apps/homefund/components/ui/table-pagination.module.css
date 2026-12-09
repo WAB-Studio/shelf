@@ -22,3 +22,12 @@
   position: absolute;
   inset: -7px;
 }
+
+.step.step.touch {
+  width: 44px;
+  height: 44px;
+}
+
+.touch::after {
+  display: none;
+}

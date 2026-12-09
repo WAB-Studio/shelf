@@ -12,7 +12,7 @@ import messages from "@/messages/es.json";
 import { TIME_ZONE } from "@/lib/locales";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
-import { asHarnessUser, clearGroup, clearLedger, readScope, seedGroup, test } from "./global-setup";
+import { asHarnessUser, clearGroup, clearLedger, readScope, seedGroup, test, registerButton } from "./global-setup";
 
 const transactions = messages.transactions;
 const scope = readScope();
@@ -99,7 +99,7 @@ test.describe("quick entry", () => {
 
   async function openSheet(page: Page, typed: string) {
     await page.goto("/es");
-    await page.getByRole("button", { name: transactions.quickPlaceholder, exact: true }).click();
+    await registerButton(page).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     await sheet.getByRole("combobox", { name: transactions.accountLabel, exact: true }).click();

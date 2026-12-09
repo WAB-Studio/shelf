@@ -245,8 +245,9 @@ export function InboxScreen({
     setNumberDraft({ identifier: delivery.extractedIdentifier ?? "", kind: "person" });
   }
 
-  const emptyState = (
+  const emptyState = (align: "center" | "start") => (
     <EmptyState
+      align={align}
       title={t("emptyTitle")}
       description={t("emptyDescription")}
       action={
@@ -278,7 +279,7 @@ export function InboxScreen({
         <Flex direction="column" gap="4">
           <ScreenHeader title={t("title")} />
           {deliveries.length === 0 ? (
-            emptyState
+            emptyState("start")
           ) : (
             <>
           {ready.length > 0 && (
@@ -335,7 +336,7 @@ export function InboxScreen({
           <ScreenHeader title={t("title")} />
 
           {deliveries.length === 0 ? (
-            emptyState
+            emptyState("center")
           ) : (
             <Flex direction="column" gap="3">
           {ready.length > 0 && (

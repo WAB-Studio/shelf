@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronLeftIcon, InfoIcon, SquarePenIcon } from "lucide-react";
+import { InfoIcon, SquarePenIcon, XIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +33,7 @@ import {
   FieldControl,
   FieldDescription,
   FieldGroup,
+  FormFooter,
   FieldLabel,
   FieldMessage,
   Figure,
@@ -404,8 +405,10 @@ export function MovementForm({
         ? (toAccountId ?? fromAccountId)
         : (fromAccountId ?? toAccountId);
     setTab(next);
+    // A transfer with no destination yet opens on the one cash account the person has: taking money out is its usual use.
+    const cash = writableAccounts.filter((account) => account.subtype === "cash" && account.id !== primary);
     form.setValue("fromAccountId", next === "income" ? null : primary);
-    form.setValue("toAccountId", next === "income" ? primary : null);
+    form.setValue("toAccountId", next === "income" ? primary : next === "transfer" && cash.length === 1 ? cash[0].id : null);
     form.clearErrors(["fromAccountId", "toAccountId"]);
   }
 
@@ -991,6 +994,10 @@ export function MovementForm({
         noValidate
       >
         <Flex align="center" gap="3" mb="4">
+          <Flex flexGrow="1" minWidth="0">
+            <Heading size="5">{t(isEdit ? "editTitle" : "formTitle")}</Heading>
+          </Flex>
+          {isGroupScoped && <FundChip label={tKey("fund.label")} />}
           <IconButton
             type="button"
             tap
@@ -998,26 +1005,24 @@ export function MovementForm({
             color="gray"
             onClick={onDone}
             disabled={isPending}
-            aria-label={tKey("common.cancel")}
+            aria-label={tKey("common.close")}
           >
-            <ChevronLeftIcon size={18} />
+            <XIcon size={18} />
           </IconButton>
-          <Flex flexGrow="1" minWidth="0">
-            <Heading size="5">{t(isEdit ? "editTitle" : "formTitle")}</Heading>
-          </Flex>
-          {isGroupScoped && <FundChip label={tKey("fund.label")} />}
         </Flex>
 
-        {/* The amount reads in the tab's sign and colour. */}
-        <Flex direction="column" align="center" gap="2" mb="4">
-          <Figure as="h1" size="8" color={kindColor}>
-            {`${sign}${moneyText(amountMinor ?? 0, currency, locale)}`}
-          </Figure>
-        </Flex>
+        {/* The amount reads in the tab's sign and colour once there is one. */}
+        {amountMinor !== null && amountMinor > 0 && (
+          <Flex direction="column" align="center" gap="2" mb="4">
+            <Figure as="h1" size="8" color={kindColor}>
+              {`${sign}${moneyText(amountMinor, currency, locale)}`}
+            </Figure>
+          </Flex>
+        )}
 
         {/* Where the money goes: three tabs that keep the amount, the words and the date (RF-272). */}
         <Flex mb="5" justify="center">
-          <StackedSegmentedControl.Root wrap value={tab} onValueChange={switchTab}>
+          <StackedSegmentedControl.Root wrap filled value={tab} onValueChange={switchTab}>
             <StackedSegmentedControl.Item value="expense">{t("kindExpense")}</StackedSegmentedControl.Item>
             <StackedSegmentedControl.Item value="income">{t("kindIncome")}</StackedSegmentedControl.Item>
             <StackedSegmentedControl.Item value="transfer">{t("kindTransfer")}</StackedSegmentedControl.Item>
@@ -1031,6 +1036,7 @@ export function MovementForm({
           gap="5"
           align="start"
           width="100%"
+          mb="4"
         >
           <FieldGroup>
             {/* What the person writes is what is saved; on a fresh entry it also proposes the rest (RF-273). */}
@@ -1042,9 +1048,11 @@ export function MovementForm({
                   <FieldLabel htmlFor="movement-description">
                     <Flex as="span" align="center" gap="1">
                       {t("descriptionLabel")}
-                      <Text size="2" weight="regular" color="gray">
-                        {tKey("common.optional")}
-                      </Text>
+                      {!readsPhrase && (
+                        <Text size="2" weight="regular" color="gray">
+                          {tKey("common.optional")}
+                        </Text>
+                      )}
                     </Flex>
                   </FieldLabel>
                   <FieldControl>
@@ -1605,26 +1613,26 @@ export function MovementForm({
             )}
           </FieldGroup>
 
-          <Box gridColumn={{ md: "1 / -1" }} width="100%">
-            <FieldGroup>
-              {refusal && (
-                <Callout.Root color="red" variant="soft" role="alert">
-                  <Callout.Icon>
-                    <InfoIcon size={16} />
-                  </Callout.Icon>
-                  <Callout.Text>{tKey(refusal)}</Callout.Text>
-                </Callout.Root>
-              )}
-
-              {/* Never dead: while the form is short of something, submitting is what
-                  makes it say so. */}
-              <Button type="submit" size="3" disabled={isPending}>
-                {isPending && <Spinner />}
-                {isAccept ? tIngest("accept") : t("saveMovement")}
-              </Button>
-            </FieldGroup>
-          </Box>
+          {refusal && (
+            <Box gridColumn={{ md: "1 / -1" }} width="100%">
+              <Callout.Root color="red" variant="soft" role="alert">
+                <Callout.Icon>
+                  <InfoIcon size={16} />
+                </Callout.Icon>
+                <Callout.Text>{tKey(refusal)}</Callout.Text>
+              </Callout.Root>
+            </Box>
+          )}
         </Grid>
+
+        {/* Never dead: while the form is short of something, submitting is what makes it say so. A direct child of
+            the form, so it holds the sheet's bottom edge while the whole form scrolls. */}
+        <FormFooter>
+          <Button type="submit" size="3" disabled={isPending}>
+            {isPending && <Spinner />}
+            {isAccept ? tIngest("accept") : t("saveMovement")}
+          </Button>
+        </FormFooter>
       </form>
       {/* Outside the form: a submit inside the account's own dialog must never save this movement. */}
       {readsPhrase && (

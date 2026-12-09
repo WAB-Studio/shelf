@@ -1,7 +1,7 @@
 /**
- * Inicio answers in short lines (RF-268, RF-269): what is in the accounts as the big figure with the net worth under
- * it, this month's payments with each card's statement total, the month's spending, «Por arreglar» and «Viene»; at 390
- * and at 1280. Every row is this spec's own and dropped by id.
+ * Inicio answers in short lines (RF-327, RF-328): what is in the accounts as the big figure with the net worth under
+ * it, the month in one line, this month's payments with each card's statement total and what is overdue in red, and
+ * «Por arreglar»; at 390 and at 1280. Every row is this spec's own and dropped by id.
  */
 import { randomUUID } from "node:crypto";
 
@@ -93,6 +93,9 @@ test.beforeAll(async () => {
     await tx`
       insert into planned_payments (id, owner_user_id, to_account_id, amount_cents, due_date, description, status, created_by)
       values (${paymentIds[1]}, ${scope.userId}, ${ids.savings}, 80_000_000, ${addCivilDays(TODAY, 3)}, ${`Cliente ${stamp}`}, 'pending', ${scope.userId})`;
+    await tx`
+      insert into planned_payments (id, owner_user_id, from_account_id, amount_cents, due_date, description, status, created_by)
+      values (${paymentIds[2]}, ${scope.userId}, ${ids.savings}, 9_000_000, ${addCivilDays(TODAY, -1)}, ${`Vencido ${stamp}`}, 'pending', ${scope.userId})`;
   });
 });
 
@@ -106,7 +109,7 @@ test.afterAll(async () => {
   await fixtureSql`delete from accounts where id in ${fixtureSql(all)}`;
 });
 
-function line(page: Page, name: "pays" | "spent" | "fix" | "ahead") {
+function line(page: Page, name: "pays" | "month" | "fix") {
   return page.locator(`[data-line="${name}"]`).filter({ visible: true });
 }
 
@@ -133,16 +136,31 @@ for (const width of [390, 1280]) {
     test("«Este mes pagas» totals the statement and the payment, shows the minimum and asks for the missing extract", async ({ page }) => {
       const pays = line(page, "pays");
       await expect(pays.getByRole("heading", { name: /^Este mes pagas/ })).toBeVisible();
-      expect(flat(await pays.innerText())).toContain("Este mes pagas $ 1.420.000");
+      expect(flat(await pays.innerText())).toContain("Este mes pagas $ 1.510.000");
       await expect(pays.getByRole("link", { name: new RegExp(`^${names.visa} \\$\\s1\\.200\\.000 el \\d+ .+ \\(mínimo \\$\\s300\\.000\\s?\\)$`) })).toBeVisible();
       await expect(pays.getByRole("link", { name: new RegExp(`^${names.master} el \\d+ .+: falta su extracto$`) })).toBeVisible();
       await expect(pays.getByRole("link", { name: new RegExp(`^EPM ${stamp} \\$\\s220\\.000 el `) })).toBeVisible();
     });
 
-    test("«En <mes> gastaste» names the figure and the top categories", async ({ page }) => {
-      const spent = line(page, "spent");
-      await expect(spent.getByRole("heading", { name: /^En [a-zñ]+ gastaste / })).toBeVisible();
-      await expect(spent).toContainText(scope.categoryName);
+    test("what is past its day reads in red and says it was due", async ({ page }) => {
+      const overdue = line(page, "pays").getByRole("link", { name: new RegExp(`^Vencido ${stamp} \\$\\s90\\.000 · venció el `) });
+      await expect(overdue).toBeVisible();
+      await expect(overdue).toHaveCSS("color", /^rgb\(2[0-9]{2}, \d{1,2}, \d{1,2}\)$|^rgb\(\d{3}, \d{1,3}, \d{1,3}\)$/);
+    });
+
+    test("the month is one line per currency, with the top categories linking to their movements", async ({ page }) => {
+      const month = line(page, "month");
+      await expect(month.getByRole("heading", { name: /^En [a-zñ]+$/ })).toBeVisible();
+      expect(flat(await month.innerText())).toMatch(/Entró .* · salió .* · /);
+      await expect(month.getByRole("link", { name: new RegExp(scope.categoryName) }).first()).toHaveAttribute(
+        "href",
+        /\/es\/movements\?category=.*from=.*to=/,
+      );
+    });
+
+    test("«Por pagar» and «Viene» are gone and no composer or cash withdrawal sits on Inicio", async ({ page }) => {
+      await expect(page.getByRole("heading", { name: /^(Por pagar|Viene)$/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Retirar efectivo|Anota un gasto…/ })).toHaveCount(0);
     });
 
     test("«Por arreglar» lists the pocket below zero and the accounts to count, each with its link", async ({ page }) => {
@@ -154,13 +172,6 @@ for (const width of [390, 1280]) {
         "href",
         "/es/settings/accounts/reconcile",
       );
-    });
-
-    test("«Viene» names the next income expected and the next bill", async ({ page }) => {
-      const ahead = line(page, "ahead");
-      await expect(ahead.getByRole("heading", { name: "Viene" })).toBeVisible();
-      await expect(ahead.getByRole("link", { name: new RegExp(`^Ingreso de \\$\\s800\\.000 \\(Cliente ${stamp}\\) el `) })).toBeVisible();
-      await expect(ahead.getByRole("link", { name: new RegExp(`^EPM ${stamp} \\$\\s220\\.000 el `) })).toBeVisible();
     });
 
     test("the month's «Ajuste por cuadre» is tappable and lists the account and its amount", async ({ page }) => {
@@ -180,7 +191,7 @@ test.describe("at 360 the lines read as sentences", () => {
     await page.goto("/es");
   });
 
-  for (const name of ["pays", "fix", "ahead"] as const) {
+  for (const name of ["pays", "fix"] as const) {
     test(`«${name}» links read with spaces and each is one column`, async ({ page }) => {
       const links = line(page, name).getByRole("link");
       await expect(links.first()).toBeVisible();

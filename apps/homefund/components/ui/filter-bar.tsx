@@ -15,8 +15,23 @@ import styles from "./filter-bar.module.css";
  * Below `md` it keeps the page's gutter; from `md` up it takes the 32px of
  * the desktop design so it lines up with the table beneath it.
  */
-export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className={styles.bar}>{children}</div>;
+export function FilterBar({
+  children,
+  grid,
+  chips,
+}: {
+  children: ReactNode;
+  // Lays the controls on one grid of equal tracks, so two rows share their edges; the controls take their track's width.
+  grid?: boolean;
+  // The narrowings already applied, on a row of their own under a grid.
+  chips?: ReactNode;
+}) {
+  return (
+    <div className={styles.bar} data-grid={grid || undefined}>
+      {children}
+      {chips && <div className={styles.chips}>{chips}</div>}
+    </div>
+  );
 }
 
 /**

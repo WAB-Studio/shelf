@@ -72,7 +72,16 @@ export type FixItem =
   | { kind: "inbox"; count: number }
   | { kind: "short"; accountId: string; name: string; count: number; shortCents: number; currency: string }
   | { kind: "overdue"; accountId: string; name: string; number: number; amountCents: number; dueOn: string; currency: string }
-  | { kind: "reconcile"; count: number };
+  | { kind: "reconcile"; count: number }
+  | { kind: "late"; id: string; name: string | null; amountCents: number; dueOn: string; currency: string }
+  | { kind: "budget"; id: string; name: string; spentCents: number; limitCents: number; over: boolean; currency: string }
+  | { kind: "goal"; id: string; name: string; remainingCents: number; requiredMonthlyCents: number | null; targetDate: string | null; pastDue: boolean; currency: string }
+  | { kind: "auto"; count: number; from: string | null; to: string | null }
+  | { kind: "repeat"; categoryId: string; categoryName: string; count: number; amountCents: number; currency: string; month: string; from: string; to: string }
+  | { kind: "review"; month: string; count: number };
+
+export type LateGoal = { id: string; name: string; currency: string; reachedTarget: boolean; behindPace: boolean; targetDate: string | null; remainingCents: number; requiredMonthlyCents: number | null };
+export type WatchedBudget = { id: string; name: string | null; categoryId: string; currency: string; limitCents: number; spentCents: number; overThreshold: boolean; overspent: boolean };
 
 export type OverdueLoan = { accountId: string; name: string; number: number; amountCents: number; dueOn: string; currency: string };
 
@@ -89,6 +98,19 @@ export function fixItems(input: {
   // Loans whose next cuota is past its day and unpaid.
   overdueLoans?: OverdueLoan[];
   staleCount: number;
+  // Payments past their day, for a screen that does not already list them where they are due.
+  latePayments?: { id: string; name: string | null; amountCents: number; dueOn: string; currency: string }[];
+  // The budgets of the person; the ones over their limit or past their alert level are listed, the fullest first.
+  budgets?: WatchedBudget[];
+  budgetName?: (budget: WatchedBudget) => string;
+  goals?: LateGoal[];
+  // Generated movements waiting for a person, with the days they were asked over (null: every day).
+  autoCount?: number;
+  autoRange?: { start: string; endExclusive: string } | null;
+  repeated?: { categoryId: string; categoryName: string; count: number; amountCents: number; currency: string; month: string }[];
+  // Last month's flagged movements, for the line that opens that month's Reportes.
+  review?: { month: string; count: number } | null;
+  today?: string;
 }): FixItem[] {
   const names = new Map(input.accounts.map((account) => [account.id, account.name]));
   const items: FixItem[] = [];
@@ -112,11 +134,60 @@ export function fixItems(input: {
   }
 
   if (input.inboxCount > 0) items.push({ kind: "inbox", count: input.inboxCount });
+  for (const payment of input.latePayments ?? []) items.push({ kind: "late", ...payment });
   for (const loan of input.overdueLoans ?? []) items.push({ kind: "overdue", ...loan });
+
+  const watched = (input.budgets ?? [])
+    .filter((budget) => budget.limitCents > 0 && (budget.overspent || budget.overThreshold))
+    .sort((a, b) => b.spentCents / b.limitCents - a.spentCents / a.limitCents);
+  for (const budget of watched) {
+    items.push({
+      kind: "budget",
+      id: budget.id,
+      name: input.budgetName?.(budget) ?? budget.name ?? "",
+      spentCents: budget.spentCents,
+      limitCents: budget.limitCents,
+      over: budget.overspent,
+      currency: budget.currency,
+    });
+  }
+
+  for (const charge of input.repeated ?? []) {
+    const [year, month] = charge.month.split("-").map(Number);
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    items.push({ kind: "repeat", ...charge, from: `${charge.month}-01`, to: `${charge.month}-${String(last).padStart(2, "0")}` });
+  }
+
   for (const loan of input.shortLoans) items.push({ kind: "short", ...loan });
+  if ((input.autoCount ?? 0) > 0) {
+    items.push({ kind: "auto", count: input.autoCount!, from: input.autoRange?.start ?? null, to: input.autoRange ? lastDay(input.autoRange.endExclusive) : null });
+  }
+
+  for (const goal of input.goals ?? []) {
+    const pastDue = goal.targetDate !== null && input.today !== undefined && goal.targetDate < input.today;
+    if (goal.reachedTarget || !(goal.behindPace || pastDue)) continue;
+    items.push({
+      kind: "goal",
+      id: goal.id,
+      name: goal.name,
+      remainingCents: goal.remainingCents,
+      requiredMonthlyCents: goal.requiredMonthlyCents,
+      targetDate: goal.targetDate,
+      pastDue,
+      currency: goal.currency,
+    });
+  }
+
+  if (input.review && input.review.count > 0) items.push({ kind: "review", ...input.review });
   if (input.staleCount > 0) items.push({ kind: "reconcile", count: input.staleCount });
 
   return items;
+}
+
+// The last day of the month `endExclusive` opens after: the filter's `to` is inclusive.
+function lastDay(endExclusive: string): string {
+  const [year, month] = endExclusive.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
 }
 
 /**

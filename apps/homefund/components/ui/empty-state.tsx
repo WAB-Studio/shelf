@@ -11,19 +11,23 @@ export function EmptyState({
   description,
   action,
   variant = "first",
+  align = "center",
 }: {
   icon?: ReactNode;
   title: string;
   description?: string;
   action?: ReactNode;
   variant?: "first" | "filtered";
+  // `start` sets the stack against the left edge, under a title that starts there.
+  align?: "center" | "start";
 }) {
+  const start = align === "start";
   return (
     <Flex
       direction="column"
       flexGrow="1"
-      align="center"
-      justify="center"
+      align={start ? "start" : "center"}
+      justify={start ? "start" : "center"}
       gap="2"
       py={variant === "filtered" ? "7" : undefined}
       // Inside the table's frame the stack keeps its own height; only the
@@ -46,12 +50,12 @@ export function EmptyState({
           {icon}
         </Flex>
       )}
-      <Text size="4" weight="medium" align="center">
+      <Text size="4" weight="medium" align={start ? "left" : "center"}>
         {title}
       </Text>
       {description && (
         <Box maxWidth="65ch">
-          <Text color="gray" align="center">
+          <Text color="gray" align={start ? "left" : "center"}>
             {description}
           </Text>
         </Box>

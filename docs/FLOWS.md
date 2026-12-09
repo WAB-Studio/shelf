@@ -34,7 +34,14 @@ flowchart TD
 ```
 
 Quick entry opens from any screen; it is not a navigation destination. It is the
-most frequent action in the app and must not cost a page change.
+most frequent action in the app and must not cost a page change. Its doors are
+the sidebar's «Registrar» and the phone's «+»; Inicio carries no composer of its
+own and no cash withdrawal: taking money out is «Registrar → Entre mis cuentas»,
+which opens on the person's cash account when they have one (RF-331).
+
+«Revisar el mes» is no destination either: what stands out in a month is a
+section of Reportes, «Lo que sobresale en <mes>», and `/reports/review`
+redirects there (RF-327).
 
 ---
 

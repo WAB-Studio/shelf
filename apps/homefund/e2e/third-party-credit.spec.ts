@@ -14,7 +14,7 @@ import { addCivilDays, todayInBogota } from "@/lib/dates";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
 import { pageOverflow } from "./fit";
-import { asHarnessUser, readScope, test } from "./global-setup";
+import { asHarnessUser, readScope, test, registerButton } from "./global-setup";
 
 const t = messages.thirdPartyCredit;
 const scope = readScope();
@@ -125,7 +125,7 @@ test("a credit somebody else pays is set up, read and recorded from its screen",
 
   // Nor does the full movement form offer it as a side of a movement.
   await page.goto("/es");
-  await page.getByRole("button", { name: messages.transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const form = page.getByRole("dialog");
   await form.getByRole("combobox", { name: messages.transactions.accountLabel, exact: true }).click();
   await expect(page.getByRole("option", { name: bankName, exact: true })).toBeVisible();

@@ -86,6 +86,10 @@
   border-bottom: 1px solid var(--gray-a3);
 }
 
+.container[data-dense] .row {
+  padding-block: 4px;
+}
+
 .row[data-alt] {
   background-color: var(--gray-a2);
 }

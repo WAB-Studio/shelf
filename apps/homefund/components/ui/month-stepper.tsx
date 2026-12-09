@@ -15,10 +15,13 @@ export function MonthStepper({
   month,
   onChange,
   nextDisabled,
+  align = "center",
 }: {
   month: string;
   onChange: (month: string) => void;
   nextDisabled?: boolean;
+  // Where the stepper sits in its row: under a left-aligned title it starts with it.
+  align?: "center" | "start";
 }) {
   const t = useTranslations("common");
   const format = useFormatter();
@@ -31,7 +34,7 @@ export function MonthStepper({
   const step = (delta: number) => onChange(addCivilMonths(anchor, delta).slice(0, 7));
 
   return (
-    <Flex align="center" justify="center" gap="4" width="100%">
+    <Flex align="center" justify={align === "start" ? "start" : "center"} gap="4" width="100%">
       <IconButton
         type="button"
         variant="ghost"

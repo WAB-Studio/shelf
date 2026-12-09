@@ -50,7 +50,7 @@ async function digitsOf(locator: Locator): Promise<string> {
 
 // The reports screen's bands sit directly under main.
 function reportBand(page: Page): Locator {
-  return page.locator("main > .rt-Box").filter({ visible: true });
+  return page.locator("main > .rt-Flex > .rt-Box").filter({ visible: true });
 }
 
 test.beforeAll(async () => {

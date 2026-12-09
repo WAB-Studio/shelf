@@ -9,7 +9,7 @@ import { expect } from "@playwright/test";
 import messages from "@/messages/es.json";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
-import { clearLedger, readScope, test } from "./global-setup";
+import { clearLedger, readScope, test, registerButton } from "./global-setup";
 
 const transactions = messages.transactions;
 const scope = readScope();
@@ -34,8 +34,8 @@ test("reads the amount and the category out of one line and records the movement
 }) => {
   await page.goto("/es");
 
-  // The dashboard's one tap into the sheet: the pill reads like the field it raises.
-  const pill = page.getByRole("button", { name: transactions.quickPlaceholder, exact: true });
+  // The sidebar's «Registrar» raises the sheet.
+  const pill = registerButton(page);
   await pill.click();
 
   const sheet = page.getByRole("dialog");
@@ -110,7 +110,7 @@ test("reads the amount and the category out of one line and records the movement
 // multiplier has to survive the trip from the text to the field and to the ledger.
 test("«25 mil» proposes 25000 pesos and saving writes 2500000 cents", async ({ page }) => {
   await page.goto("/es");
-  await page.getByRole("button", { name: transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
 
@@ -141,7 +141,7 @@ const askQuestion = "¿Cuánto es «3 M»?";
 
 async function openSheet(page: import("@playwright/test").Page) {
   await page.goto("/es");
-  await page.getByRole("button", { name: transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
   return {

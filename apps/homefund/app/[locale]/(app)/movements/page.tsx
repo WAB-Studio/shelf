@@ -78,7 +78,6 @@ export default async function MovementsPage(
     <Page gutter="flush-lg">
       <MovementsScreen
         rows={rows}
-        totals={totals}
         netNets={ranged ? totals.nets : totals.monthNets}
         netMonthStart={ranged ? null : month.start}
         options={options}

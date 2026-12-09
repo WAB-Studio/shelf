@@ -18,8 +18,10 @@ import {
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { Fragment, useState, type ReactNode } from "react";
 
+import { markMovementReviewedAction } from "@/app/actions/recurring-rules";
 import { deleteTransactionAction } from "@/app/actions/transactions";
 import { useOwnerLabel } from "@/components/fund/owner-mark";
 import {
@@ -50,7 +52,6 @@ import {
   FilterField,
   FilterSearch,
   Flex,
-  Heading,
   IconButton,
   Money,
   MovementRow,
@@ -73,7 +74,7 @@ import {
 } from "@/lib/transactions/transfer-words";
 import { accountNamesById, touchesForeignAccount } from "@/lib/fund/account-names";
 import { categoryNamesById } from "@/lib/fund/category-names";
-import { dayLeftOut, dayNet } from "@/lib/fund/glance";
+import { dayNet } from "@/lib/fund/glance";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { HOUSEHOLD_MAKER, MOVEMENT_SEARCH_MAX, NO_PERSON } from "@/lib/validation/transaction";
 
@@ -105,7 +106,6 @@ type DayGroup = { key: string; label: string; rows: TransactionListRow[] };
  */
 export function MovementsScreen({
   rows,
-  totals,
   netNets,
   netMonthStart,
   options,
@@ -113,12 +113,6 @@ export function MovementsScreen({
   ruleName,
 }: {
   rows: TransactionListRow[];
-  // Counted in SQL over every movement the filter matches: `rows` stops at the
-  // server's cap, these figures never do.
-  totals: {
-    count: number;
-    nets: { currency: CurrencyCode; netCents: number }[];
-  };
   // The headline net is over the screen's period, which is not the whole list:
   // the filtered dates, or the month `netMonthStart` opens when none is set.
   netNets: { currency: CurrencyCode; netCents: number }[];
@@ -146,6 +140,11 @@ export function MovementsScreen({
   // are mounted once for the whole page (RF-24).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const confirm = useAction(markMovementReviewedAction, {
+    onSuccess: () => toast.success(t("confirmedToast")),
+    onError: onActionError,
+  });
 
   const remove = useAction(deleteTransactionAction, {
     onSuccess: () => setRemovingId(null),
@@ -191,7 +190,19 @@ export function MovementsScreen({
   const today = todayInBogota();
   const shortDate = (value: string) =>
     format.dateTime(civilDateToDate(value), { day: "numeric", month: "short" });
-  const netTitle = netMonthStart
+  const otherFilters = Boolean(
+    filters.type !== "all" ||
+      filters.unreviewed ||
+      filters.member ||
+      filters.madeBy ||
+      filters.account ||
+      filters.category ||
+      filters.label ||
+      filters.person ||
+      filters.rule ||
+      filters.q,
+  );
+  const periodTitle = netMonthStart
     ? t("headlineNetMonth", {
         month: format.dateTime(civilDateToDate(netMonthStart), { month: "long", year: "numeric" }),
       })
@@ -200,6 +211,8 @@ export function MovementsScreen({
       : filters.from
         ? t("headlineNetFrom", { from: shortDate(filters.from) })
         : t("headlineNetTo", { to: shortDate(filters.to ?? today) });
+  // The figure follows every filter, so a narrowed list says so instead of passing for the month's net.
+  const netTitle = otherFilters ? t("headlineFiltered", { title: periodTitle }) : periodTitle;
   const yesterday = addCivilDays(today, -1);
 
   function dayLabel(occurredAt: string): string {
@@ -238,7 +251,7 @@ export function MovementsScreen({
     title: row.description || rowTitle(row, categoryNames, t, transfers),
     category: rowCategory(row, categoryNames, categoryColors),
     account: rowSubtitle(row, accountNames, t, transfers) ?? "",
-    label: row.labels[0]?.name ?? null,
+    labels: row.labels.map((label) => label.name),
     amountMinor:
       row.reconciliationId !== null && row.toAccountId === null
         ? -row.amountCents
@@ -248,6 +261,7 @@ export function MovementsScreen({
     adjustment: row.reconciliationId !== null,
     foreign: touchesForeignAccount(row, options.accountDirectory),
     auto: row.recurringRuleId !== null,
+    unconfirmed: row.recurringRuleId !== null && row.reviewedAt === null,
   }));
 
   // A transfer moves money between the caller's own accounts, so it moves the net
@@ -389,11 +403,6 @@ export function MovementsScreen({
               </>
             )
           }
-          meta={
-            filters.type === "adjustment"
-              ? t("listMetaAdjustments", { count: totals.count })
-              : t("listMeta", { count: totals.count })
-          }
           actions={
             rows.length > 0 && (
               <Button asChild variant="surface" color="gray">
@@ -418,11 +427,11 @@ export function MovementsScreen({
 
       <Box display={{ initial: "block", lg: "none" }}>
         <Flex direction="column" gap="4">
-          <Flex justify="between" align="center" gap="3">
-            <Flex direction="column">
-              <Heading size="5">{t("listTitle")}</Heading>
-              {filters.type !== "adjustment" && nets.length > 0 && (
-                <Text size="4" weight="medium">
+          <ScreenHeader
+            title={t("listTitle")}
+            figure={
+              filters.type === "adjustment" || nets.length === 0 ? undefined : (
+                <>
                   {netTitle}{" "}
                   {nets.map(([currency, net], index) => (
                     <span key={currency}>
@@ -435,21 +444,23 @@ export function MovementsScreen({
                       />
                     </span>
                   ))}
-                </Text>
-              )}
-            </Flex>
-            <IconButton
-              type="button"
-              variant={showFilters || filtersActive ? "soft" : "ghost"}
-              color="gray"
-              size="3"
-              aria-label={t("filtersLabel")}
-              aria-expanded={showFilters}
-              onClick={() => setShowFilters((open) => !open)}
-            >
-              <SlidersHorizontal size={18} />
-            </IconButton>
-          </Flex>
+                </>
+              )
+            }
+            actions={
+              <IconButton
+                type="button"
+                variant={showFilters || filtersActive ? "soft" : "ghost"}
+                color="gray"
+                size="3"
+                aria-label={t("filtersLabel")}
+                aria-expanded={showFilters}
+                onClick={() => setShowFilters((open) => !open)}
+              >
+                <SlidersHorizontal size={18} />
+              </IconButton>
+            }
+          />
 
           <FilterSearch
             label={t("searchLabel")}
@@ -463,6 +474,7 @@ export function MovementsScreen({
               refuses to shrink under them: stacked, each kind is a row of its
               own until the pane is wide enough to hold the five side by side. */}
           <StackedSegmentedControl.Root
+            wrap
             value={filters.type}
             onValueChange={(value) =>
               patchFilters({ type: value as MovementType })
@@ -489,7 +501,7 @@ export function MovementsScreen({
             <Card>
               <Flex direction="column" gap="3">
                 <Flex gap="3" wrap="wrap">
-                  <FilterField label={t("rangeFrom")}>
+                  <FilterField caps label={t("rangeFrom")}>
                     {(id) => (
                       <DateInput
                         filter
@@ -501,7 +513,7 @@ export function MovementsScreen({
                       />
                     )}
                   </FilterField>
-                  <FilterField label={t("rangeTo")}>
+                  <FilterField caps label={t("rangeTo")}>
                     {(id) => (
                       <DateInput
                         filter
@@ -515,7 +527,7 @@ export function MovementsScreen({
                   </FilterField>
                 </Flex>
 
-                <FilterField label={t("accountLabel")}>
+                <FilterField caps label={t("accountLabel")}>
                   {(id) => (
                     <Select.Root
                       value={filters.account ?? ANY}
@@ -538,7 +550,7 @@ export function MovementsScreen({
                   )}
                 </FilterField>
 
-                <FilterField label={t("categoryLabel")}>
+                <FilterField caps label={t("categoryLabel")}>
                   {(controlId) => (
                     <Select.Root
                       value={filters.category ?? ANY}
@@ -564,7 +576,7 @@ export function MovementsScreen({
                 {/* The ledger spans both scopes, so the read filter offers every
                     label — unlike the write pickers, which narrow to one (RF-89). */}
                 {tagLabels.length > 0 && (
-                  <FilterField label={t("labelFilterLabel")}>
+                  <FilterField caps label={t("labelFilterLabel")}>
                     {(id) => (
                       <Select.Root
                         value={filters.label ?? ANY}
@@ -596,7 +608,7 @@ export function MovementsScreen({
                 )}
 
                 {personLabels.length > 0 && (
-                  <FilterField label={t("forPersonLabel")}>
+                  <FilterField caps label={t("forPersonLabel")}>
                     {(id) => (
                       <Select.Root
                         value={filters.person ?? ANY}
@@ -620,7 +632,7 @@ export function MovementsScreen({
                 )}
 
                 {options.members.length > 0 && (
-                  <FilterField label={t("createdBy")}>
+                  <FilterField caps label={t("createdBy")}>
                     {(id) => (
                       <Select.Root
                         value={filters.member ?? ANY}
@@ -648,7 +660,7 @@ export function MovementsScreen({
                 )}
 
                 {options.fundMembers.length > 0 && (
-                  <FilterField label={t("madeByLabel")}>
+                  <FilterField caps label={t("madeByLabel")}>
                     {(id) => (
                       <Select.Root
                         value={filters.madeBy ?? ANY}
@@ -701,6 +713,7 @@ export function MovementsScreen({
           onNext={() => table.nextPage()}
           onEdit={setEditingId}
           onDelete={setRemovingId}
+          onConfirm={(id) => confirm.execute({ transactionId: id })}
         />
       </Box>
 
@@ -731,15 +744,6 @@ export function MovementsScreen({
                       ))}
                     </Text>
                   </Flex>
-                  {dayLeftOut(group.rows).map(([currency, moved]) => (
-                    <Text key={currency} size="1" color="gray">
-                      {t.rich("dayLeftOut", {
-                        amount: () => (
-                          <Money minor={moved} currency={currency as CurrencyCode} tone="plain" signed={false} size="inherit" />
-                        ),
-                      })}
-                    </Text>
-                  ))}
                   {group.rows.map((row) => (
                     <Fragment key={row.id}>
                       <Separator size="4" />
