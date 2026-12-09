@@ -190,10 +190,6 @@ model does not stop a second.
   more than 90 days (RC-57), with how many and since when; (c) a live note that links a note someone replaced (RC-53), naming
   the note that replaced it; (d) a live note with `[[links]]` to notes that do not exist (RC-03), naming them. Asked by the
   user 2026-12-09.
-- [x] **RC-61** «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
-  the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
-  added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
-  «Claude no ha escrito nada en los últimos 14 días.» Asked by the user 2026-12-09.
 - [x] **RC-62** Every Monday at 13:00 UTC a Vercel cron (`/api/revision`, bearer `CRON_SECRET`, compared in constant time) mails each
   person on the allow-list who has something in «Por revisar» (RC-60) «Nodex: N cosas por revisar»: one line per item naming
   its notes, never their text, and the link to «Cambios». With nothing to review no mail goes out; a mail that cannot be sent
@@ -201,17 +197,29 @@ model does not stop a second.
 - [x] **RC-63** A note's history lists its versions as «hace… · Claude» or «hace… · la web», the version number and size
   beneath. The chosen version shows the lines it added and removed against the one before it (a first version: all new),
   with the whole text under «Ver la versión completa», and «Restaurar esta» (RC-07). Asked by the user 2026-12-09.
-- [x] **RC-64** «Hoy» shows a day's diary note (RC-11) with «← Ayer» and «Mañana →» in its header (`/hoy?dia=AAAA-MM-DD`: a real
-  day no later than tomorrow, otherwise today) and «Editar», which opens that day's note in edit when it exists. The entry field
-  (RC-12) is on today alone. Asked by the user 2026-12-09.
-- [x] **RC-65** *(successor of RC-30)* «Descargar .zip» in the header of «Notas» downloads the whole vault as one `.zip`: each live
+- [x] **RC-70** *(successor of RC-64)* «Hoy» shows a day's diary note (RC-11) as lines. The title is «Hoy» for today, «Ayer» for yesterday and the
+  day's date for any other (`/hoy?dia=AAAA-MM-DD`: a real day no later than today, otherwise today); under «Hoy» and «Ayer» the date. The
+  header has «← Ayer» and, except on today, «Mañana →», as quiet text links, and «Editar» (soft) when the note exists. No count of entries
+  and no hint of the key. The entry field (RC-12) rides the bottom of the screen on every day up to today: on a past day it appends to that
+  day's note, creating it, and the line carries no hour; a later day is refused. Each line wraps long words; the hour shares its first
+  line's baseline. Asked by the user 2026-12-09.
+- [x] **RC-71** *(successor of RC-66)* «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
+  of the title, «hace…» and two lines of the note's opening without Markdown or its tags. A folder's label links to it and prints no
+  count; with no folder chosen each shows its 6 latest and «Ver todas las notas de…». A folder chosen is the page's title (its path
+  and count as meta), with no label of its own and a chip «Todas las notas» that clears it. «Diario» is one door to «Hoy»: no list of dates,
+  and `/notas?folder=Diario` goes to `/hoy`. A search shows each hit's fragment with «…» where it was cut, its words bold and its Markdown
+  off. «Nueva nota» is the header's main action (first on the phone); from a search with no hits it brings the words as the title, from a
+  folder the folder. The tag chips offer only tags used by two notes or more, the 10 most used, the rest behind «Más…»; the tag being
+  filtered by always shows. Asked by the user 2026-12-09.
+- [x] **RC-72** *(successor of RC-61)* «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days outside the diary,
+  newest first, at most 40: the note's title (a link), its folder, «editada · hace…» or «creada · hace…» in muted text, and for an edit the
+  lines it added and removed against the version before it (at most 12, «Ver todo» to that version); for a note Claude created, its
+  opening without Markdown. «Por revisar» lists the pending `[[links]]` as amber links that open «Nueva nota» with that title and the
+  folder of the note that names it, and a contradiction links both notes. With none: «Claude no ha escrito nada en los últimos 14 días.»
+  Asked by the user 2026-12-09.
+- [x] **RC-65** *(successor of RC-30)* «Descargar .zip» in «Conexiones» downloads the whole vault as one `.zip`: each live
   note as `Carpeta/Título.md` holding its body exactly as stored, so the folder opens as an Obsidian vault with every link
   resolved. The trash and the histories are not exported. There is no «Exportar» screen. Asked by the user 2026-12-09.
-- [x] **RC-66** *(successor of RC-28)* «Notas» has the search field (RC-51) and lists the notes by folder with their tags and last
-  saved, newest first inside each. Each folder's label is a link that chooses that folder (RC-15), and a chip «Quitar «Carpeta»»
-  takes it off; with no folder chosen each shows its 6 latest (Diario 3) and «Ver las N de…». The tag chips offer only tags used
-  by two notes or more, the 10 most used, the rest behind «Más…»; the tag being filtered by always shows. Asked by the user
-  2026-12-09.
 - [x] **RC-68** *(successor of RC-46)* The note page's right margin has «Secretos» (RC-59): a row per label with «••••••», «Mostrar»
   (opens on the press, «Ocultar» drops it) and «Copiar» (opens to the clipboard without showing), and a `⋯` menu with «Pasar a
   solo yo» and «Borrar» (a confirm that names the label). «Agregar secreto» opens the form: a label and a value, chosen as
@@ -310,6 +318,18 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-61** (retired 2026-12-09, successor RC-72) «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
+  the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
+  added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
+  «Claude no ha escrito nada en los últimos 14 días.» Asked by the user 2026-12-09.
+- [x] **RC-64** (retired 2026-12-09, successor RC-70) «Hoy» shows a day's diary note (RC-11) with «← Ayer» and «Mañana →» in its header (`/hoy?dia=AAAA-MM-DD`: a real
+  day no later than tomorrow, otherwise today) and «Editar», which opens that day's note in edit when it exists. The entry field
+  (RC-12) is on today alone. Asked by the user 2026-12-09.
+- [x] **RC-66** (retired 2026-12-09, successor RC-71) «Notas» has the search field (RC-51) and lists the notes by folder with their tags and last
+  saved, newest first inside each. Each folder's label is a link that chooses that folder (RC-15), and a chip «Quitar «Carpeta»»
+  takes it off; with no folder chosen each shows its 6 latest (Diario 3) and «Ver las N de…». The tag chips offer only tags used
+  by two notes or more, the 10 most used, the rest behind «Más…»; the tag being filtered by always shows. Asked by the user
+  2026-12-09.
 - [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,

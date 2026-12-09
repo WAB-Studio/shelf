@@ -113,39 +113,38 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Other screens
 
-- **Every screen** but the map, the note and the sign-in sits in the same column: up to 1040 wide beside the dock, the title (Space Grotesk
-  34) with its line under it («domingo, 29 de noviembre · 6 entradas», «18 notas») and a rule, the actions at its right.
-- **Hoy:** a day's diary note as a timeline: the hour in teal mono in its own column, the words beside it with their links drawn as in a
-  note. In the header «← Ayer», «Mañana →» (a day's name, or its date, when it is not today: `/hoy?dia=AAAA-MM-DD`) and a teal
-  «Editar» that opens that day's note in edit, when it exists. On today alone, at the foot, the field «Agregar al diario…» on the panel
-  ground with `Enter` at its end; Enter adds the line. Empty: «Nada todavía hoy.» (another day: «Nada ese día.»)
-- **Notas:** the header carries «Descargar .zip», «Papelera» and «Nueva nota» (teal). One search field with its glass (Enter searches),
-  then the tags as chips (only those two notes or more use, the 10 most used, «Más…» opens the rest) and, when a folder is chosen, a
-  chip «Quitar «Equipos»» in its colour. Then each folder's label, a link in its colour that chooses the folder, with its count over its
-  notes as cards across the width: a bar of the folder's colour at the left, the title, «hace…», two lines of the note's opening
-  without its Markdown. With no folder chosen each folder shows its 6 latest (Diario its 3) and «Ver las N de <carpeta>»; a chosen folder
-  shows all its notes. Asked by the user 2026-12-09: «esto termina siendo muy largo».
+- **Every reading screen** (Hoy, Notas, Cambios, Conexiones, Lecturas, Papelera) sits in the same column: 1040 wide beside the dock, centred; the
+  header, its rule, the list, the fields and the buttons end on one right edge. The title (Space Grotesk 34) has its line under it and the
+  actions at the right, the main one last (first on the phone). The dock's top aligns with the header's (48). Buttons are 44 tall on the phone.
+- **Hoy:** a day's diary note as a timeline: the hour in teal mono in its own column on its line's baseline, the words beside it with their
+  links drawn as in a note. The title is «Hoy», «Ayer» or the date; in the header «← Ayer», «Mañana →» (not on today) as quiet text and a
+  soft «Editar». The field «Agregar al diario…» rides the viewport's bottom on any day up to today; Enter adds the line. Empty: «Nada todavía
+  hoy.» (another day: «Nada ese día.», the field still there).
+- **Notas:** the header carries «Papelera» and «Nueva nota» (teal). One search field, then the tag chips (only those two notes or more use, the
+  10 most used, «Más…» the rest) and, in a folder, a chip «Todas las notas». Each folder's label (a link in its colour, no count) over its
+  notes as cards: a bar of the folder's colour, the title, «hace…», two lines of the opening without Markdown; the hover lifts the card to a
+  lighter ground and a visible edge. With no folder chosen each shows its 6 latest and «Ver todas las notas de…». «Diario» is a label and
+  «Abrir el diario» to «Hoy». A folder is the title with its path as meta. Search hits show the fragment with its words in bold.
 - **Nueva nota and Mover:** the folder field offers the folders that exist as the person types, and says «Carpeta nueva» under it when
   the name is none of them.
-- **Cambios:** one continuous feed, no tabs. At the top «Por revisar · N» (at most 10, the newest touched first, the diary left out): an
-  amber-edged bar for each pair of notes that may contradict («En «A»: posible contradicción con» «B», with ««A» la reemplaza» and «No
+- **Cambios:** one continuous feed, no tabs. At the top «Por revisar» (at most 10, the newest touched first, the diary left out): an
+  amber-edged bar for each pair of notes that may contradict («Posible contradicción entre» «A» «y» «B», with ««A» la reemplaza» and «No
   tienen que ver»); a quiet bar «N líneas sin tocar desde 2026-01-10 en» and the state note (Pendientes, Estado, Plan, Decisiones); «X
-  enlaza a Y, reemplazada por Z»; «Enlaces a notas que no existen, en» the note, with the titles under it. Then the days, each under
+  enlaza a Y, reemplazada por Z»; «Enlaces a notas que no existen, en» the note, with the titles under it as amber links that open «Nueva nota» with that title and the note's folder. Then the days, each under
   its small-caps label («HOY», «AYER», «martes, 8 de diciembre») with a card per version Claude saved in the last 14 days: the title
-  (Space Grotesk 18, a link), the folder chip, «editada por Claude · hace 2 h», and a mono block on the raised ground of the lines it
-  added (green tint, «+») and removed (red tint, «−»), at most 12, then «Ver todo» to that version in the history. Empty: «Claude no ha
+  (Space Grotesk 18, a link), the folder chip, «editada · hace 2 h» in muted 13 px, and a mono block on the raised ground of the lines it
+  added (green tint, «+») and removed (red tint, «−»), at most 12, then «Ver todo» to that version in the history; a note Claude created shows its opening instead. The diary is not in the feed. Empty: «Claude no ha
   escrito nada en los últimos 14 días.»
 - **Historial:** the versions as cards titled «hace 2 h · Claude» or «hace 3 días · la web», «Versión 4 · actual · 812 caracteres»
   beneath; the chosen one beside: its number, «3 líneas nuevas · 1 quitada», the diff as in «Cambios» (a first version: «Primera
   versión: todo el texto es nuevo.»), «Ver la versión completa» folded, and «Restaurar esta». «desde Claude» in a note opens it with
   its latest version chosen.
 - **Papelera:** each note, opening read-only on its own page (title, folder, «Eliminada hace…», «Solo lectura. Restaúrala para editarla.»,
-  its text), with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
+  its text), listed as rows (title a link, «Ideas · eliminada hace 2 días», «Restaurar» and «Eliminar para siempre» inside the row); the second asks «¿Eliminar «X» para siempre?». The header says «N notas»; the dock marks «Notas».
 - **Conexiones** (was «Claude»; the address stays `/claude`): «Claude lee y escribe tus notas con estas conexiones.», the keys (name,
   created, last used, «Revocar», which asks «¿Revocar «Claude Code»?» naming the key), the connector's address and the collapsed
-  «Conectar Claude Code» with its command and copy button, then «Últimas lecturas de secretos»: the last 5 reveals (RC-44, RC-50), each a
-  raised row with the label (a link to its note) and «en «nota» · desde la web / por Claude (llave) · hace…», and «Ver todas»
-  (`/claude/lecturas`, «Lecturas de secretos»: the last 50, «Volver a Conexiones»).
+  «Conectar Claude Code» with its command and copy button, then «Últimas lecturas de secretos»: the last 5 reveals (RC-44, RC-50), one dense line each between hairlines, the label (a link to its note) and «en «nota» · desde la web / por Claude (llave) · hace…», a refused read in amber «Intento bloqueado: se revocó la llave «X»», and «Ver todas» only when there are more than 5
+  (`/claude/lecturas`, «Lecturas de secretos»: the last 50, «Volver a Conexiones»), and «Descargar .zip» under «Copia de tus notas».
 - **Consent (OAuth):** the mark, «Claude quiere conectarse a tu Nodex». *Podrá:* leer, buscar, crear y editar notas,
   escribir en tu diario. *Nunca:* borrar notas, vaciar la papelera, ver o crear conexiones, guardar contraseñas o datos
   bancarios. «Permitir» (teal) and «Cancelar».
@@ -156,6 +155,6 @@ ui»), B on its own (light, pills) and C (editorial).
 
 - No notes: the map shows one dim point and «Tu Nodex está vacío. Crea una nota o conecta a Claude para que empiece a
   recordar.» with both actions.
-- Search with nothing: «Nada con "teclado". Busca otra palabra o crea la nota.»
+- Search with nothing: «Nada con «teclado». Busca otra palabra o crea la nota.»
 - A note that does not exist: the 404 names the title and offers to create it.
 - A save that failed: the reason beside «Guardar», never only a toast; the text stays in the field.
