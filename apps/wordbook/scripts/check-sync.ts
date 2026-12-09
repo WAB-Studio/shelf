@@ -487,6 +487,89 @@ async function checkRolledBackRounds(only?: string): Promise<void> {
         `after retiring = ${afterRetire}, next save = ${fresh.map((row) => `${row.device_id === device ? "same" : "new"}:${row.local_id}`).join()}`,
     );
   });
+
+  // S60 (RL-100): a command id is claimed once per reader, through `@repo/mcp-commands`' own statements under the
+  // caller's role: a repeat reads the first answer, whatever tool it names; another reader's same id is their own; no
+  // column but the answer is rewritten and nobody reaches another reader's row. The wait of a concurrent repeat on the
+  // key is the package's, proven by Nodex's `check-db` (RC-97); here every call shares one rolled-back transaction.
+  if (!only || only === "S60") await rolledBack("S60", async ({ reader, tx }) => {
+    const { claimCommand, saveCommand } = await import("@repo/mcp-commands");
+    const other = randomUUID();
+    await tx`insert into auth.users (id) values (${other})`;
+    const id = randomUUID();
+    const answer = { content: [{ type: "text" as const, text: "{\"status\":\"ok\"}" }] };
+    const exec = (statement: SQL) => readerTx(tx).execute(statement) as Promise<Record<string, unknown>[]>;
+    const as = async <T,>(who: string, fn: () => Promise<T>): Promise<T> => {
+      await enterUserContext(tx, who);
+      return fn();
+    };
+    const denied = async (who: string, statement: () => Promise<unknown>) => {
+      await enterUserContext(tx, who);
+      let code: string | undefined;
+      await tx.savepoint(() => statement()).catch((error: unknown) => (code = pgCode(error)));
+      return code;
+    };
+    const grants = await tx<{ privilege_type: string; column_name: string }[]>`
+      select privilege_type, column_name from information_schema.column_privileges
+      where table_schema = 'reading' and table_name = 'mcp_commands' and grantee = 'authenticated'
+        and privilege_type in ('INSERT', 'UPDATE') order by 1, 2`;
+    const strays = await tx<{ grantee: string }[]>`
+      select grantee from information_schema.role_table_grants
+      where table_schema = 'reading' and table_name = 'mcp_commands' and grantee in ('anon', 'service_role')`;
+
+    const first = await as(reader, () => claimCommand(exec, "reading", id, "save_word"));
+    await as(reader, () => saveCommand(exec, "reading", id, answer));
+    const repeat = await as(reader, () => claimCommand(exec, "reading", id, "save_word"));
+    const otherTool = await as(reader, () => claimCommand(exec, "reading", id, "get_word"));
+    const theirs = await as(other, () => claimCommand(exec, "reading", id, "save_word"));
+    const mine = async (who: string) =>
+      as(who, async () => (await tx<{ user_id: string }[]>`select user_id from reading.mcp_commands where command_id = ${id}`).map((row) => row.user_id));
+    const [readerSees, otherSees] = [await mine(reader), await mine(other)];
+    await as(other, async () => {
+      await tx`update reading.mcp_commands set result = 'robado'`;
+      await tx`delete from reading.mcp_commands where user_id = ${reader}`;
+    });
+    const forged = await denied(other, () => tx`insert into reading.mcp_commands (user_id, command_id, tool) values (${reader}, ${randomUUID()}, 'x')`);
+    const retooled = await denied(reader, () => tx`update reading.mcp_commands set tool = 'x'`);
+    await tx`reset role`;
+    const [kept] = await tx<{ result: string }[]>`select result from reading.mcp_commands where user_id = ${reader} and command_id = ${id}`;
+    const stored = JSON.stringify(answer);
+    assert(
+      "S60",
+      grants.map((row) => `${row.privilege_type}:${row.column_name}`).join() === "INSERT:command_id,INSERT:tool,UPDATE:result" &&
+        strays.length === 0 &&
+        first === null &&
+        repeat?.result === stored &&
+        otherTool?.tool === "save_word" &&
+        theirs === null &&
+        readerSees.join() === reader &&
+        otherSees.join() === other &&
+        kept?.result === stored &&
+        forged === "42501" &&
+        retooled === "42501",
+      `grants = ${grants.map((row) => `${row.privilege_type}:${row.column_name}`).join()}, anon/service_role = ${strays.length}, first = ${first}, ` +
+        `repeat answers the first = ${repeat?.result === stored}, other tool reads = ${otherTool?.tool}, other reader claims afresh = ${theirs === null}, ` +
+        `each sees own = ${readerSees.join() === reader && otherSees.join() === other}, kept = ${kept?.result === stored}, forged = ${forged}, retooled = ${retooled}`,
+    );
+  });
+
+  // S61 (RL-100): a reader's commands are kept 30 days and pruned by their next claim; another reader's old ones stay.
+  if (!only || only === "S61") await rolledBack("S61", async ({ reader, tx }) => {
+    const { claimCommand } = await import("@repo/mcp-commands");
+    const other = randomUUID();
+    await tx`insert into auth.users (id) values (${other})`;
+    const [kept, old] = [randomUUID(), randomUUID()];
+    await tx`insert into reading.mcp_commands (user_id, command_id, tool, result, created_at)
+      values (${reader}, ${kept}, 'save_word', '{}', now() - interval '29 days'), (${reader}, ${old}, 'save_word', '{}', now() - interval '31 days'),
+             (${other}, ${old}, 'save_word', '{}', now() - interval '31 days')`;
+    await enterUserContext(tx, reader);
+    const claimed = await claimCommand((statement) => readerTx(tx).execute(statement) as Promise<Record<string, unknown>[]>, "reading", randomUUID(), "save_word");
+    await tx`reset role`;
+    const left = await tx<{ user_id: string; command_id: string }[]>`
+      select user_id, command_id from reading.mcp_commands where command_id in (${kept}, ${old})`;
+    const pairs = left.map((row) => `${row.user_id === reader ? "reader" : "other"}:${row.command_id === kept ? "kept" : "old"}`).sort().join();
+    assert("S61", claimed === null && pairs === "other:old,reader:kept", `claimed afresh = ${claimed === null}, left = ${pairs}`);
+  });
 }
 
 // The slice of IndexedDB the device's log, its sync row and its drain reach,

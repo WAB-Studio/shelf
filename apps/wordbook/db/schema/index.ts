@@ -9,3 +9,4 @@ export * from "./phrase-notes";
 export * from "./client-spend";
 export * from "./allowed-emails";
 export * from "./review-entries";
+export * from "./mcp-commands";

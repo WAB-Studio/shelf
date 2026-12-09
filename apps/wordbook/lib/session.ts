@@ -2,6 +2,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { heldTransactions } from "@repo/mcp-commands/held";
 import { createSupabaseServerClient, settleSessionSql, verifiedClaims } from "@repo/supabase-auth";
 
 import { db } from "@/db/client";
@@ -52,6 +53,8 @@ export function actAsReader<T>(userId: string, fn: () => Promise<T>): Promise<T>
 export async function withReaderDb<T>(
   fn: (tx: Transaction) => Promise<T>,
 ): Promise<T> {
+  const joined = held.join(acting.getStore()?.claims.sub as string | undefined, fn);
+  if (joined) return joined;
   const session = acting.getStore() ?? (await verifiedClaims(createClient));
   if (!session) throw new Error("withReaderDb called without a verified session");
 
@@ -65,4 +68,13 @@ export async function withReaderDb<T>(
 
     return fn(tx);
   });
+}
+
+const held = heldTransactions<Transaction>();
+
+/** Runs `fn` in one transaction every `withReaderDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
+export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  const who = acting.getStore()?.claims.sub;
+  if (typeof who !== "string") throw new Error("withHeldDb called outside actAsReader");
+  return withReaderDb((tx) => held.hold(tx, who, () => fn(tx)));
 }

@@ -300,12 +300,16 @@ this gets built, and no schema, table or column is "prepared for" it.
   records no example: the examples are the reader's own phrases (RL-42's retirement). The saves are recorded by one
   device per reader, «Claude, desde otras apps» in the device list (RL-25), under the copy's daily cap; retiring it
   removes what it saved, and the next save starts a new one. The word is saved as the caller names it, its
-  dictionary form asked of the caller, since the server holds no dictionary. A repeated call saves again: answering a
-  client's command id once is not built here yet. RL-27's local server stays as it is. Asked by the user
+  dictionary form asked of the caller, since the server holds no dictionary. A `save_word` whose request
+  `_meta` carries `"nexus/commandId"` (a UUID) runs once for that reader: a later call with the same id, sequential or
+  concurrent, answers the first call's exact result without saving again, and the save and its command commit
+  together, so an error answer saved nothing and the id may be sent again; an id that is not a UUID, or one already
+  used by another tool, is refused in Spanish and saves nothing. Without the id a save behaves as before; a read
+  ignores it. Kept at least 30 days per reader in `reading.mcp_commands`, as HomeFund's RF-366 and Nodex's RC-97. RL-27's local server stays as it is. Asked by the user
   2026-12-09 for Nexus Desktop (its RF-25 and RF-26).
   - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the door and the reader a tool runs as),
     `apps/wordbook/lib/mcp/tools.test.ts` (the rows a save adds) and `apps/wordbook/scripts/check-sync.ts` S59 (the
-    statements under the policies, two readers, a retired device).
+    statements under the policies, two readers, a retired device; S60-S61 the command ids, their grants and their pruning).
 - [x] **RL-98** *(refines RL-63, RL-99, RL-96)* — On a desktop (1024 px and up) `/registro` is one table by day with its own column names, and the review is one centred column. The table lists the words under day headers («Hoy», «Ayer», then weekday and date): the word, its translation, its state («Aprendiendo» when the review holds a card for it, else a dash), how many times it was searched and the time of its last search; a row opens the word's page and carries a «⋯» menu whose «Quitar del registro» asks the question of RL-99. The header row of the screen holds a «Descargar» menu — the record's file, the Anki file (RL-96, RL-92, RL-72) and, after a hairline, «Vaciar el registro» with its confirmation (RL-70) — and the «Repasar N» button, drawn only when something is due. Three filters narrow the list beside the typed one (RL-63): all, the ones in learning, the phrases. On a phone the list keeps one column. The review is a 680 px column centred in what the sidebar leaves, with its progress, its count and the way out in one line above the card, and its four grades in one row of equal width. Decided by the user 2026-11-19 from the boards `C-frio-Registro` and `C-frio-Repaso`; built from `docs/wordbook/DESIGN.md` "Registro y Repaso en escritorio".
   - Proved 2026-11-19 on the lane's own run: `apps/wordbook/e2e/escritorio.spec.ts` (the table with its column names and day groups, the row menu removing a word, the review column centred, the grades 64 px and equal), green.
 - [x] **RL-96** *(successor of RL-72)* — The log can be exported from the app as a file the reader saves onto their device: every recorded search, with its date and the headword it reached, in a documented and versioned JSON shape, which is the complete copy. The CSV for Anki (RL-92) is offered beside it. The export is deliberate: it is reached from outside the search screen and nothing triggers it on its own. Decided by the user 2026-10-16; kept when RL-72 was retired 2026-11-15.

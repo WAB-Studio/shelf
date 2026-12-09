@@ -1,12 +1,13 @@
 import "server-only";
 
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server";
+import { answerCommandsOnce } from "@repo/mcp-commands";
 import { createMcpHandler } from "mcp-handler";
 import type { z } from "zod";
 
 import { getWord, saveWord, searchWords } from "@/lib/mcp/queries";
 import { tools, type ToolName } from "@/lib/mcp/tools";
-import { actAsReader, withReaderDb } from "@/lib/session";
+import { actAsReader, withHeldDb, withReaderDb } from "@/lib/session";
 
 import mcp from "../../messages/mcp.json";
 import pkg from "../../package.json";
@@ -59,11 +60,19 @@ async function run(ctx: ServerContext, name: ToolName, input: unknown): Promise<
   }
 }
 
-// `save_word` writes in one `withReaderDb` transaction: answering a client's command id once wraps that transaction
-// here, before the tools are registered.
 export function buildHandler(): (request: Request) => Promise<Response> {
   return createMcpHandler(
     (server) => {
+      // Nexus resends a command until it hears back: `save_word` answers its `nexus/commandId` once.
+      answerCommandsOnce(server, {
+        schema: "reading",
+        hold: (ctx, fn) => {
+          const reader = readerOf(ctx);
+          if (reader === null) return Promise.resolve(reply({ error: mcp.errors.unauthorized }, true));
+          return actAsReader(reader, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
+        },
+        refuse: (why) => reply({ error: mcp.errors.command[why] }, true),
+      });
       for (const name of Object.keys(tools) as ToolName[]) {
         const spec = tools[name];
         const text = mcp.tools[name];

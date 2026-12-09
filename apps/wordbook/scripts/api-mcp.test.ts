@@ -9,6 +9,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, mock, test } from "node:test";
 
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
+
 const here = (relative: string) => new URL(relative, import.meta.url).href;
 
 const stubRoot = mkdtempSync(path.join(tmpdir(), "server-only-"));
@@ -54,8 +57,26 @@ mock.module(here("../lib/session.ts"), {
       ranAs.push(actingAs);
       return fn({});
     },
+    // `reading.mcp_commands` as a map: the claim inserts once, a repeat reads what the first stored.
+    withHeldDb: async <T>(fn: (tx: unknown) => Promise<T>) => {
+      if (actingAs === null) throw new Error("no reader settled");
+      const execute = async (statement: SQL) => {
+        const { sql, params } = new PgDialect().sqlToQuery(statement);
+        const id = String(params.find((param) => typeof param === "string" && /^[0-9a-f-]{36}$/.test(param)));
+        if (sql.includes("insert into")) {
+          if (commands.has(id)) return [];
+          commands.set(id, { tool: String(params.at(-1)), result: "" });
+          return [{ command_id: id }];
+        }
+        if (sql.includes("update")) commands.get(id)!.result = String(params[0]);
+        return commands.has(id) ? [commands.get(id)] : [];
+      };
+      return fn({ execute });
+    },
   },
 });
+
+const commands = new Map<string, { tool: string; result: string }>();
 
 let saveAnswer: { status: string } = { status: "ok" };
 const saves: { reader: string; word: string }[] = [];
@@ -129,4 +150,20 @@ test("a save with a sentence but no translation never reaches the database", asy
   // The SDK refuses arguments its schema rejects as an error result, before the tool runs.
   assert.equal(refused.body?.result?.isError, true, JSON.stringify(refused.body));
   assert.deepEqual(saves, []);
+});
+
+test("a save named by a nexus/commandId writes once: the repeat answers the first call; a malformed id writes nothing", async () => {
+  saves.length = 0;
+  saveAnswer = { status: "ok" };
+  const command = (id: string, word: string) =>
+    call("Bearer reader.token.ok", "tools/call", { name: "save_word", arguments: { word, translations: ["rencor"] }, _meta: { "nexus/commandId": id } });
+  const id = "44444444-4444-4444-8444-444444444444";
+  const first = await command(id, "grudge");
+  const again = await command(id, "grudge");
+  assert.deepEqual(saves, [{ reader: READER, word: "grudge" }]);
+  assert.deepEqual(again.body.result, first.body.result);
+  const malformed = await command("not-a-uuid", "spite");
+  assert.equal(malformed.body.result.isError, true);
+  assert.match(malformed.body.result.content[0].text, /UUID/);
+  assert.deepEqual(saves, [{ reader: READER, word: "grudge" }]);
 });
