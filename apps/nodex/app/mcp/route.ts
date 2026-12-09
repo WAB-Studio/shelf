@@ -1,6 +1,7 @@
 import { withMcpAuth } from "mcp-handler";
 
 import { bearerOf } from "@/lib/key-format";
+import { sha256Hex } from "@/lib/hash";
 import { keyOwner } from "@/lib/keys";
 import { buildHandler, ISSUER, RESOURCE_METADATA_PATH } from "@/lib/mcp/server";
 import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
@@ -8,13 +9,13 @@ import { requestHost, servedOrigin } from "@/lib/oauth/hosts";
 export const runtime = "nodejs";
 
 // The owner each request resolved, read back by `verify`: resolving twice would stamp the key twice.
-const resolved = new WeakMap<Request, string>();
+const resolved = new WeakMap<Request, { owner: string; keyHash: string }>();
 
 // Only a Nodex key opens this door (RNC-07), and no cookie is read. An unknown and a revoked key answer the same 401.
 async function verify(request: Request) {
-  const owner = resolved.get(request);
-  if (!owner) return undefined;
-  return { token: "redacted", clientId: owner, scopes: [], extra: { ownerUserId: owner } };
+  const caller = resolved.get(request);
+  if (!caller) return undefined;
+  return { token: "redacted", clientId: caller.owner, scopes: [], extra: { ownerUserId: caller.owner, keyHash: caller.keyHash } };
 }
 
 const handler = buildHandler();
@@ -42,7 +43,7 @@ async function handle(request: Request): Promise<Response> {
     // The database did not answer: not a bad key, so not a 401 that would send the client to sign in again.
     return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  if (owner) resolved.set(request, owner);
+  if (owner && bearer) resolved.set(request, { owner, keyHash: sha256Hex(bearer) });
   const response = await doorFor(request)(request);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");

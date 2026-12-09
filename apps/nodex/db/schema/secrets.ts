@@ -5,7 +5,7 @@ import { authenticatedRole, authUid, authUsers } from "drizzle-orm/supabase";
 import { nodex } from "./_schema";
 import { notes } from "./notes";
 
-// A password, PIN or key kept beside a note, never in its body (RC-40). `ciphertext`, `iv` and `auth_tag` are base64 of
+// A password, PIN or key kept beside a note, never in its body (RC-40, RC-45). `ciphertext`, `iv` and `auth_tag` are base64 of
 // AES-256-GCM; no function of the database reads them, so a note's versions, search, links and export never see a value.
 export const secrets = nodex.table(
   "secrets",
@@ -21,6 +21,9 @@ export const secrets = nodex.table(
     ciphertext: text().notNull(),
     iv: text().notNull(),
     authTag: text().notNull(),
+    // `server`: sealed under `NODEX_SECRETS_KEY`, `key_version` 1 or more. `browser`: sealed by the person's browser under
+    // a key the server never holds (RC-45), `key_version` 0: no server key version can open it, and the code never tries.
+    sealedBy: text().notNull().default("server"),
     keyVersion: smallint().notNull().default(1),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -31,7 +34,8 @@ export const secrets = nodex.table(
     return [
       unique("secrets_note_label_unique").on(t.noteId, t.label),
       check("secrets_label_length", sql`char_length(${t.label}) between 1 and 80`),
-      check("secrets_key_version_positive", sql`${t.keyVersion} >= 1`),
+      check("secrets_sealed_by_known", sql`${t.sealedBy} in ('server', 'browser')`),
+      check("secrets_sealed_by_key_version", sql`(${t.sealedBy} = 'server' and ${t.keyVersion} >= 1) or (${t.sealedBy} = 'browser' and ${t.keyVersion} = 0)`),
       pgPolicy("secrets_select_self", { for: "select", to: authenticatedRole, using: sql`${authUid} = ${t.ownerUserId}` }),
       pgPolicy("secrets_insert_self", { for: "insert", to: authenticatedRole, withCheck: mine }),
       pgPolicy("secrets_update_self", { for: "update", to: authenticatedRole, using: sql`${authUid} = ${t.ownerUserId}`, withCheck: mine }),

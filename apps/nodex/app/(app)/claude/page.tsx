@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ConnectClaudeCode } from "@/components/screens/connect-claude-code";
 import { RevokeKey } from "@/components/screens/revoke-key";
-import { Command, CopyButton, ListRow, Stack, Text, Title } from "@/components/ui";
+import { ButtonLink, Command, CopyButton, ListRow, Stack, Text, Title } from "@/components/ui";
 import { env } from "@/lib/env";
 import { listKeys } from "@/lib/keys";
 import { agoUnit } from "@/lib/notes/ago";
@@ -37,6 +37,7 @@ export default async function ClaudePage() {
       <Command>{`${site}/mcp`}</Command>
       <CopyButton text={`${site}/mcp`} label={t("copy")} copiedLabel={t("copied")} failedLabel={t("copyFailed")} />
       <ConnectClaudeCode site={site} />
+      <ButtonLink href="/claude/lecturas">{t("revealsLink")}</ButtonLink>
     </Stack>
   );
 }

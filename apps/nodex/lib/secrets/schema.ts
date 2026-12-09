@@ -22,6 +22,18 @@ export const valueSchema = z.string().min(1, "valueEmpty").max(VALUE_LIMIT, "val
 
 // The one shape the form, the action and the MCP tool all run.
 export const saveSecretSchema = z.object({ noteId: idSchema, label: labelSchema, value: valueSchema });
+const base64 = (max: number) => z.string().min(1, "invalid").max(max, "valueLong").regex(/^[A-Za-z0-9+/]+={0,2}$/, "invalid");
+
+// RC-45: a «solo yo» secret as the browser sealed it. The server checks its shape and stores it as it came; a value of
+// 2000 characters is at most 8000 UTF-8 bytes, 10 668 in base64.
+export const saveBrowserSecretSchema = z.object({
+  noteId: idSchema,
+  label: labelSchema,
+  ciphertext: base64(10_668),
+  iv: z.string().length(16, "invalid").regex(/^[A-Za-z0-9+/]+={0,2}$/, "invalid"),
+  authTag: z.string().length(24, "invalid").regex(/^[A-Za-z0-9+/]+={0,2}$/, "invalid"),
+});
+
 export const secretRefSchema = z.object({ noteId: idSchema, label: labelSchema });
 
 /** The key of the first thing wrong, a message of `secrets.problems`. */
