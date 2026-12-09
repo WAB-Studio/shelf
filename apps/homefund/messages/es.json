@@ -2260,6 +2260,11 @@
     },
     "errors": {
       "unauthorized": "La clave no es válida o fue revocada.",
+      "command": {
+        "badCommandId": "nexus/commandId debe ser un UUID. No se escribió nada.",
+        "otherTool": "Ese nexus/commandId ya se usó con otra herramienta. Manda un id nuevo para este comando. No se escribió nada.",
+        "failed": "HomeFund no pudo confirmar este comando. Reintenta con el mismo nexus/commandId: si ya quedó escrito, responde lo que escribió; si no, lo escribe una vez."
+      },
       "input": {
         "required": "es obligatorio",
         "invalid": "no es válido",

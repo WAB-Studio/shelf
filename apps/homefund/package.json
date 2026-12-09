@@ -36,6 +36,7 @@
     "@hookform/resolvers": "^5.9.1",
     "@modelcontextprotocol/server": "^2.3.1",
     "@radix-ui/themes": "^3.3.0",
+    "@repo/mcp-commands": "*",
     "@repo/mcp-oauth": "*",
     "@repo/supabase-auth": "*",
     "@repo/zip-guard": "*",

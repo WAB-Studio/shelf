@@ -2,6 +2,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { heldTransactions } from "@repo/mcp-commands/held";
 import { verifiedClaims, type SessionUser } from "@repo/supabase-auth";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 import { getLocale } from "next-intl/server";
@@ -77,6 +78,8 @@ export async function withUserDb<T>(
   // request's verified session: no second claims read, which would queue behind the first.
   const shared = sharedTransaction.getStore();
   if (shared) return fn(shared.tx);
+  const joined = held.join(acting.getStore()?.user.id, fn);
+  if (joined) return joined;
 
   const session = await getVerifiedClaims();
 
@@ -91,6 +94,15 @@ export async function withUserDb<T>(
     (tx, statement) => tx.execute(statement),
     fn,
   );
+}
+
+const held = heldTransactions<Transaction>();
+
+/** Runs `fn` in one transaction every `withUserDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
+export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  const who = acting.getStore()?.user.id;
+  if (!who) throw new Error("withHeldDb called outside actAsCredentialOwner");
+  return withUserDb((tx) => held.hold(tx, who, () => fn(tx)));
 }
 
 type SharedTransaction = { tx: Transaction };

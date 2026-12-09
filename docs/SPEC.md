@@ -355,6 +355,7 @@ accounting exports, native apps. None of this gets built or left
 - [x] **RF-362** *(extends RF-192, RF-203, RF-251; retires nothing)* — Conexiones draws a badge only on a connection that is on («Conectado»), never «Sin conectar» beside a «Conectar» button; the «N cuentas sin avisos» warning shows only while some alert is silent or something is connected; «Correos del banco» says on its card that it needs a Windows computer and TimeLog; «¿Llegan los avisos?» says «Nunca ha llegado un aviso de <cuentas>» once, with one suggestion to reconcile, and lists the rest; «Ver credenciales» sits beside the sentence it opens. Decided by the user 2026-12-09.
 - [x] **RF-363** *(extends RF-189; retires nothing)* — A person recipient's «Me debe» field lists only receivable accounts and is not drawn when the person has none; an empty Destinatarios sits on the title's left edge, under the title row's «Añadir destinatario». Decided by the user 2026-12-09.
 - [x] **RF-364** *(extends RF-55; retires nothing)* — `/settings/group` and `/settings/members` for a caller with no fund open inside the app's frame, with «Esto es de un fondo», a sentence and «Crear un fondo», not the bare 404. Decided by the user 2026-12-09.
+- [x] **RF-366** *(extends RF-250, RF-225; retires nothing)* — A write through the MCP is answered once per command when its caller names the command: a `tools/call` whose request `_meta` carries `"nexus/commandId"` (a UUID, what Nexus Desktop's outbox sends) runs once for that person, and any later call with the same id, sequential or concurrent, answers the first call's exact `result` without running again, whatever its arguments; the command and its writes commit in one transaction, so an answer that is an error wrote nothing and the same id may be sent again. An id is one tool's: the same id on another tool is refused (`otherTool`), and an id that is not a UUID is refused (`badCommandId`), both writing nothing; a call that cannot confirm its command (one still running under the same id past the 8-second statement limit, a dropped connection) answers `failed`, which asks to retry with the same id, since that retry either answers what was written or writes it once. A call without the id behaves as before (claude.ai's connector); a read tool ignores the id. The ids are the person's own (`finances.mcp_commands`, primary key `(user_id, command_id)`) and kept at least 30 days, pruned by the person's next command. Asked by the user 2026-12-09 for Nexus Desktop's retries.
 - [x] **RF-365** *(extends RF-54; retires nothing)* — The signed-out login carries no theme selector: its one task is the email. Its logo, title, card and one gray note («Por ahora se entra por invitación. Te enviamos un código…») share the left edge, and the send button meets the 44 px floor. Decided by the user 2026-12-09.
 - [x] **RF-366** *(extends RF-144; retires nothing)* — An invited person's Supabase access token (`Authorization: Bearer <token>`, the shared project's email sign-in) opens `/mcp` as that person with the scope their `mcp` key has: signature, expiry, issuer, audience and role are checked, and an address off RF-145's list is refused. Keys, OAuth and `X-API-Key` are unchanged; a token is not rate-limited as a key is. Decided by the user 2026-12-09: one sign-in in Nexus Desktop for every app.
 
@@ -745,6 +746,14 @@ erDiagram
         text description "optional, 1 to 200"
         uuid created_by FK "auth.uid() by default"
         timestamptz created_at
+    }
+
+    mcp_commands {
+        uuid user_id PK "auth.uid() by default"
+        uuid command_id PK "the caller's nexus/commandId"
+        text tool "the tool it ran"
+        text result "the first answer, as sent"
+        timestamptz created_at "kept 30 days"
     }
 
     loan_schedule_rows {
