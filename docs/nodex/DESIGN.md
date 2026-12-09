@@ -16,7 +16,8 @@ ui»), B on its own (light, pills) and C (editorial).
 
 - **The map is the home.** Nodex opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
   its folder an island behind it.
-- **The note reads beside its connections.** A note always shows its local map and its backlinks.
+- **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
+  to it. Decided by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que nadie usa».
 - **Dark only.** One face; there is no light theme.
 - **Desktop and phone are drawn apart.** Neither is the other stretched.
 
@@ -44,15 +45,15 @@ ui»), B on its own (light, pills) and C (editorial).
 - The map fills the window. Over it, floating panels with radius 18–23 on the panel ground:
   - top left the mark and «Nodex»;
   - top centre the search bar, 520 wide, «Buscar o saltar a una nota» and `Ctrl K`;
-  - left a dock of five icon buttons, 44 square: Hoy, Notas, Mapa, Claude, Exportar; the current one teal; last, apart,
-    «Nexus: todas las apps» (a grid icon) leaves for the portal, on the phone's bar too;
+  - left a dock of five items, each an icon over its 11px label: Hoy, Notas, Cambios, Mapa, Conexiones (a plug); the current one
+    teal; above them the mark leaves for the portal («Nexus: todas las apps»), and so does the mark beside «Nodex» at the top left;
   - right the **note card**, 340 wide: the folder chip in its colour, the title (Space Grotesk 26), the first lines,
     two figures («enlaza a», «la enlazan»), each linked note as a chip that selects it, «Guardada hace… · desde…»,
     «Abrir nota». A pending link's card says it has no note and offers «Crear "Título"» in amber;
   - bottom left «Ver grupos» and «Solo vecinas» (toggles, teal ring when on), then one chip per folder with its colour
     and count; bottom right «7 notas · 11 conexiones · 1 pendiente».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
-  a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %.
+  a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
 - **Lines.** Soft curves (a quadratic with a slight bend), 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to
   a pending link dashed amber.
 - **Islands** («Ver grupos», on by default): a rounded blob behind each folder's points, the smoothed hull of the points
@@ -70,41 +71,40 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Nota (desktop)
 
-- Three columns: the dock (80, icons only); the list (300); the note. The list holds «Conectadas · N»: the notes the
-  open one links to or is linked from, grouped by folder under its island label in its colour, most connected first;
-  then «Más en <carpeta>»: the 8 latest of its own folder, the open one ringed in teal; then «Ver todas las notas».
-  Each note with «N conexiones · hace…». Never the whole index: asked by the user 2026-12-09, «no cosas random».
-- The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk
-  40), «Guardada hace… · desde…», the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending
-  one in amber, dotted.
-- Above the title, when the note was replaced: a quiet bar «Esta nota fue reemplazada por» and the replacing note as a
-  teal underlined link; a second one «Vigente:» when the chain runs further (RC-56). For each open hint, an amber-edged
-  bar «Posible contradicción con» and the other note's link, with two small soft buttons under it: «Esta la reemplaza» and
-  «No tienen que ver». A refusal stays in amber beneath the bars.
-- A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
-  mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
-  Then «Secretos» (RC-40, RC-46): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,
-  «Copiar» and «Borrar» as small soft buttons (the last in red); under them «Nombre del secreto», «Valor» (masked as
-  typed) and «Guardar secreto». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?»
-  with the label named. A refusal stays in amber above the button. A value is on screen only while shown.
-  Above the form two small buttons choose «Cifrado en Nodex (Claude puede leerlo)» or «Solo yo (ni Claude ni el
-  servidor)»; the chosen one is solid. A «solo yo» row has a teal lock after its label (named «Solo yo: solo tu navegador
-  lo abre») and no «Pasar a solo yo»; a server-sealed one has it as a fourth small button. The vault's dialog (RC-45) is the
-  same modal as the others: «Crear tu bóveda» with the passphrase twice and its warning in the text, or «Abrir tu
-  bóveda» with one field; a wrong passphrase stays in amber inside it. While the vault is open «Bóveda abierta.» and
-  «Bloquear» show under the rows. A «solo yo» value leaves the screen when it locks.
+- Two columns: the note, and a right margin of 280 that stays quieter than the text (hairlines between rows, no raised ground, muted
+  ink). No list of other notes and no local map.
+- The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk 40),
+  «Guardada hace… · desde Claude» (the second half a teal link to the history at that version), the tags as teal links to «Notas»
+  filtered by them, the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending one in amber, dotted.
+  The browser tab is the title.
+- Above the title, when the note was replaced: a quiet bar «Esta nota fue reemplazada por» and the replacing note as a teal underlined
+  link; a second one «Vigente:» when the chain runs further (RC-56). For each open hint, an amber-edged bar «Posible contradicción
+  con» and the other note's link, with two small soft buttons under it: «Esta la reemplaza» and «No tienen que ver». A refusal stays
+  in amber beneath the bars.
+- The margin, in order: «Vecinos · N», each neighbour a row with its title and an arrow: → this note links to it, ← it links here
+  (with the line that holds the link under the title), ↔ both; then «Secretos» (RC-68, RC-46's successor): a row per label, its value
+  as «••••••», «Mostrar»/«Ocultar» and «Copiar» as small soft buttons and a `⋯` with «Pasar a solo yo» and «Borrar» (red). Under the
+  rows a small soft «Agregar secreto» opens the form: two small buttons choose «Cifrado en Nodex (Claude puede leerlo)» or «Solo yo
+  (ni Claude ni el servidor)» (the chosen one solid), then «Nombre del secreto», «Valor» (masked as typed), «Guardar secreto» and
+  «Cancelar». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?» with the label named. A
+  refusal stays in amber above the button. A value is on screen only while shown. A «solo yo» row has a teal lock after its label
+  (named «Solo yo: solo tu navegador lo abre») and no «Pasar a solo yo». The vault's dialog (RC-45) is the same modal as the others:
+  «Crear tu bóveda» with the passphrase twice and its warning in the text, or «Abrir tu bóveda» with one field; a wrong passphrase
+  stays in amber inside it. While the vault is open «Bóveda abierta.» and «Bloquear» show under the rows. A «solo yo» value leaves
+  the screen when it locks.
+- «Mover a la papelera» returns to «Notas» under a notice «Movida a la papelera · Deshacer»; «Deshacer» restores the note and opens it.
 
 ## Teléfono (under 700)
 
 - «Mapa» full screen with its islands, a «Grupos» toggle and search at the top.
 - Touching a point raises a sheet over the map: folder, title, counts, «Abrir nota».
-- A floating bottom bar: Hoy, Notas, Mapa, Claude.
-- «Notas» and a note are one screen each; the local map sits under the title, the backlinks under the body.
+- A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the mark for Nexus is on the desktop's dock alone).
+- «Notas» and a note are one screen each; the margin sits under the body.
 - Tablet (700–1099): the dock and the map; the note card becomes a sheet from the right.
 
 ## Editing
 
-- «Editar» swaps the body for a mono field on the raised ground; «Vista previa» renders it in place.
+- «Editar» swaps the body for a mono field on the raised ground that grows with its text (200 at least); «Vista previa» renders it in place.
 - «Guardar» (Ctrl+S) and «Cancelar» at the top right; «Sin guardar» in amber while dirty.
 - **Conflict** (RC-09): a panel over the field, «Esta nota cambió mientras la editabas — desde Claude, hace 4 min.»,
   «Tu versión» and «La de ahora» side by side, then «Quedarme con la mía», «Usar la de ahora», «Copiar la mía y abrir la
@@ -114,23 +114,39 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Other screens
 
-- **Reading screens** (Hoy, Notas): one column up to 1040 wide beside the dock; the title (Space Grotesk 34) with its line
-  under it («domingo, 29 de noviembre · 6 entradas», «18 notas») and a rule, the actions at its right.
-- **Hoy:** today's diary note as a timeline: the hour in teal mono in its own column, the words beside it with their
-  links drawn as in a note. At its foot the field «Agregar al diario…» on the panel ground with `Enter` at its end; Enter
-  adds the line. Empty: «Nada todavía hoy.»
-- **Notas:** one search field with its glass (Enter searches), the folders as chips with their colour's dot, then each
-  folder's label with its count over its notes as cards across the width: a bar of the folder's colour at the left, the
-  title, «hace…», two lines of the note's opening without its Markdown. With no folder chosen each folder shows its 6
-  latest (Diario its 3) and «Ver las N de <carpeta>», which chooses that folder; a chosen folder shows all its notes.
-  Asked by the user 2026-12-09: «esto termina siendo muy largo».
-- **Historial:** versions (when, from where, size), the chosen one rendered beside, «Restaurar esta».
-- **Papelera:** each note with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
-- **Claude:** «Claude lee y escribe tus notas con estas conexiones.», the keys (name, created, last used, «Revocar»), a
-  collapsed «Conectar Claude Code» with its command and copy button, and «Lecturas de secretos» (RC-43, RC-44): a list of
-  the last 50 reveals, each a raised row with the label (a link to its note) and «en «nota» · desde la web / por Claude
-  (llave) · hace…».
-- **Exportar:** «38 notas en 6 carpetas» and «Descargar .zip».
+- **Every screen** but the map, the note and the sign-in sits in the same column: up to 1040 wide beside the dock, the title (Space Grotesk
+  34) with its line under it («domingo, 29 de noviembre · 6 entradas», «18 notas») and a rule, the actions at its right.
+- **Hoy:** a day's diary note as a timeline: the hour in teal mono in its own column, the words beside it with their links drawn as in a
+  note. In the header «← Ayer», «Mañana →» (a day's name, or its date, when it is not today: `/hoy?dia=AAAA-MM-DD`) and a teal
+  «Editar» that opens that day's note in edit, when it exists. On today alone, at the foot, the field «Agregar al diario…» on the panel
+  ground with `Enter` at its end; Enter adds the line. Empty: «Nada todavía hoy.» (another day: «Nada ese día.»)
+- **Notas:** the header carries «Descargar .zip», «Papelera» and «Nueva nota» (teal). One search field with its glass (Enter searches),
+  then the tags as chips (only those two notes or more use, the 10 most used, «Más…» opens the rest) and, when a folder is chosen, a
+  chip «Quitar «Equipos»» in its colour. Then each folder's label, a link in its colour that chooses the folder, with its count over its
+  notes as cards across the width: a bar of the folder's colour at the left, the title, «hace…», two lines of the note's opening
+  without its Markdown. With no folder chosen each folder shows its 6 latest (Diario its 3) and «Ver las N de <carpeta>»; a chosen folder
+  shows all its notes. Asked by the user 2026-12-09: «esto termina siendo muy largo».
+- **Nueva nota and Mover:** the folder field offers the folders that exist as the person types, and says «Carpeta nueva» under it when
+  the name is none of them.
+- **Cambios:** one continuous feed, no tabs. At the top «Por revisar · N» (at most 10, the newest touched first, the diary left out): an
+  amber-edged bar for each pair of notes that may contradict («En «A»: posible contradicción con» «B», with ««A» la reemplaza» and «No
+  tienen que ver»); a quiet bar «N líneas sin tocar desde 2026-01-10 en» and the state note (Pendientes, Estado, Plan, Decisiones); «X
+  enlaza a Y, reemplazada por Z»; «Enlaces a notas que no existen, en» the note, with the titles under it. Then the days, each under
+  its small-caps label («HOY», «AYER», «martes, 8 de diciembre») with a card per version Claude saved in the last 14 days: the title
+  (Space Grotesk 18, a link), the folder chip, «editada por Claude · hace 2 h», and a mono block on the raised ground of the lines it
+  added (green tint, «+») and removed (red tint, «−»), at most 12, then «Ver todo» to that version in the history. Empty: «Claude no ha
+  escrito nada en los últimos 14 días.»
+- **Historial:** the versions as cards titled «hace 2 h · Claude» or «hace 3 días · la web», «Versión 4 · actual · 812 caracteres»
+  beneath; the chosen one beside: its number, «3 líneas nuevas · 1 quitada», the diff as in «Cambios» (a first version: «Primera
+  versión: todo el texto es nuevo.»), «Ver la versión completa» folded, and «Restaurar esta». «desde Claude» in a note opens it with
+  its latest version chosen.
+- **Papelera:** each note, opening read-only on its own page (title, folder, «Eliminada hace…», «Solo lectura. Restaúrala para editarla.»,
+  its text), with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
+- **Conexiones** (was «Claude»; the address stays `/claude`): «Claude lee y escribe tus notas con estas conexiones.», the keys (name,
+  created, last used, «Revocar», which asks «¿Revocar «Claude Code»?» naming the key), the connector's address and the collapsed
+  «Conectar Claude Code» with its command and copy button, then «Últimas lecturas de secretos»: the last 5 reveals (RC-44, RC-50), each a
+  raised row with the label (a link to its note) and «en «nota» · desde la web / por Claude (llave) · hace…», and «Ver todas»
+  (`/claude/lecturas`, «Lecturas de secretos»: the last 50, «Volver a Conexiones»).
 - **Consent (OAuth):** the mark, «Claude quiere conectarse a tu Nodex». *Podrá:* leer, buscar, crear y editar notas,
   escribir en tu diario. *Nunca:* borrar notas, vaciar la papelera, ver o crear conexiones, guardar contraseñas o datos
   bancarios. «Permitir» (teal) and «Cancelar».

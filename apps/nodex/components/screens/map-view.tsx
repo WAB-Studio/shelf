@@ -26,11 +26,12 @@ import {
   Toggle,
 } from "@/components/ui";
 import { folderCounts, type Graph } from "@/lib/map/graph";
+import { NEXUS_URL } from "@/lib/nexus";
 import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
 
-// «Mapa» (RC-32 to RC-34): the canvas, and the search, the card and the toggles around it as DOM, so a keyboard reaches them.
+// «Mapa» (RC-67, RC-33, RC-34): the canvas, and the search, the card and the toggles around it as DOM, so a keyboard reaches them.
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
   const format = useFormatter();
@@ -117,7 +118,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         onSelect={setSelectedId}
         onDrop={drop}
       />
-      <MapTop brand={<Brand name={t("brand")} label={t("mark")} />}>
+      <MapTop brand={<Brand name={t("brand")} label={t("mark")} href={NEXUS_URL} />}>
         <MapSearch
           label={t("search")}
           hint={t("searchHint")}

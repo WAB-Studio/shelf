@@ -11,7 +11,7 @@ function safeSegment(segment: string): string {
 }
 
 /**
- * The files of an Obsidian vault, one per note, `Carpeta/Título.md`. The body is written as stored (RC-30).
+ * The files of an Obsidian vault, one per note, `Carpeta/Título.md`. The body is written as stored (RC-65).
  * A segment Windows cannot name gets a trailing `_`. The database refuses two titles equal ignoring case and
  * stores them in NFC, so a collision never happens; if one arrives, the later gets ` (2)` so no file
  * overwrites another on a case-insensitive disk.

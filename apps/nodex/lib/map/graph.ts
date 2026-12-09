@@ -1,4 +1,4 @@
-// RC-32, RC-36: the map's nodes and edges, built from one read of the notes. Pure.
+// RC-67, RC-36: the map's nodes and edges, built from one read of the notes. Pure.
 export const MAP_CAP = 2000;
 
 export type NoteRow = {

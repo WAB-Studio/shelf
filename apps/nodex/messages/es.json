@@ -8,9 +8,9 @@
     "today": "Hoy",
     "notes": "Notas",
     "map": "Mapa",
-    "claude": "Claude",
-    "export": "Exportar",
-    "nexus": "Nexus: todas las apps"
+    "nexus": "Nexus: todas las apps",
+    "changes": "Cambios",
+    "connections": "Conexiones"
   },
   "signIn": {
     "title": "Entrar",
@@ -52,7 +52,11 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar",
-    "revealsLink": "Lecturas de secretos"
+    "revealsRecent": "Últimas lecturas de secretos",
+    "revealsAll": "Ver todas",
+    "revokeTitle": "¿Revocar «{name}»?",
+    "revokeText": "Esa conexión deja de abrir tus notas desde este momento. Puedes conectar Claude otra vez cuando quieras.",
+    "cancel": "Cancelar"
   },
   "reveals": {
     "title": "Lecturas de secretos",
@@ -62,7 +66,7 @@
     "web": "desde la web",
     "claude": "por Claude ({via})",
     "revoked": "llave revocada por exceso de lecturas ({via})",
-    "back": "Volver a Claude"
+    "back": "Volver a Conexiones"
   },
   "consent": {
     "title": "Conectar Claude",
@@ -89,10 +93,7 @@
     "invalid": "Esta solicitud de conexión no sirve. Vuelve a Claude e inténtalo de nuevo."
   },
   "export": {
-    "title": "Exportar",
-    "counts": "{notes, plural, one {# nota} other {# notas}}{folders, plural, =0 {} one { en # carpeta} other { en # carpetas}}",
-    "download": "Descargar .zip",
-    "empty": "No hay notas que exportar. Crea una nota y vuelve."
+    "download": "Descargar .zip"
   },
   "map": {
     "title": "Mapa",
@@ -131,22 +132,17 @@
     "newNote": "Nueva nota",
     "search": "Buscar en las notas",
     "searchButton": "Buscar",
-    "folders": "Carpetas",
     "tags": "Etiquetas",
-    "allFolders": "Todas",
     "noFolder": "Raíz",
     "noneYet": "Todavía no hay notas.",
     "noMatch": "Nada con \"{query}\". Busca otra palabra o crea la nota.",
     "noneHere": "Ninguna nota con esos filtros.",
-    "connections": "{count, plural, one {# conexión} other {# conexiones}}",
-    "listMeta": "{connections} · {when}",
     "trash": "Papelera",
     "count": "{count, plural, one {# nota} other {# notas}}",
-    "related": "{count, plural, =0 {Conectadas} other {Conectadas · #}}",
-    "noRelated": "Esta nota no enlaza a otra ni otra la enlaza todavía.",
-    "sameFolder": "Más en {folder}",
-    "allNotes": "Ver todas las notas",
-    "seeAll": "Ver las {count} de {folder}"
+    "seeAll": "Ver las {count} de {folder}",
+    "filters": "Filtros",
+    "clearFolder": "Quitar «{folder}»",
+    "moreTags": "Más…"
   },
   "today": {
     "empty": "Nada todavía hoy.",
@@ -156,7 +152,14 @@
     "entryInvalid": "Escribe una sola línea, sin saltos.",
     "entryRefused": "Nodex no guardó esa línea. Prueba otra vez.",
     "hint": "Enter",
-    "entries": "{count, plural, =0 {Sin entradas} one {# entrada} other {# entradas}}"
+    "entries": "{count, plural, =0 {Sin entradas} one {# entrada} other {# entradas}}",
+    "previous": "← {day}",
+    "next": "{day} →",
+    "edit": "Editar",
+    "relToday": "Hoy",
+    "relYesterday": "Ayer",
+    "relTomorrow": "Mañana",
+    "emptyDay": "Nada ese día."
   },
   "notFound": {
     "title": "No hay nada aquí",
@@ -164,7 +167,7 @@
     "back": "Volver al mapa"
   },
   "note": {
-    "saved": "Guardada {when} · desde {from}",
+    "saved": "Guardada {when} · <history>desde {from}</history>",
     "fromWeb": "la web",
     "fromClaude": "Claude",
     "edit": "Editar",
@@ -181,11 +184,6 @@
     "rename": "Renombrar",
     "move": "Mover",
     "trash": "Mover a la papelera",
-    "localMap": "Mapa local",
-    "openInMap": "Abrir en el mapa",
-    "localMapLabel": "Mapa local de la nota",
-    "backlinks": "Enlazan aquí · {count}",
-    "noBacklinks": "Ninguna nota enlaza aquí todavía.",
     "conflict": "Esta nota cambió mientras la editabas — desde {from}, {when}.",
     "mine": "Tu versión",
     "theirs": "La de ahora",
@@ -213,24 +211,46 @@
     "moveDo": "Mover",
     "done": "Listo",
     "root": "Raíz",
-    "folderDiffers": "La de ahora está en la carpeta «{folder}» y la tuya en «{mine}». Si te quedas con la tuya, la nota sigue en «{folder}»."
+    "folderDiffers": "La de ahora está en la carpeta «{folder}» y la tuya en «{mine}». Si te quedas con la tuya, la nota sigue en «{folder}».",
+    "neighbours": "{count, plural, =0 {Vecinos} other {Vecinos · #}}",
+    "noNeighbours": "Esta nota no enlaza a otra ni otra la enlaza todavía.",
+    "direction": {
+      "out": "Esta nota enlaza a ella",
+      "in": "Ella enlaza a esta nota",
+      "both": "Se enlazan entre sí"
+    },
+    "tags": "Etiquetas de la nota",
+    "trashed": "«{title}» · Movida a la papelera",
+    "undo": "Deshacer",
+    "undoFailed": "No se pudo deshacer. Búscala en la papelera.",
+    "hintAbout": "En «{title}»: posible contradicción con",
+    "hintReplacesNamed": "«{title}» la reemplaza",
+    "newFolder": "Carpeta nueva"
   },
   "newNote": {
     "title": "Nueva nota",
     "noteTitle": "Título",
     "folder": "Carpeta",
     "create": "Crear y escribir",
-    "creating": "Creando…"
+    "creating": "Creando…",
+    "newFolder": "Carpeta nueva"
   },
   "history": {
-    "title": "Historial de «{title}»",
-    "entry": "{when} · desde {from} · {size} caracteres",
     "restore": "Restaurar esta",
     "restoring": "Restaurando…",
-    "chosen": "Versión {version}",
     "pick": "Elige una versión para leerla.",
     "back": "Volver a la nota",
-    "currentVersion": "Versión {version} · actual"
+    "title": "Historial de «{title}»",
+    "tab": "Historial · {title}",
+    "entryTitle": "{when} · {from}",
+    "entryMeta": "Versión {version} · {size} caracteres",
+    "entryMetaCurrent": "Versión {version} · actual · {size} caracteres",
+    "version": "Versión {version}",
+    "diffLabel": "Líneas cambiadas",
+    "first": "Primera versión: todo el texto es nuevo.",
+    "noChange": "El texto es el mismo que el de la versión anterior.",
+    "counts": "{added, plural, =0 {sin líneas nuevas} one {# línea nueva} other {# líneas nuevas}} · {removed, plural, =0 {ninguna quitada} one {# quitada} other {# quitadas}}",
+    "full": "Ver la versión completa"
   },
   "trash": {
     "title": "Papelera",
@@ -244,7 +264,10 @@
     "takenBy": "Otra nota ya se llama así. Renómbrala o muévela antes de restaurar esta.",
     "cancel": "Cancelar",
     "deletedIn": "{folder} · Eliminada {when}",
-    "openTaker": "Abrir esa nota"
+    "openTaker": "Abrir esa nota",
+    "readOnly": "Solo lectura. Restaúrala para editarla.",
+    "deletedAt": "Eliminada {when}",
+    "back": "Volver a la papelera"
   },
   "secrets": {
     "title": "Secretos",
@@ -252,13 +275,13 @@
       "subject": "Claude leyó el secreto «{label}» de tu Nodex",
       "body": "Claude leyó el secreto «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá).",
       "log": "Mira todas las lecturas aquí: {url}",
-      "footer": "Si no fuiste tú, revoca esa conexión en la página de Claude.",
+      "footer": "Si no fuiste tú, revoca esa conexión en Conexiones.",
       "summarySubject": "{count, plural, one {Claude leyó un secreto más de tu Nodex} other {Claude leyó # secretos más de tu Nodex}}",
       "summaryBody": "{count, plural, one {Se leyó un secreto más:} other {Se leyeron # secretos más:}}",
       "summaryLine": "• «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá)",
       "revokedSubject": "Revoqué la llave «{via}» de tu Nodex",
       "revokedBody": "Revoqué la llave «{via}»: intentó leer {count} secretos en {period}.",
-      "revokedFooter": "Esa llave ya no abre Nodex. Si era tuya, conecta Claude otra vez desde la página de Claude.",
+      "revokedFooter": "Esa llave ya no abre Nodex. Si era tuya, conecta Claude otra vez desde Conexiones.",
       "period": {
         "hour": "una hora",
         "day": "un día"
@@ -314,7 +337,9 @@
       "openFailed": "No se pudo abrir el secreto con esta bóveda.",
       "vaultExists": "Ya tienes una bóveda. Recarga la página y desbloquéala.",
       "failed": "No se pudo. Prueba otra vez."
-    }
+    },
+    "more": "Más acciones de «{label}»",
+    "add": "Agregar secreto"
   },
   "problems": {
     "titleEmpty": "Escribe un título.",
@@ -427,6 +452,33 @@
     "answers": {
       "cut": "La respuesta se cortó por su tamaño: afina con carpeta, etiqueta o búsqueda.",
       "tooLarge": "La respuesta pasa de 60 000 caracteres y no se pudo enviar."
+    }
+  },
+  "changes": {
+    "intro": "Lo que Claude escribió en los últimos 14 días, lo más nuevo primero.",
+    "empty": "Claude no ha escrito nada en los últimos 14 días.",
+    "created": "creada por Claude · {when}",
+    "edited": "editada por Claude · {when}",
+    "diff": "Líneas cambiadas",
+    "seeAll": "Ver todo",
+    "noText": "Sin cambios de texto.",
+    "today": "Hoy",
+    "yesterday": "Ayer"
+  },
+  "review": {
+    "title": "Por revisar · {count}",
+    "stale": "{lines, plural, one {# línea} other {# líneas}} sin tocar desde {since} en",
+    "replacedLinks": "enlaza a",
+    "replacedBy": "reemplazada por",
+    "pending": "Enlaces a notas que no existen, en",
+    "mail": {
+      "subject": "Nodex: {count, plural, one {# cosa por revisar} other {# cosas por revisar}}",
+      "intro": "{count, plural, one {Hay # cosa que pide una mirada en tu Nodex:} other {Hay # cosas que piden una mirada en tu Nodex:}}",
+      "hint": "• «{title}» y «{other}» podrían contradecirse",
+      "stale": "• «{title}»: {lines, plural, one {# línea} other {# líneas}} sin tocar desde {since}",
+      "replaced": "• «{title}» enlaza a «{replaced}», reemplazada por «{by}»",
+      "pending": "• «{title}» enlaza a notas que no existen: {targets}",
+      "link": "Revísalas aquí: {url}"
     }
   }
 }

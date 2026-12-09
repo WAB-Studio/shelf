@@ -11,7 +11,9 @@ import postgres from "postgres";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
 import { SEARCH_LIMIT } from "../lib/notes/params";
-import { narrowing, searchSelect } from "../lib/notes/sql";
+import { chooseReview, isStateTitle, type ReviewItem } from "../lib/notes/review";
+import { changesSql, hintsSql, pendingSql, replacedSql, statesSql, type ChangeRow, type HintRow, type PendingRow, type ReplacedRow, type StateRow } from "../lib/notes/review-sql";
+import { facetsSql, narrowing, searchSelect } from "../lib/notes/sql";
 
 // Four: the concurrency probes hold two transactions open at once.
 const db = postgres(process.env.DATABASE_URL!, { prepare: false, max: 4, onnotice: () => {} });
@@ -854,4 +856,51 @@ test("a save hints at the live notes of the same topic that say nothing, and the
   // Answered by a replacement, through the same append the web uses.
   await append(ana, "Informe anual tau", "Reemplaza a: [[Informe anual sigma]]");
   assert.deepEqual(await hintsOf(ana, epsilon.id), ["Informe anual omega"]);
+});
+
+test("«Cambios» lists the versions Claude saved against the one before, and «Por revisar» finds what asks for a look, for its owner alone (RC-60, RC-61)", async () => {
+  const dana = await person();
+  readers.push(dana.id);
+  const stateV1 = await save(dana, { title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar", from: "claude" });
+  await save(dana, { id: stateV1.id, base: 1, title: "Pendientes de revisión", folder: "Proyectos", body: "- comprar\n- reservar\n- pasaportes", from: "claude" });
+  await save(dana, { title: "Escrita a mano", body: "la web no entra en «Cambios»", from: "web" });
+
+  const changes = await asPerson(dana, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => [...rows]));
+  assert.deepEqual(changes.map((row) => [row.title, row.version]), [["Pendientes de revisión", 2], ["Pendientes de revisión", 1]]);
+  assert.equal(changes[0].prev_body, "- comprar\n- reservar", "a version comes with the one before it");
+  assert.equal(changes[1].prev_body, null, "a first version has none");
+  assert.deepEqual(await asPerson(beto, (tx) => tx.execute<ChangeRow>(changesSql()).then((rows) => rows.filter((row) => row.title === "Pendientes de revisión"))), []);
+
+  // Links to a replaced note and to a note that does not exist; the diary is never asked about.
+  await save(dana, { title: "Reglamento antiguo", body: "a" });
+  await save(dana, { title: "Estatuto vigente", body: "Reemplaza a: [[Reglamento antiguo]]" });
+  await save(dana, { title: "Citador", body: "ver [[Reglamento antiguo]] y [[Ninguna nota así]]" });
+  await save(dana, { title: "2026-12-01", folder: "Diario", body: "[[Otra que no existe]] y [[Reglamento antiguo]]" });
+
+  const replaced = await asPerson(dana, (tx) => tx.execute<ReplacedRow>(replacedSql()).then((rows) => [...rows]));
+  assert.deepEqual(replaced.map((row) => [row.title, row.replaced_title, row.by_title]), [["Citador", "Reglamento antiguo", "Estatuto vigente"]]);
+  const pending = await asPerson(dana, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => [...rows]));
+  assert.deepEqual(pending.map((row) => [row.title, row.targets]), [["Citador", ["Ninguna nota así"]]]);
+
+  // Two notes of one topic that say nothing of each other, the newer first; none once dismissed.
+  await save(dana, { title: "Informe semestral omega", body: "uno" });
+  const sigma = await save(dana, { title: "Informe semestral sigma", body: "dos" });
+  const hints = await asPerson(dana, (tx) => tx.execute<HintRow>(hintsSql()).then((rows) => [...rows]));
+  assert.deepEqual(hints.map((row) => [row.title, row.other_title]), [["Informe semestral sigma", "Informe semestral omega"]]);
+  await call(dana, sql`select nodex.dismiss_hint(${sigma.id}, ${hints[0].other_id})`);
+  assert.deepEqual(await asPerson(dana, (tx) => tx.execute<HintRow>(hintsSql()).then((rows) => [...rows])), []);
+
+  // The tags with how many notes carry each, and the folders, as the filters offer them (RC-66).
+  await save(dana, { title: "Etiquetada uno", body: "#comun #rara" });
+  await save(dana, { title: "Etiquetada dos", body: "#comun" });
+  const facets = await asPerson(dana, (tx) => tx.execute<{ folders: string[]; tags: { tag: string; count: number }[] }>(facetsSql()).then((rows) => rows[0]));
+  assert.deepEqual(facets.tags, [{ tag: "comun", count: 2 }, { tag: "rara", count: 1 }]);
+  assert.deepEqual(facets.folders, ["Proyectos"]);
+
+  const states = await asPerson(dana, (tx) => tx.execute<StateRow>(statesSql()).then((rows) => rows.filter((row) => isStateTitle(row.title))));
+  assert.deepEqual(states.map((row) => [row.title, row.versions.length]), [["Pendientes de revisión", 1]]);
+
+  const items: ReviewItem[] = [...pending.map((row): ReviewItem => ({ kind: "pending", noteId: row.id, title: row.title, targets: row.targets, touched: new Date(row.touched) }))];
+  assert.equal(chooseReview(items).length, 1);
+  assert.deepEqual(await asPerson(beto, (tx) => tx.execute<PendingRow>(pendingSql()).then((rows) => rows.filter((row) => row.title === "Citador"))), []);
 });

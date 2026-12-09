@@ -4,17 +4,15 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { MarkdownBody, type KnownEntries } from "@/components/screens/markdown-body";
 import { NoteEditor } from "@/components/screens/note-editor";
-import { NoteList } from "@/components/screens/note-list";
 import { TopicHints } from "@/components/screens/topic-hints";
 import { SecretsPanel } from "@/components/screens/secrets-panel";
 import { NoteMenu } from "@/components/screens/note-menu";
-import { BacklinkRow, ButtonLink, EmptyState, FolderChip, LocalMap, MarginSection, NoteFrame, NoteTitle, Notice, Row, Text } from "@/components/ui";
-import { buildGraph } from "@/lib/map/graph";
-import { readMap } from "@/lib/map/queries";
+import { ButtonLink, EmptyState, FolderChip, MarginSection, NeighbourRow, NoteFrame, NoteTitle, Notice, Row, TagLinks, Text, TextLink } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { readHints } from "@/lib/notes/hint-queries";
+import { neighboursOf } from "@/lib/notes/neighbours";
 import { readNote } from "@/lib/notes/note-queries";
-import { readIndex } from "@/lib/notes/queries";
+import { readFacets, readIndex } from "@/lib/notes/queries";
 import { idSchema } from "@/lib/notes/schema";
 import { pendingHref } from "@/lib/notes/wikilinks";
 import { listSecretLabels } from "@/lib/secrets/queries";
@@ -22,24 +20,26 @@ import { readVault } from "@/lib/vault/queries";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("nav"))("notes") };
+// The tab names the note; the lightest read, with neither its body nor its backlinks.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const [nav, note] = await Promise.all([getTranslations("nav"), readNote(id, { backlinks: false, body: false })]);
+  return { title: note?.title ?? nav("notes") };
 }
 
-// RC-29: the rendered note, its list column and its margin. The reads fan out at once (RNC-04).
+// RC-59: the rendered note and its margin. The reads fan out at once (RNC-04).
 export default async function NotePage({ params, searchParams }: Props) {
   // Next hands the segment already decoded.
   const { id } = await params;
   const known = idSchema.safeParse(id).success;
-  const [t, tMap, tNotes, tSecrets, format, note, index, { rows }, query, secrets, vault, hints] = await Promise.all([
+  const [t, tNotes, tSecrets, format, note, index, facets, query, secrets, vault, hints] = await Promise.all([
     getTranslations("note"),
-    getTranslations("map"),
     getTranslations("notes"),
     getTranslations("secrets"),
     getFormatter(),
     known ? readNote(id) : Promise.resolve(null),
     readIndex({ folder: "", tag: "" }),
-    readMap(),
+    readFacets(),
     searchParams,
     known ? listSecretLabels(id) : Promise.resolve([]),
     readVault(),
@@ -63,10 +63,7 @@ export default async function NotePage({ params, searchParams }: Props) {
     );
   }
 
-  const graph = buildGraph(rows);
-  const me = graph.nodes.find((node) => node.id === note.id);
-  const around = new Set([note.id, ...(me?.neighbours ?? [])]);
-  const connections = Object.fromEntries(graph.nodes.map((node) => [node.id, node.degree]));
+  const neighbours = neighboursOf(note, index);
   const entries: KnownEntries = index.map((entry) => [entry.title.toLowerCase(), { id: entry.id, folder: entry.folder }]);
   const now = new Date();
   const from = t(note.savedFrom === "claude" ? "fromClaude" : "fromWeb");
@@ -79,23 +76,12 @@ export default async function NotePage({ params, searchParams }: Props) {
 
   return (
     <NoteFrame
-      list={<NoteList notes={index} connections={connections} current={note} relatedIds={me?.neighbours ?? []} />}
       margin={
         <>
-          <MarginSection title={t("localMap")}>
-            <LocalMap
-              label={t("localMapLabel")}
-              nodes={graph.nodes.filter((node) => around.has(node.id))}
-              edges={graph.edges.filter((edge) => around.has(edge.from) && around.has(edge.to))}
-              selectedId={note.id}
-              rootName={tMap("root")}
-            />
-            <ButtonLink href="/">{t("openInMap")}</ButtonLink>
-          </MarginSection>
-          <MarginSection title={t("backlinks", { count: note.backlinks.length })}>
-            {note.backlinks.length === 0 ? <Text>{t("noBacklinks")}</Text> : null}
-            {note.backlinks.map((link) => (
-              <BacklinkRow key={link.id} href={`/notas/${link.id}`} title={link.title} line={link.line} />
+          <MarginSection title={t("neighbours", { count: neighbours.length })}>
+            {neighbours.length === 0 ? <Text>{t("noNeighbours")}</Text> : null}
+            {neighbours.map((link) => (
+              <NeighbourRow key={link.id} href={`/notas/${link.id}`} title={link.title} direction={link.direction} directionLabel={t(`direction.${link.direction}`)} line={link.line} />
             ))}
           </MarginSection>
           <MarginSection title={tSecrets("title")}>
@@ -110,15 +96,21 @@ export default async function NotePage({ params, searchParams }: Props) {
         known={entries}
         startEditing={query.editar === "1"}
         chip={<FolderChip folder={note.folder}>{note.folder || tNotes("noFolder")}</FolderChip>}
-        menu={<NoteMenu note={editable} />}
+        menu={<NoteMenu note={editable} folders={facets.folders} />}
         intro={
           <>
             {replacedBy ? <Notice text={t("replacedBy")} links={replacedBy.map(ref)} /> : null}
             {longer ? <Notice text={t("current")} links={current.map(ref)} /> : null}
             <TopicHints noteId={note.id} hints={hints} />
             <NoteTitle>{note.title}</NoteTitle>
-            <Text>{t("saved", { when: format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) }), from })}</Text>
-            {note.tags.length > 0 ? <Text>{note.tags.map((tag) => `#${tag}`).join(" ")}</Text> : null}
+            <Text>
+              {t.rich("saved", {
+                when: format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) }),
+                from,
+                history: (chunks) => <TextLink href={`/notas/${noteId}/historial?v=${version}`}>{chunks}</TextLink>,
+              })}
+            </Text>
+            {note.tags.length > 0 ? <TagLinks label={t("tags")} tags={note.tags} /> : null}
           </>
         }
       >

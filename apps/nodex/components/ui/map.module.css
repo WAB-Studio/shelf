@@ -11,20 +11,12 @@
   inset: 0;
 }
 
-.canvas,
-.local {
+.canvas {
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
   cursor: grab;
-}
-
-.local {
-  height: 220px;
-  cursor: default;
-  border-radius: 14px;
-  background: var(--cb-raised);
 }
 
 .zoom {

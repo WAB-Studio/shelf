@@ -29,7 +29,7 @@ model does not stop a second.
 - [x] **RC-01** A note has a title, a folder and a Markdown body. The title is unique per person ignoring
   case, but not accents (`Perfil` and `perfil` collide; `Café` and `Cafe` do not). A title
   carries none of `\ / : * ? " < > | # ^ [ ]` and no leading dot, is 1 to 120 characters, so every note
-  exports to a file Windows, macOS and Obsidian all open (RC-30). A folder is a path of up to three names
+  exports to a file Windows, macOS and Obsidian all open (RC-65). A folder is a path of up to three names
   joined by `/` (`Equipos`, `Compras/Teclado`), each under the same character rule; the empty folder is the
   vault's root. A title is stored in Unicode NFC, so `Café` typed with a combining accent and `Café` pasted
   are one title. A title, and a folder name, is never one Windows reserves (`CON`, `PRN`, `AUX`, `NUL`,
@@ -56,11 +56,11 @@ model does not stop a second.
   transaction, keeping each link's `|texto` and `#Sección`, and says how many notes it changed.
 - [x] **RC-07** Every save keeps the version it replaced: title, folder, body, when, and from where (`web` or
   `claude`). A note's history lists its versions; any one can be read and restored, which saves it as a new
-  version. Nothing in a history is ever deleted except with its note (RC-08).
+  version. Nothing in a history is ever deleted except with its note (RC-08). RC-63 says how the history reads.
 - [x] **RC-08** Deleting a note moves it to «Papelera» with its history. A note in the trash is not in the
   index, the search or the backlinks, and its title is free at once. Restoring it puts it back under its
   title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
-  for good, one note at a time, after a question that names it. Claude cannot delete (RC-38).
+  for good, one note at a time, after a question that names it. A note in «Papelera» opens read-only, with «Restaurar» and «Eliminar para siempre». Claude cannot delete (RC-38).
 - [x] **RC-09** Every save names the version it was edited from. A save whose base is no longer the note's
   current version is refused as a conflict and answers the current version, its body and when and from
   where it was saved; nothing is merged silently. Appending (RC-12, RC-23) and replacing an exact passage
@@ -99,7 +99,7 @@ model does not stop a second.
   never do, and «Permitir» hands Claude a key. A code is redeemed once and with its PKCE verifier; a replayed
   code revokes the key it bought; a new connection of the same client replaces that person's earlier key;
   registration is open but limited to ten a caller an hour. No refresh token: the key lasts until revoked.
-- [x] **RC-17** «Claude» lists the person's keys (the client's name, created, last used) and revokes one;
+- [x] **RC-17** «Conexiones» lists the person's keys (the client's name, created, last used) and revokes one, after a question that names it;
   a revoked key reaches nothing from the next request on. It also mints a key by hand for Claude Code, shown
   once with the `claude mcp add` command that uses it.
 - [x] **RC-18** `read_index` answers the index (RC-14), optionally for one folder or tag, and today's date
@@ -168,40 +168,76 @@ model does not stop a second.
 
 #### Web
 
-- [x] **RC-28** «Notas» lists the notes by folder with their tags and last saved, newest first inside each
-  folder, with the search field (RC-51) and the folder and tag filters (RC-15) above it.
-- [x] **RC-29** A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to their note,
-  a pending link (RC-03) offers to create it. Beside it, its backlinks (RC-04) and tags. «Editar» turns the
-  body into a plain text field with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
-  with the current text. Leaving with unsaved changes asks first. Raw HTML in a body is shown as text, never
-  run.
-- [x] **RC-30** «Exportar» downloads the whole vault as one `.zip`: each live note as `Carpeta/Título.md`
-  holding its body exactly as stored, so the folder opens as an Obsidian vault with every link resolved.
-  The trash and the histories are not exported.
-- [x] **RC-31** «Nueva nota» asks for a title and a folder (the open folder by default) and opens it in edit.
+- [x] **RC-31** «Nueva nota» asks for a title and a folder (the open folder by default, the existing ones offered, «Carpeta nueva» said when the name is none of them) and opens it in edit. «Mover» offers the same.
 
 - [x] **RC-56** A note that was replaced opens with «Esta nota fue reemplazada por [[X]]» at the top, and «Vigente: [[C]]»
   when the chain runs past it. A note with open hints (RC-55) shows «Posible contradicción con [[Y]]» for each, with
   «Esta la reemplaza» (appends `Reemplaza a: [[Y]]` to the note through the ordinary append, RC-53) and «No tienen que
   ver» (dismisses the pair). Both are server actions that validate with the same Zod schema as the form.
+- [x] **RC-59** *(successor of RC-29 and RC-35)* A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to
+  their note, a pending link (RC-03) offers to create it, raw HTML in a body is shown as text, never run. It stands in one
+  column with a right margin of 280: «Vecinos · N», each note it links to (→), that links here (←, with the line that holds
+  the link) or both (↔), then «Secretos» (RC-68). There is no list of other notes and no local map. A tag is a link to «Notas»
+  filtered by it. The browser tab is the note's title («Historial · título» on its history). «Editar» turns the body into a
+  plain text field that grows with its text, with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
+  with the current text; leaving with unsaved changes asks first. «desde Claude» in «Guardada hace… · desde Claude» opens its
+  history at that version (RC-63). Moving a note to the trash returns to «Notas» with «Movida a la papelera · Deshacer», and
+  «Deshacer» restores it (RC-08). Asked by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que
+  nadie usa».
+- [x] **RC-60** «Por revisar» opens «Cambios» (RC-61) with at most 10 things that ask for a look, the newest-touched first, the
+  diary left out: (a) a pair of notes that look like one topic and no one answered (RC-55), with the two answers of RC-56;
+  (b) a note whose title holds Pendientes, Estado, Plan or Decisiones (ignoring case and accents) with lines unchanged for
+  more than 90 days (RC-57), with how many and since when; (c) a live note that links a note someone replaced (RC-53), naming
+  the note that replaced it; (d) a live note with `[[links]]` to notes that do not exist (RC-03), naming them. Asked by the
+  user 2026-12-09.
+- [x] **RC-61** «Cambios» lists, day by day (Bogotá), the versions Claude saved in the last 14 days, newest first, at most 40:
+  the note's title (a link), its folder, «creada por Claude» or «editada por Claude · hace…», and the lines that version
+  added and removed against the one before it, at most 12, with «Ver todo» to that version in its history. With none:
+  «Claude no ha escrito nada en los últimos 14 días.» Asked by the user 2026-12-09.
+- [x] **RC-62** Every Monday at 13:00 UTC a Vercel cron (`/api/revision`, bearer `CRON_SECRET`, compared in constant time) mails each
+  person on the allow-list who has something in «Por revisar» (RC-60) «Nodex: N cosas por revisar»: one line per item naming
+  its notes, never their text, and the link to «Cambios». With nothing to review no mail goes out; a mail that cannot be sent
+  never throws and only the error's name is logged. Asked by the user 2026-12-09.
+- [x] **RC-63** A note's history lists its versions as «hace… · Claude» or «hace… · la web», the version number and size
+  beneath. The chosen version shows the lines it added and removed against the one before it (a first version: all new),
+  with the whole text under «Ver la versión completa», and «Restaurar esta» (RC-07). Asked by the user 2026-12-09.
+- [x] **RC-64** «Hoy» shows a day's diary note (RC-11) with «← Ayer» and «Mañana →» in its header (`/hoy?dia=AAAA-MM-DD`: a real
+  day no later than tomorrow, otherwise today) and «Editar», which opens that day's note in edit when it exists. The entry field
+  (RC-12) is on today alone. Asked by the user 2026-12-09.
+- [x] **RC-65** *(successor of RC-30)* «Descargar .zip» in the header of «Notas» downloads the whole vault as one `.zip`: each live
+  note as `Carpeta/Título.md` holding its body exactly as stored, so the folder opens as an Obsidian vault with every link
+  resolved. The trash and the histories are not exported. There is no «Exportar» screen. Asked by the user 2026-12-09.
+- [x] **RC-66** *(successor of RC-28)* «Notas» has the search field (RC-51) and lists the notes by folder with their tags and last
+  saved, newest first inside each. Each folder's label is a link that chooses that folder (RC-15), and a chip «Quitar «Carpeta»»
+  takes it off; with no folder chosen each shows its 6 latest (Diario 3) and «Ver las N de…». The tag chips offer only tags used
+  by two notes or more, the 10 most used, the rest behind «Más…»; the tag being filtered by always shows. Asked by the user
+  2026-12-09.
+- [x] **RC-68** *(successor of RC-46)* The note page's right margin has «Secretos» (RC-59): a row per label with «••••••», «Mostrar»
+  (opens on the press, «Ocultar» drops it) and «Copiar» (opens to the clipboard without showing), and a `⋯` menu with «Pasar a
+  solo yo» and «Borrar» (a confirm that names the label). «Agregar secreto» opens the form: a label and a value, chosen as
+  «Cifrado en Nodex (Claude puede leerlo)» or «Solo yo (ni Claude ni el servidor)»; a label already there asks to replace it
+  first. A «solo yo» row wears a lock, has no «Pasar a solo yo», and «Mostrar» and «Copiar» on it ask for the vault's
+  passphrase when it is locked («Crear bóveda» asks it twice, with the warning of RC-45, the first time), then open it in the
+  browser; «Bloquear» shows while it is open and drops every «solo yo» value from the screen. «Pasar a solo yo» on a
+  server-sealed row: the server opens it once for the browser (a web reveal, logged), the browser seals it again and the row
+  becomes «solo yo».
 
 #### Map
 
-- [x] **RC-32** «Mapa» draws every live note as a point and every link between two notes as a line (RC-03, RC-04),
-  a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. Touching a
-  point selects it: its lines and neighbours stand out, the rest dims, and a card says its folder, title, first lines,
-  how many notes it links to and how many link to it, each linked note (touching one selects it), when and from where
-  it was saved, and «Abrir nota», or «Crear "Título"» for a pending link. «Mapa» is the screen Nodex opens on.
-  (2026-11-28: «lo que vemos en obsidian que las conexiones se ven se haga en la misma aplicacion»)
 - [x] **RC-33** «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
   the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.
-- [x] **RC-35** A note shows its local map (the note and its neighbours, their islands behind) beside its backlinks,
-  with «Abrir en el mapa».
 - [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
   never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
+- [x] **RC-67** *(successor of RC-32)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
+  notes are drawn dimmed unless one is selected or beside the selected note. Touching a point selects it: its lines and
+  neighbours stand out, the rest dims, and a card says its folder, title, first lines, how many notes it links to and how many
+  link to it, each linked note (touching one selects it), when and from where it was saved, and «Abrir nota», or «Crear "Título"»
+  for a pending link. «Mapa» is the screen Nodex opens on, and the mark leads to Nexus. (2026-11-28: «lo que vemos en obsidian que
+  las conexiones se ven se haga en la misma aplicacion»)
 - [x] **RC-40** A note keeps secrets beside its text: a label (1 to 80 characters, one line, unique per note, and
   itself not a line RC-26 refuses) and a value of 1 to 2 000 characters, stored encrypted with AES-256-GCM, a random
   12-byte IV per write and the note and label as authenticated data, under the key `NODEX_SECRETS_KEY` (base64 of
@@ -210,7 +246,7 @@ model does not stop a second.
   existing label overwrites it; a note purged takes its secrets with it; a trashed note's secrets are not reached.
   The same Zod schema runs on the form, the server action and `save_secret`. RC-26 for a note's text and title is
   unchanged. Asked by the user 2026-12-09: «guardar contraseñas cifradas que Claude pueda leer».
-- [x] **RC-44** `/claude/lecturas`, reached from the Claude page, lists the person's last 50 reveals, newest first: the
+- [x] **RC-44** `/claude/lecturas`, reached by «Ver todas» from «Conexiones» (which shows the last 5), lists the person's last 50 reveals, newest first: the
   label (linking to its note), the note, who read it (the web, or Claude and its key) and how long ago. Asked by the
   user 2026-12-09.
 - [x] **RC-45** A person has one vault and may keep «solo yo» secrets in it: values only their browser can open, that
@@ -226,14 +262,6 @@ model does not stop a second.
   key version and the reverse, the server stores the browser's ciphertext, IV and tag as they came and has no code that
   opens such a row. Reading one is not a reveal by the server and writes no log row (RC-43). Asked by the user
   2026-12-09: «toca mejorar la seguridad de nodex».
-- [x] **RC-46** *(successor of RC-41)* The note page's right margin has «Secretos», after «Enlazan aquí»: each label with
-  «••••••», «Mostrar» (opens on the press, «Ocultar» drops it), «Copiar» (opens to the clipboard without showing) and
-  «Borrar» (a confirm that names the label). A form adds a label and a value, chosen as «Cifrado en Nodex (Claude puede
-  leerlo)» or «Solo yo (ni Claude ni el servidor)»; a label already there asks to replace it first. A «solo yo» row
-  wears a lock; «Mostrar» and «Copiar» on it ask for the vault's passphrase when it is locked («Crear bóveda» asks it
-  twice, with the warning of RC-45, the first time), then open it in the browser; «Bloquear» shows while it is open and
-  drops every «solo yo» value from the screen. A server-sealed row offers «Pasar a solo yo»: the server opens it once
-  for the browser (a web reveal, logged), the browser seals it again and the row becomes «solo yo».
 - [x] **RC-48** Claude reads at most 10 secrets in a rolling hour and 30 in a rolling day, each key or OAuth connection
   counted on its own (a connection counts under its client, so re-authorising does not reset it). The check, the log
   row and the read share one transaction under a lock per caller, so parallel reads count one after the other. The read
@@ -349,6 +377,32 @@ model does not stop a second.
 - [x] **RC-13** (retired 2026-12-09, successor RC-51) Search finds notes by words in the title and the body, ignoring case and accents («cucuta»
   finds «Cúcuta»), ranking a title match over a body match, and answers each with its folder and a snippet
   around the match. A query of a quoted phrase matches the phrase.
+- [x] **RC-28** (retired 2026-12-09, successor RC-66) «Notas» lists the notes by folder with their tags and last saved, newest first inside each
+  folder, with the search field (RC-51) and the folder and tag filters (RC-15) above it.
+- [x] **RC-29** (retired 2026-12-09, successor RC-59) A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to their note,
+  a pending link (RC-03) offers to create it. Beside it, its backlinks (RC-04) and tags. «Editar» turns the
+  body into a plain text field with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
+  with the current text. Leaving with unsaved changes asks first. Raw HTML in a body is shown as text, never
+  run.
+- [x] **RC-30** (retired 2026-12-09, successor RC-65) «Exportar» downloads the whole vault as one `.zip`: each live note as `Carpeta/Título.md`
+  holding its body exactly as stored, so the folder opens as an Obsidian vault with every link resolved.
+  The trash and the histories are not exported.
+- [x] **RC-32** (retired 2026-12-09, successor RC-67) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03, RC-04),
+  a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. Touching a
+  point selects it: its lines and neighbours stand out, the rest dims, and a card says its folder, title, first lines,
+  how many notes it links to and how many link to it, each linked note (touching one selects it), when and from where
+  it was saved, and «Abrir nota», or «Crear "Título"» for a pending link. «Mapa» is the screen Nodex opens on.
+  (2026-11-28: «lo que vemos en obsidian que las conexiones se ven se haga en la misma aplicacion»)
+- [x] **RC-35** (retired 2026-12-09, successor RC-59) A note shows its local map (the note and its neighbours, their islands behind) beside its backlinks,
+  with «Abrir en el mapa».
+- [x] **RC-46** (retired 2026-12-09, successor RC-68) *(successor of RC-41)* The note page's right margin has «Secretos», after «Enlazan aquí»: each label with
+  «••••••», «Mostrar» (opens on the press, «Ocultar» drops it), «Copiar» (opens to the clipboard without showing) and
+  «Borrar» (a confirm that names the label). A form adds a label and a value, chosen as «Cifrado en Nodex (Claude puede
+  leerlo)» or «Solo yo (ni Claude ni el servidor)»; a label already there asks to replace it first. A «solo yo» row
+  wears a lock; «Mostrar» and «Copiar» on it ask for the vault's passphrase when it is locked («Crear bóveda» asks it
+  twice, with the warning of RC-45, the first time), then open it in the browser; «Bloquear» shows while it is open and
+  drops every «solo yo» value from the screen. A server-sealed row offers «Pasar a solo yo»: the server opens it once
+  for the browser (a web reveal, logged), the browser seals it again and the row becomes «solo yo».
 
 ---
 
@@ -389,7 +443,7 @@ Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
   (RC-54); `nodex.open_hints(id)` the hints still open; `nodex.dismiss_hint(id, other)` dismisses a pair both ways (RC-56).
 - `nodex.mint_key(name, hash)` and `nodex.revoke_key(id)` — RC-17, as the person.
 - `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-07) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27); `private.nodex_key_caller(hash)` answers a live key's connector or key name, its owner and address, and the id its reads are counted under (RC-43, RC-48); `private.nodex_take_alerts(owner)` and `private.nodex_alert_owners()` claim and list the reads waiting for a mail (RC-49). No API role executes them. `nodex.claude_read_gate(note, label, caller, via)` is the limit's gate (RC-48), run as the person.
-- Environment: `DATABASE_URL`, `NODEX_SECRETS_KEY`, `SMTP_USER`, `SMTP_PASS`, the public Supabase and site variables, and `CRON_SECRET` (16 characters or more, the bearer Vercel's cron sends to `/api/alertas`, RC-49; unset, the route answers 401).
+- Environment: `DATABASE_URL`, `NODEX_SECRETS_KEY`, `SMTP_USER`, `SMTP_PASS`, the public Supabase and site variables, and `CRON_SECRET` (16 characters or more, the bearer Vercel's cron sends to `/api/alertas`, RC-49, and to `/api/revision`, RC-62; unset, both routes answer 401).
 
 Accent folding: `unaccent` is not `immutable`, so the generated `search` column calls an immutable wrapper
 pinned to `extensions.unaccent('extensions.unaccent', …)`; prove it with a probe that searches «cucuta».
@@ -415,8 +469,8 @@ The monorepo's, as `docs/SPEC.md` §4 lists it, plus what the user approved on 2
 
 | Need | Choice | Why |
 |---|---|---|
-| Render Markdown (RC-29) | **react-markdown** + **remark-gfm** | Renders to React elements, never `dangerouslySetInnerHTML`, so raw HTML stays text (RNC-08); the `components` prop maps every element to a `components/ui` primitive. A `[[link]]` is a small remark plugin written here. |
-| Write a `.zip` (RC-30) | **fflate** | No dependencies, streams. `@repo/zip-guard` reads; it does not write. |
+| Render Markdown (RC-59) | **react-markdown** + **remark-gfm** | Renders to React elements, never `dangerouslySetInnerHTML`, so raw HTML stays text (RNC-08); the `components` prop maps every element to a `components/ui` primitive. A `[[link]]` is a small remark plugin written here. |
+| Write a `.zip` (RC-65) | **fflate** | No dependencies, streams. `@repo/zip-guard` reads; it does not write. |
 | Force layout (RC-34) | Written here, about 150 lines, drawn on a `<canvas>` | No install. Revisit `d3-force` only if RNC-09 fails. |
 
 ### Do not install

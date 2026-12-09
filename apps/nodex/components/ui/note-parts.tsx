@@ -5,11 +5,10 @@ import { Ellipsis } from "lucide-react";
 
 import styles from "./note.module.css";
 
-// A note's three columns: the list (from 1100), the note, its margin.
-export function NoteFrame({ list, margin, children }: { list: ReactNode; margin: ReactNode; children: ReactNode }) {
+// A note's two columns: the note and its margin (from 1100).
+export function NoteFrame({ margin, children }: { margin: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.frame}>
-      <aside className={styles.list}>{list}</aside>
       <article className={styles.main}>{children}</article>
       <aside className={styles.margin}>{margin}</aside>
     </div>
@@ -35,7 +34,7 @@ export function Unsaved({ children }: { children: ReactNode }) {
   return <span className={styles.dirty} role="status">{children}</span>;
 }
 
-// A margin's section: «Mapa local», «Enlazan aquí · N».
+// A margin's section: «Vecinos · N», «Secretos».
 export function MarginSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -45,12 +44,26 @@ export function MarginSection({ title, children }: { title: string; children: Re
   );
 }
 
-export function BacklinkRow({ href, title, line }: { href: string; title: string; line: string }) {
+// A neighbour of the open note: → it links to it, ← it links here (with the line that holds the link), ↔ both.
+export function NeighbourRow({ href, title, direction, directionLabel, line }: { href: string; title: string; direction: "out" | "in" | "both"; directionLabel: string; line?: string }) {
+  const arrow = { out: "→", in: "←", both: "↔" }[direction];
   return (
-    <Link href={href} className={styles.backlink}>
+    <Link href={href} className={styles.neighbour}>
+      <span className={styles.neighbourArrow} role="img" aria-label={directionLabel}>{arrow}</span>
       <strong>{title}</strong>
-      {line ? <span className={styles.backlinkLine}>{line}</span> : null}
+      {line ? <span className={styles.neighbourLine}>{line}</span> : null}
     </Link>
+  );
+}
+
+// A note's tags, each a link to the notes that carry it.
+export function TagLinks({ label, tags }: { label: string; tags: string[] }) {
+  return (
+    <p className={styles.tagLinks} aria-label={label}>
+      {tags.map((tag) => (
+        <Link key={tag} href={`/notas?tag=${encodeURIComponent(tag)}`} className={styles.tagLink}>{`#${tag}`}</Link>
+      ))}
+    </p>
   );
 }
 
@@ -66,13 +79,17 @@ export function Panel({ children }: { children: ReactNode }) {
 
 // A notice above a note (RC-56): a sentence and the notes it names as links, a `warn` one in the amber of a decision pending,
 // its answers as `children`.
-export function Notice({ text, links, warn, children }: { text: string; links?: { href: string; label: string }[]; warn?: boolean; children?: ReactNode }) {
+// A link may say a word first (`before`): «enlaza a», «reemplazada por».
+export function Notice({ text, links, warn, children }: { text: string; links?: { href: string; label: string; before?: string }[]; warn?: boolean; children?: ReactNode }) {
   return (
     <section className={warn ? styles.noticeWarn : styles.notice} role={warn ? "alert" : "note"}>
       <p className={styles.noticeText}>
         {text}
         {links?.map((link) => (
-          <Link key={link.href} href={link.href} className={styles.noticeLink}>{link.label}</Link>
+          <span key={link.href}>
+            {link.before ? ` ${link.before}` : null}
+            <Link href={link.href} className={styles.noticeLink}>{link.label}</Link>
+          </span>
         ))}
       </p>
       {children}
@@ -130,7 +147,7 @@ export function ExternalLink({ href, children }: { href: string; children?: Reac
   );
 }
 
-// RC-03, RC-29: the folder colours a link to a note; the amber dotted pending link offers to create it.
+// RC-03, RC-59: the folder colours a link to a note; the amber dotted pending link offers to create it.
 export function WikiLink({ href, folderColour, pending, children }: { href: string; folderColour?: string; pending?: boolean; children?: ReactNode }) {
   return (
     <Link href={href} className={pending ? styles.pending : styles.wiki} style={folderColour ? ({ "--wiki": folderColour } as CSSProperties) : undefined}>
@@ -142,11 +159,11 @@ export function WikiLink({ href, folderColour, pending, children }: { href: stri
 export type MenuItem = { label: string; href?: string; onSelect?: () => void; danger?: boolean };
 
 // `⋯`: a link item goes to its page, any other runs `onSelect`.
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+export function Menu({ label, items, small, disabled }: { label: string; items: MenuItem[]; small?: boolean; disabled?: boolean }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
-        <IconButton variant="soft" aria-label={label}>
+        <IconButton variant="soft" size={small ? "1" : undefined} disabled={disabled} aria-label={label}>
           <Ellipsis size={18} />
         </IconButton>
       </DropdownMenu.Trigger>
