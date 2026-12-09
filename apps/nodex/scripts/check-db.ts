@@ -139,6 +139,8 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
     sql`select * from nodex.oauth_clients`,
     sql`select * from nodex.oauth_codes`,
     sql`select * from nodex.oauth_calls`,
+    sql`insert into nodex.replacements (owner_user_id, note_id, replaces_id) values (${ana.id}, ${note.id}, ${note.id})`,
+    sql`update nodex.topic_hints set dismissed_at = now()`,
     sql`select private.nodex_key_owner('x')`,
     sql`select private.nodex_email_allowed('a@b.c')`,
     sql`select * from private.nodex_key_caller('x')`,
@@ -149,7 +151,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
 });
 
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
-  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault"]) {
+  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault", "replacements", "topic_hints"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
@@ -752,4 +754,104 @@ test("registration is throttled per caller and the allow-list answers by functio
   const allowed = (address: string) => db`select private.nodex_email_allowed(${address}) as ok`.then((rows) => rows[0].ok as boolean);
   assert.deepEqual([await allowed(email.toUpperCase()), await allowed("nadie@example.invalid")], [true, false]);
   await db`delete from nodex.allowed_emails where email = ${email}`;
+});
+
+type Ref = { id: string; title: string };
+type Place = { replaces?: Ref[]; replacedBy?: Ref[]; current?: Ref[]; chain?: Ref[] };
+const placeOf = (who: Person, id: string) => call<{ v: Place }>(who, sql`select nodex.vigencia_of(${id}::uuid) as v`).then((row) => row.v);
+const titles = (refs: Ref[] | undefined) => (refs ?? []).map((ref) => ref.title).sort();
+const hintsOf = (who: Person, id: string) =>
+  asPerson(who, (tx) => tx.execute<{ title: string }>(sql`select title from nodex.open_hints(${id}::uuid)`).then((rows) => rows.map((row) => row.title).sort()));
+
+test("«Reemplaza a:» makes a chain: the old note says who replaced it, who is current, and the path to it (RC-53, RC-54)", async () => {
+  const a = await save(ana, { title: "Cadena A", body: "uno" });
+  const b = await save(ana, { title: "Cadena B", body: "Reemplaza a: [[cadena a]]\ndos" });
+  const c = await save(ana, { title: "Cadena C", body: "- **Reemplaza a:** [[Cadena B]]" });
+  const first = await placeOf(ana, a.id);
+  assert.deepEqual(titles(first.replacedBy), ["Cadena B"]);
+  assert.deepEqual(titles(first.current), ["Cadena C"]);
+  assert.deepEqual(first.chain?.map((ref) => ref.title), ["Cadena A", "Cadena B", "Cadena C"]);
+  assert.deepEqual(titles((await placeOf(ana, b.id)).replaces), ["Cadena A"]);
+  assert.deepEqual(await placeOf(ana, c.id), { replaces: [{ id: b.id, title: "Cadena B" }] });
+
+  // A line in code replaces nothing, and dropping the line drops the edge on the next save.
+  await save(ana, { id: c.id, base: 1, title: "Cadena C", body: "```\nReemplaza a: [[Cadena B]]\n```" });
+  assert.equal((await placeOf(ana, b.id)).replacedBy, undefined);
+  assert.deepEqual(titles((await placeOf(ana, a.id)).current), ["Cadena B"]);
+  await save(ana, { id: b.id, base: 1, title: "Cadena B", body: "dos" });
+  assert.deepEqual(await placeOf(ana, a.id), {});
+
+  // A trashed note replaces nothing.
+  await save(ana, { id: b.id, base: 2, title: "Cadena B", body: "Reemplaza a: [[Cadena A]]" });
+  assert.deepEqual(titles((await placeOf(ana, a.id)).current), ["Cadena B"]);
+  await call(ana, sql`select * from nodex.trash_note(${b.id})`);
+  assert.deepEqual(await placeOf(ana, a.id), {});
+});
+
+test("a note replaced by two notes has two heads (RC-53)", async () => {
+  const x = await save(ana, { title: "Rama X", body: "x" });
+  await save(ana, { title: "Rama Y", body: "Reemplaza a: [[Rama X]]" });
+  await save(ana, { title: "Rama Z", body: "Reemplaza a: [[Rama X]]" });
+  assert.deepEqual(titles((await placeOf(ana, x.id)).current), ["Rama Y", "Rama Z"]);
+});
+
+test("a save that would close a loop is refused as replacement_cycle and writes nothing (RC-53)", async () => {
+  const p = await save(ana, { title: "Bucle P", body: "p" });
+  const q = await save(ana, { title: "Bucle Q", body: "Reemplaza a: [[Bucle P]]" });
+  const r = await save(ana, { title: "Bucle R", body: "Reemplaza a: [[Bucle Q]]" });
+  await assert.rejects(save(ana, { id: p.id, base: 1, title: "Bucle P", body: "Reemplaza a: [[Bucle R]]" }), refusedWith("replacement_cycle"));
+  await assert.rejects(save(ana, { id: p.id, base: 1, title: "Bucle P", body: "Reemplaza a: [[Bucle P]]" }), refusedWith("replacement_cycle"));
+  await assert.rejects(append(ana, "Bucle Q", "Reemplaza a: [[Bucle R]]"), refusedWith("replacement_cycle"));
+  assert.equal((await rowOf(ana, p.id)).version, 1);
+  assert.equal((await rowOf(ana, q.id)).version, 1);
+  assert.deepEqual(titles((await placeOf(ana, p.id)).current), ["Bucle R"]);
+  assert.equal(r.status, "created");
+});
+
+test("a person reads only their own replacements and hints, and writes none (RC-53, RNC-01)", async () => {
+  const old = await save(ana, { title: "Privada vieja", body: "a" });
+  await save(ana, { title: "Privada nueva", body: "Reemplaza a: [[Privada vieja]]" });
+  const count = (who: Person) => call<{ n: number }>(who, sql`select count(*)::int as n from nodex.replacements`).then((row) => row.n);
+  assert.ok((await count(ana)) > 0);
+  assert.equal(await count(beto), 0);
+  assert.deepEqual(await placeOf(beto, old.id), {});
+  await assert.rejects(call(beto, sql`select nodex.dismiss_hint(${old.id}, ${old.id})`), refusedWith("note_not_found"));
+});
+
+test("search lists a replaced note after the notes nobody replaced, and drops none (RC-54)", async () => {
+  await save(ana, { title: "Zafiro viejo", body: "zafiro zafiro zafiro zafiro" });
+  await save(ana, { title: "Zafiro nuevo", body: "Reemplaza a: [[Zafiro viejo]]\nzafiro" });
+  const hits = (await found(ana, "zafiro")).filter((title) => title.startsWith("Zafiro"));
+  assert.deepEqual(hits, ["Zafiro nuevo", "Zafiro viejo"]);
+  const row = await asPerson(ana, (tx) =>
+    tx.execute<{ title: string; vigencia: Place }>(searchSelect("zafiro", narrowing({ folder: "", tag: "" }), SEARCH_LIMIT)).then((rows) => rows.find((r) => r.title === "Zafiro viejo")),
+  );
+  assert.deepEqual(titles(row?.vigencia.current), ["Zafiro nuevo"]);
+});
+
+test("a save hints at the live notes of the same topic that say nothing, and the person answers them (RC-55)", async () => {
+  await save(ana, { title: "Plan trimestral alfa", folder: "Proyectos", body: "uno" });
+  await save(ana, { title: "Plan trimestral alfa copia", folder: "Diario", body: "no entra" });
+  const beta = await save(ana, { title: "Plan trimestral beta", folder: "Proyectos", body: "dos" });
+  assert.deepEqual(await hintsOf(ana, beta.id), ["Plan trimestral alfa"], "the diary never hints and an unlike title never does");
+  assert.deepEqual(await hintsOf(beto, beta.id), []);
+
+  // Answered by a link: the hint goes.
+  const linked = await save(ana, { id: beta.id, base: 1, title: "Plan trimestral beta", folder: "Proyectos", body: "dos y [[Plan trimestral alfa]]" });
+  assert.deepEqual(await hintsOf(ana, linked.id), []);
+
+  // Dismissed from either side, it does not come back.
+  const gamma = await save(ana, { title: "Informe anual omega", body: "uno" });
+  const delta = await save(ana, { title: "Informe anual sigma", body: "dos" });
+  assert.deepEqual(await hintsOf(ana, delta.id), ["Informe anual omega"]);
+  await call(ana, sql`select nodex.dismiss_hint(${gamma.id}, ${delta.id})`);
+  assert.deepEqual(await hintsOf(ana, delta.id), []);
+  await save(ana, { id: delta.id, base: 1, title: "Informe anual sigma", body: "dos otra vez" });
+  assert.deepEqual(await hintsOf(ana, delta.id), []);
+  const epsilon = await save(ana, { title: "Informe anual tau", body: "tres" });
+  assert.deepEqual(await hintsOf(ana, epsilon.id), ["Informe anual omega", "Informe anual sigma"]);
+
+  // Answered by a replacement, through the same append the web uses.
+  await append(ana, "Informe anual tau", "Reemplaza a: [[Informe anual sigma]]");
+  assert.deepEqual(await hintsOf(ana, epsilon.id), ["Informe anual omega"]);
 });

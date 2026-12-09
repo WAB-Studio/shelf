@@ -4,7 +4,9 @@ import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
 import { idSchema } from "./schema";
+import type { Snapshot } from "./blame";
 import type { Source } from "./results";
+import type { Vigencia } from "./vigencia";
 
 // `nodex.regex_escape` is not the person's to execute, so the same escape is written here.
 const ESCAPE = String.raw`regexp_replace(n.title, '([][{}()*+?.\\^$|])', '\\\1', 'g')`;
@@ -24,18 +26,27 @@ export type NoteDetail = {
   tags: string[];
   linkTargets: string[];
   backlinks: Backlink[];
+  // RC-53: where the note stands among the notes that replace one another.
+  vigencia: Vigencia;
+  // RC-57: the versions it kept, oldest first, when asked for; the note itself is not among them.
+  versions: Snapshot[];
 };
 
-type DetailRow = Omit<NoteDetail, "savedAt" | "savedFrom" | "backlinks" | "linkTargets"> & { saved_at: string; saved_from: Source; link_targets: string[]; backlinks: { id: string; title: string; folder: string; line: string | null }[] };
+type DetailRow = Omit<NoteDetail, "savedAt" | "savedFrom" | "backlinks" | "linkTargets" | "versions"> & { saved_at: string; saved_from: Source; link_targets: string[]; versions: { body: string; savedAt: string }[]; backlinks: { id: string; title: string; folder: string; line: string | null }[] };
 
 // RC-29, RC-04: one live note with the notes that link to it, newest first, each with the line that holds the link.
 // A trashed note, an unknown id and a malformed one are all null. A caller that needs no backlinks or no body
-// says so and does not pay for the scan or the transfer.
-export async function readNote(id: string, { backlinks: withBacklinks = true, body: withBody = true } = {}): Promise<NoteDetail | null> {
+// says so and does not pay for the scan or the transfer. `versions` brings the last 200 versions kept (at most 1.5 million
+// characters of them) in the same statement, for the age of each line (RC-57).
+export async function readNote(id: string, { backlinks: withBacklinks = true, body: withBody = true, versions: withVersions = false } = {}): Promise<NoteDetail | null> {
   if (!idSchema.safeParse(id).success) return null;
   const [row] = await withNodexDb((tx) =>
     tx.execute<DetailRow>(
-      sql`select n.id, n.title, n.folder, ${withBody ? sql`n.body` : sql`''::text as body`}, n.version, n.saved_at, n.saved_from, n.tags, n.link_targets,
+      sql`select n.id, n.title, n.folder, ${withBody ? sql`n.body` : sql`''::text as body`}, n.version, n.saved_at, n.saved_from, n.tags, n.link_targets, nodex.vigencia_of(n.id) as vigencia,
+                 ${withVersions ? sql`coalesce((select jsonb_agg(jsonb_build_object('body', v.body, 'savedAt', v.saved_at) order by v.version)
+                             from (select b.version, b.body, b.saved_at, sum(char_length(b.body)) over (order by b.version desc) as total
+                                     from nodex.note_versions b where b.note_id = n.id order by b.version desc limit 200) v
+                            where v.total <= 1500000), '[]'::jsonb)` : sql`'[]'::jsonb`} as versions,
                  ${withBacklinks ? sql`coalesce((select jsonb_agg(b order by b.saved_at desc)
                              from (select k.id, k.title, k.folder, k.saved_at,
                                           (select left(l, 240) from regexp_split_to_table(regexp_replace(k.body, ${CODE_SPANS}::text, ' ', 'g'), E'\n') l where l ~* (${sql.raw(LINK_LINE)}) limit 1) as line
@@ -47,8 +58,15 @@ export async function readNote(id: string, { backlinks: withBacklinks = true, bo
     ),
   );
   if (!row) return null;
-  const { saved_at, saved_from, link_targets, backlinks, ...rest } = row;
-  return { ...rest, savedAt: new Date(saved_at), savedFrom: saved_from, linkTargets: link_targets, backlinks: backlinks.map((link) => ({ ...link, line: link.line?.trim() ?? "" })) };
+  const { saved_at, saved_from, link_targets, backlinks, versions, ...rest } = row;
+  return {
+    ...rest,
+    savedAt: new Date(saved_at),
+    savedFrom: saved_from,
+    linkTargets: link_targets,
+    versions: versions.map((version) => ({ body: version.body, savedAt: new Date(version.savedAt) })),
+    backlinks: backlinks.map((link) => ({ ...link, line: link.line?.trim() ?? "" })),
+  };
 }
 
 export type VersionEntry = { version: number; savedAt: Date; savedFrom: Source; size: number; title: string; folder: string };

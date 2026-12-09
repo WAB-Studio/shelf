@@ -62,9 +62,12 @@ export function renderAnswer(value: unknown): { text: string; over: boolean } {
   return text.length <= ANSWER_LIMIT ? { text, over: false } : { text: JSON.stringify({ error: say("mcp.answers.tooLarge") }), over: true };
 }
 
-/** RC-14: the index grouped by folder (the root first), newest first inside each; a cut says which folders it left out or shortened. */
-export function groupIndex<T extends { folder: string; savedAt: string }>(entries: T[], budget: number) {
-  const sorted = [...entries].sort((a, b) => (a.folder === b.folder ? (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1));
+/** RC-14: the index grouped by folder (the root first), newest first inside each, the notes a newer one replaced after the rest (RC-54); a cut says which folders it left out or shortened. */
+export function groupIndex<T extends { folder: string; savedAt: string; replacedBy?: unknown }>(entries: T[], budget: number) {
+  const stale = (entry: T) => (entry.replacedBy ? 1 : 0);
+  const sorted = [...entries].sort((a, b) =>
+    a.folder === b.folder ? stale(a) - stale(b) || (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0) : a.folder < b.folder ? -1 : 1,
+  );
   const { items, cut } = fitting(sorted, budget);
   const kept = new Set(items.map((entry) => entry.folder));
   const omitted = new Set<string>();

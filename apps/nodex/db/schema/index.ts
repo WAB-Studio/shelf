@@ -7,6 +7,8 @@ export * from "./notes";
 export * from "./oauth-calls";
 export * from "./oauth-clients";
 export * from "./oauth-codes";
+export * from "./replacements";
 export * from "./secret-reveals";
 export * from "./secrets";
+export * from "./topic-hints";
 export * from "./vault";

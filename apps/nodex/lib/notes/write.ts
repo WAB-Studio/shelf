@@ -3,6 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
+import { replacesLine } from "./replaces";
 import { answer, refusalOf, type Row, type Source, type WriteResult } from "./results";
 
 export type { NoteState, Refusal, Source, WriteResult } from "./results";
@@ -52,3 +53,27 @@ export const editNote = (input: { id: string; passage: string; replacement: stri
 /** RC-12: one line at the end of the note titled `title`, created by the first one. */
 export const appendToNote = (input: { title: string; line: string; folder: string }, from: Source = "web") =>
   call((tx) => tx.execute<Row>(sql`select * from nodex.append_to_note(${input.title}, ${input.line}, ${from}, ${input.folder})`));
+
+/**
+ * RC-56: «Esta la reemplaza»: the line «Reemplaza a: [[Y]]» added to the note by the same append every line goes through.
+ * The two titles are read and the line written in one settle.
+ */
+export const replaceByHint = (input: { id: string; otherId: string }, from: Source = "web") =>
+  call(async (tx) => {
+    const titles = await tx.execute<{ id: string; title: string }>(sql`select k.id, k.title from nodex.notes k where k.id in (${input.id}, ${input.otherId}) and k.deleted_at is null`);
+    const note = titles.find((row) => row.id === input.id);
+    const other = titles.find((row) => row.id === input.otherId);
+    if (!note || !other) throw new Error("note_not_found");
+    return tx.execute<Row>(sql`select * from nodex.append_to_note(${note.title}, ${replacesLine(other.title)}, ${from}, '')`);
+  });
+
+/** RC-56: «No tienen que ver»: the pair is never offered again, from either note. */
+export async function dismissHint(input: { id: string; otherId: string }): Promise<{ ok: true } | { ok: false; reason: "note_not_found" | "failed" }> {
+  try {
+    await withNodexDb((tx) => tx.execute(sql`select nodex.dismiss_hint(${input.id}, ${input.otherId})`));
+    return { ok: true };
+  } catch (error) {
+    const refused = refusalOf(error);
+    return { ok: false, reason: !refused.ok && refused.reason === "note_not_found" ? "note_not_found" : "failed" };
+  }
+}

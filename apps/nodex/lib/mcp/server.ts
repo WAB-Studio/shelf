@@ -12,11 +12,14 @@ import { keyCaller } from "@/lib/keys";
 import { descriptionOf, titleOf, tools, type ToolName } from "@/lib/mcp/tools";
 import { dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
 import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes/diary";
+import { agedRanges, lineDates } from "@/lib/notes/blame";
+import { readHints } from "@/lib/notes/hint-queries";
 import { findSecret } from "@/lib/notes/privacy";
 import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
+import { replacedBrief, vigenciaBrief } from "@/lib/notes/vigencia";
 import { alertDue, alertRevoked } from "@/lib/secrets/alert";
 import { SecretsKeyError } from "@/lib/secrets/crypto";
 import { revealSender } from "@/lib/secrets/mailer";
@@ -45,7 +48,7 @@ const cutNote = () => say("mcp.answers.cut");
 const iso = (date: Date) => date.toISOString();
 
 // RC-20: a note is named by its id or by its title; a title that looks like an id is still a title.
-async function openNote(ref: string, options?: { backlinks?: boolean; body?: boolean }): Promise<NoteDetail | null> {
+async function openNote(ref: string, options?: { backlinks?: boolean; body?: boolean; versions?: boolean }): Promise<NoteDetail | null> {
   const note = await readNote(ref, options);
   if (note) return note;
   const found = await noteByTitle(ref, { body: false });
@@ -62,6 +65,12 @@ const matchRefusal = (count: number) => refuse(say(count === 0 ? "mcp.errors.noM
 async function bodyOfVersion(id: string, version: number): Promise<string | null> {
   const rows = await withNodexDb((tx) => tx.execute<{ body: string }>(sql`select body from nodex.note_versions where note_id = ${id} and version = ${version}`));
   return rows[0]?.body ?? null;
+}
+
+// RC-55: the notes that look like the same topic as the one just written and say nothing; one query, none when there are none.
+async function relatedTo(id: string) {
+  const hints = await readHints(id);
+  return hints.length > 0 ? { related: hints.map(({ title, folder }) => ({ title, folder })) } : {};
 }
 
 const stateOf = (note: NoteState) => ({ id: note.id, title: note.title, folder: note.folder, version: note.version, savedAt: iso(note.savedAt), savedFrom: note.savedFrom });
@@ -82,7 +91,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   async read_index(input) {
     const filter = parseNoteFilterStrict(input);
     if ("invalid" in filter) return filterRefusal(filter.invalid);
-    const entries = (await readIndex(filter)).map((entry) => ({ ...entry, savedAt: iso(entry.savedAt) }));
+    const entries = (await readIndex(filter)).map(({ vigencia, savedAt, ...entry }) => ({ ...entry, savedAt: iso(savedAt), ...replacedBrief(vigencia) }));
     const { items, cut, omittedFolders, shortenedFolders } = groupIndex(entries, LIST_BUDGET);
     return done({ today: bogotaNow().date, total: entries.length, notes: items, ...(cut ? { truncated: true, omittedFolders, shortenedFolders, note: cutNote() } : {}) });
   },
@@ -90,15 +99,17 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   async search_notes(input) {
     const filter = parseNoteFilterStrict({ q: input.query, folder: input.folder, tag: input.tag });
     if ("invalid" in filter) return filterRefusal(filter.invalid);
-    const hits = (await searchNotes(filter)).map((hit) => ({ ...hit, savedAt: iso(hit.savedAt) }));
+    const hits = (await searchNotes(filter)).map(({ vigencia, savedAt, ...hit }) => ({ ...hit, savedAt: iso(savedAt), ...replacedBrief(vigencia) }));
     const { items, cut } = fitting(hits, LIST_BUDGET);
     return done({ notes: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
   },
 
   async read_note(input) {
-    const note = await openNote(input.note);
+    const note = await openNote(input.note, { versions: true });
     if (!note) return refuse(say("mcp.errors.notFound"));
-    const { body, backlinks, savedAt, tags, linkTargets, ...rest } = note;
+    const { body, backlinks, savedAt, tags, linkTargets, vigencia, versions, ...rest } = note;
+    // RC-57: the date each line was last written, from the versions kept and the note itself; only the old lines are answered.
+    const aged = agedRanges(body, lineDates([...versions, { body, savedAt }]), new Date());
     const page = pageOf(body, input.offset ?? 0);
     const linksIn = fitting(backlinks, BACKLINKS_BUDGET);
     const out = fitting(linkTargets, LINKS_BUDGET);
@@ -116,6 +127,8 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
       linksOut: out.items,
       linksIn: linksIn.items,
       secrets,
+      ...vigenciaBrief(vigencia),
+      ...(aged.length > 0 ? { aged } : {}),
       ...(out.cut || linksIn.cut || shownTags.cut ? { listsCut: true } : {}),
     });
   },
@@ -128,10 +141,10 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
     const result = await saveNote({ id: stored?.id ?? null, baseVersion: input.baseVersion ?? null, ...parsed.data }, "claude");
     if (!result.ok) return refusalOf(result);
-    if (!stored) return done({ status: result.status, ...stateOf(result.note) });
+    if (!stored) return done({ status: result.status, ...stateOf(result.note), ...(await relatedTo(result.note.id)) });
     // Saved against the version read, so the body read is the body replaced.
     const before = stored.version === input.baseVersion ? pageOf(stored.body, 0) : await replaced(stored.id, input.baseVersion!);
-    return done({ status: result.status, ...stateOf(result.note), replaced: before });
+    return done({ status: result.status, ...stateOf(result.note), replaced: before, ...(await relatedTo(result.note.id)) });
   },
 
   async edit_note(input) {
@@ -149,7 +162,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
     // The note changed between the read and the write.
     if (result.status === "no_match" || result.status === "many_matches") return matchRefusal(result.changed ?? 0);
     const before = result.note.version - 1 === note.version ? pageOf(note.body, 0) : await replaced(note.id, result.note.version - 1);
-    return done({ status: result.status, ...stateOf(result.note), replaced: before });
+    return done({ status: result.status, ...stateOf(result.note), replaced: before, ...(await relatedTo(result.note.id)) });
   },
 
   async append_diary(input) {

@@ -58,6 +58,8 @@ export const newNoteSchema = z.object(fields).superRefine(refuseSecrets);
 export const saveSchema = z.object({ id, baseVersion, ...fields }).superRefine(refuseSecrets);
 export const renameSchema = z.object({ id, baseVersion, title: titleSchema }).superRefine(refuseSecrets);
 export const idSchema = id;
+/** RC-56: the note and the one its hint names. */
+export const hintSchema = z.object({ id, otherId: id });
 export const versionSchema = z.object({ id, version: z.number().int().min(1) });
 
 export type NoteFailure =
