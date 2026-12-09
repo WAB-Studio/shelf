@@ -1,4 +1,4 @@
-// Drives TimeLog's tables on the local stack (RNT-01, RNT-02, RT-02, RT-03): every claim here is a
+// Drives TimeLog's tables on the local stack (RNT-01, RNT-02, RT-02, RT-36): every claim here is a
 // statement run, never read off the migration.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -85,7 +85,7 @@ test("a bad row rolls the whole upload back (RNT-02)", async () => {
   assert.deepEqual(await appsOf(ana, day), before);
 });
 
-test("an unknown or revoked key writes nothing and stamps nothing (RT-03)", async () => {
+test("an unknown or revoked key writes nothing and stamps nothing (RT-36)", async () => {
   const stranger = { ...ana, hash: fingerprint(mintKey().key) };
   assert.equal(await upload(stranger, "pc", [{ day: "2026-10-21", apps: [{ app: "x", seconds: 5 }] }]), null);
 
@@ -159,7 +159,7 @@ test("a site that is no hostname rolls the whole upload back (RNT-02)", async ()
   assert.deepEqual(await appsOf(ana, on), [{ app: "keep.exe", seconds: 7 }]);
 });
 
-test("a revoked or unknown key writes no site and no Claude Code day (RT-03)", async () => {
+test("a revoked or unknown key writes no site and no Claude Code day (RT-36)", async () => {
   const on = "2026-10-25";
   const stranger = { ...ana, hash: fingerprint(mintKey().key) };
   assert.equal(await upload(stranger, "pc", [{ day: on, apps: [], sites: [{ host: "x.com", seconds: 5 }], claude_code_seconds: 5 }]), null);

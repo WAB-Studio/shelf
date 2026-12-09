@@ -713,7 +713,7 @@ test("a vault is the person's own, made once and never changed; a «solo yo» se
 const keyHash = () => randomUUID().replaceAll("-", "").repeat(2);
 const ownerOf = (hash: string) => db`select private.nodex_key_owner(${hash}) as owner`.then((rows) => rows[0].owner as string | null);
 
-test("a key lists without its hash, revokes, and a revoked and an unknown key answer alike (RC-17, RNC-07)", async () => {
+test("a key lists without its hash, revokes, and a revoked and an unknown key answer alike (RC-17, RNC-10)", async () => {
   const hash = keyHash();
   const { id } = await call<{ id: string }>(ana, sql`select nodex.mint_key('Claude Code', ${hash}) as id`);
   assert.equal(await ownerOf(hash), ana.id);

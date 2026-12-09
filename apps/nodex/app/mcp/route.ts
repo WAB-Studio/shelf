@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 // The owner each request resolved, read back by `verify`: resolving twice would stamp the key twice.
 const resolved = new WeakMap<Request, { owner: string; keyHash?: string }>();
 
-// A Nodex key (RNC-07) or an invited person's Supabase access token opens this door, and no cookie is read. An unknown
+// A Nodex key or an invited person's Supabase access token opens this door (RNC-10), and no cookie is read. An unknown
 // and a revoked key answer the same 401. A token carries no key hash, so `read_secret`, whose log names the key, refuses it.
 async function verify(request: Request) {
   const caller = resolved.get(request);

@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 // mcp-handler turns any throw into a 401.
 const signedIn = new WeakMap<Request, ResolvedPerson>();
 
-// A `tl_` key (RT-07) or an invited person's Supabase access token (RT-36) is the way in: no cookie is read, so a
+// A `tl_` key or an invited person's Supabase access token (RT-36) is the way in: no cookie is read, so a
 // browser session alone reaches nothing.
 async function verify(request: Request, bearer?: string) {
   const session = signedIn.get(request);

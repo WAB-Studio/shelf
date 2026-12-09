@@ -22,7 +22,7 @@ type ActingStore = { user: Person; claims: Record<string, unknown> };
 
 const acting = new AsyncLocalStorage<ActingStore>();
 
-// Runs `fn` as the person a key resolved, with no cookie (RT-07).
+// Runs `fn` as the person a key resolved, with no cookie (RT-36).
 export function actAs<T>(person: ResolvedPerson, fn: () => Promise<T>): Promise<T> {
   return acting.run(
     { user: person, claims: { sub: person.id, email: person.email, role: "authenticated", aud: "authenticated" } },

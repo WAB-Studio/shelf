@@ -4,7 +4,7 @@ import { authenticatedRole, authUid, authUsers } from "drizzle-orm/supabase";
 
 import { timeSchema } from "./_schema";
 
-// A SHA-256 fingerprint: the only form a key is ever stored in (RT-03).
+// A SHA-256 fingerprint: the only form a key is ever stored in (RT-36).
 export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => "bytea",
 });

@@ -13,7 +13,7 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// The uploader's door (RT-02, RT-03, RT-13..RT-19): a key or an invited person's access token, a JSON body, one statement.
+// The uploader's door (RT-02, RT-36, RT-13..RT-19): a key or an invited person's access token, a JSON body, one statement.
 export async function POST(request: Request): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return json(413, { error: "size" });

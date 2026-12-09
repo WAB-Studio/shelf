@@ -30,16 +30,12 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 
 - [x] **RT-02** An upload replaces that device's day whole: sending the same day twice leaves one copy,
   and a later upload of a day already sent corrects it.
-- [x] **RT-03** An upload names its person by a key, never by a session. A key is shown once, kept as
-  its hash, named by the person, and can be revoked; a revoked key uploads and reads nothing.
 - [x] **RT-04** «Hoy» lists today's apps, longest first, with each one's time and the day's total. A
   day with no upload says so and says when the last upload arrived.
 - [x] **RT-05** «Semana» shows Monday to Sunday: each day's total, and the week's apps, longest first.
   ‹ › step a week at a time back to the first upload and forward to this week.
 - [x] **RT-06** «Llaves» creates a key, names it, shows it once with the command that uses it, lists
   the keys with their last use, and revokes one.
-- [x] **RT-07** The MCP server answers with the same key: a day's apps, a week's days and apps, and a
-  range of days' totals. It writes nothing. (P5, 3a)
 - [x] **RT-08** A person signs in by email. Only an allowed address may.
 - [x] **RT-09** The uploader is `timelog-sync`, adapted from `aw-client`: `aw-client timelog --url
   <TimeLog> --key <key> [--days N]` sends the last N days (default 2) and can run on a schedule.
@@ -138,10 +134,12 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   «Por clase», then Sitios, Proyectos and Claude; under 1100 they stack in that order. The top line holds ‹ title › and
   «Actualizado hace…»; the total is no longer written beside the title. Durations are set in the sans with tabular figures; a
   site's bar takes its site's class colour. Extends RT-34. (2026-11-19, variant «A · Tablero»: «A es el mejor»)
-- [x] **RT-36** An invited person's Supabase access token (`Authorization: Bearer <token>`, the shared project's email
-  sign-in) opens the upload and the MCP server as that person, as their key does: signature, expiry, issuer, audience and
-  role are checked, and an address off RT-08's list is refused. Widens RT-03 and RT-07, whose key path is unchanged.
-  (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
+- [x] **RT-36** An upload and the MCP server name their person by a key or by an invited person's Supabase access token,
+  never by a cookie. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads and
+  reads nothing. A token (`Authorization: Bearer <token>`, the shared project's email sign-in) opens both as that person, as
+  their key does: signature, expiry, issuer, audience and role are checked, and an address off RT-08's list is refused. The
+  MCP server answers a day's apps, a week's days and apps, and a range of days' totals, and writes nothing. Successor of
+  RT-03 and RT-07. (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
 
 ### Non-functional requirements
 
@@ -163,6 +161,8 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 - [x] **RT-27** — «Llaves» has a «Conectar Claude» section: the MCP server's address (`/mcp` on the app's own address), a block to copy that adds it to Claude Code with the key in the `Authorization: Bearer` header (the key just created, else a placeholder), and a line on what to ask. A key revoked on the screen leaves it at once, with its commands. (2026-11-08) _Retired 2026-11-19, by the user («sí»). Successor: RT-33._
 - [ ] **RT-28** — The day's time is split into nine classes, each written wherever it shows: Programar, IA, Reuniones y trabajo, Mensajes, Juegos, Videos y redes, Compras y pagos, Sistema, Otras. An app takes its class by its readable name; a game is also any `*-Win64-Shipping` process, and `javaw` is Minecraft. A browser's seconds are not one class: they are split across the classes of the day's sites (RT-13) in proportion to each site's seconds, a site matching by host with a subdomain taking its parent's rule. The browser time no site accounts for counts in Otras. The day's class strip and the week's heatmap use this split; the browser's own row stays in Apps, drawn in its sites' main class. Extends RT-04, RT-05 and RT-13. (2026-11-19, «si se ve bien») _Retired 2026-11-19, by the user («sí»). Successor: RT-32._
 - [ ] **RT-31** — A tenth class, Estudio, joins RT-28's nine: the person's own study time. A page whose title names studyAid («… · studyAid» or exactly «studyAid», any case) is Estudio whatever its host, so a host's seconds split by its pages: the study pages' seconds (at most the host's) go to Estudio and the rest keep the host's class. These sites are Estudio: wordbookapp.vercel.app (more specific than `*.vercel.app`, which stays Programar), duolingo.com, ankiweb.net, coursera.org, udemy.com, platzi.com, khanacademy.org; the Anki app is too. The class strip, the legend and the week's heatmap use it, with pages on both screens. A screen that has sites but no pages falls back to the host's class. Extends RT-28. (2026-11-19, «con la nueva studyaid no tiene sentido contarla como programar») _Retired 2026-11-19, by the user («sí»). Successor: RT-32._
+- [x] **RT-03** — An upload names its person by a key, never by a session. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads and reads nothing. _Retired 2026-12-09, by the user: a key is no longer the only way in. Successor: RT-36 (an invited person's Supabase access token also opens the upload and the MCP server; the key path is unchanged)._
+- [x] **RT-07** — The MCP server answers with the same key: a day's apps, a week's days and apps, and a range of days' totals. It writes nothing. (P5, 3a) _Retired 2026-12-09, by the user: a key is no longer the only way in. Successor: RT-36 (an invited person's Supabase access token also opens the upload and the MCP server; the key path is unchanged)._
 
 ---
 

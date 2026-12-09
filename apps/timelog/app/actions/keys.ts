@@ -10,7 +10,7 @@ import { getPerson, withTimeDb } from "@/lib/session";
 
 export type CreateKeyResult = { ok: true; id: string; key: string } | { ok: false; error: "nameInvalid" | "signedOut" };
 
-// Shown once (RT-03, RT-06): the key leaves here and is never read back.
+// Shown once (RT-36, RT-06): the key leaves here and is never read back.
 export async function createKey(name: string): Promise<CreateKeyResult> {
   const parsed = keyNameSchema.safeParse(name);
   if (!parsed.success) return { ok: false, error: "nameInvalid" };
