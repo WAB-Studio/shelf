@@ -24,3 +24,9 @@ export async function ownersWithPendingAlerts(): Promise<string[]> {
   const rows = await db.execute<{ owner: string }>(sql`select private.nodex_alert_owners() as owner`);
   return rows.map((row) => row.owner);
 }
+
+// RC-62: the people on the allow-list who have signed up, for the weekly mail; no session reads them.
+export async function allowedOwners(): Promise<{ id: string; email: string }[]> {
+  const rows = await db.execute<{ id: string; email: string }>(sql`select u.id, u.email from auth.users u join nodex.allowed_emails a on a.email = lower(u.email) order by u.email`);
+  return rows.map((row) => ({ id: row.id, email: row.email }));
+}
