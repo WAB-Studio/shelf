@@ -49,7 +49,7 @@ const rgba = (hex: string, alpha: number) => {
 export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
 
 /** A point's diameter: 12 plus 5 per connection (4 and 10 on the phone). */
-export const radiusOf = (node: MapNode, compact: boolean) => (compact ? (10 + 4 * node.degree) / 2 : pointRadius(node.degree));
+export const radiusOf = (node: MapNode, compact: boolean) => (compact ? Math.min(5 + 2.5 * Math.sqrt(node.degree), 17) : pointRadius(node.degree));
 
 /** A point's radius on screen, never under 3 px. */
 export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact">) => Math.max(radiusOf(node, scene.compact) * scene.view.k, 3);
