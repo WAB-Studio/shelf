@@ -79,6 +79,10 @@ ui»), B on its own (light, pills) and C (editorial).
   one in amber, dotted.
 - A right margin, 300: «Mapa local» (the note in the centre, its neighbours around it, their island behind, «Abrir en el
   mapa»), then «Enlazan aquí · N»: each a raised row with the linking note's title and the line that holds the link.
+  Then «Secretos» (RC-40, RC-41): a row per label, its value as «••••••», and «Mostrar»/«Ocultar»,
+  «Copiar» and «Borrar» as small soft buttons (the last in red); under them «Nombre del secreto», «Valor» (masked as
+  typed) and «Guardar secreto». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?»
+  with the label named. A refusal stays in amber above the button. A value is on screen only while shown.
 
 ## Teléfono (under 700)
 

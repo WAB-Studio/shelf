@@ -22,6 +22,13 @@
       "when": 1796222275123,
       "tag": "0002_rename_nodex",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796819671991,
+      "tag": "0003_secrets",
+      "breakpoints": true
     }
   ]
 }

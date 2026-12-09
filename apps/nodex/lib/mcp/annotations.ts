@@ -1,6 +1,6 @@
 import type { ToolAnnotations } from "@modelcontextprotocol/server";
 
-// What a client's permission prompt reads before it lets Claude call a tool (RC-37). A tool takes one of these
+// What a client's permission prompt reads before it lets Claude call a tool (RC-42). A tool takes one of these
 // three and sets no hint by hand, so its weight is decided where the class is.
 // `destructiveHint` follows the MCP spec: an update that overwrites is destructive, one that only adds is not.
 

@@ -147,7 +147,7 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
 });
 
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
-  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls"]) {
+  for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
