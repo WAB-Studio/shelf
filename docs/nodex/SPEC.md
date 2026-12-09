@@ -66,9 +66,13 @@ model does not stop a second.
 
 #### Search and index
 
-- [x] **RC-13** Search finds notes by words in the title and the body, ignoring case and accents («cucuta»
-  finds «Cúcuta»), ranking a title match over a body match, and answers each with its folder and a snippet
-  around the match. A query of a quoted phrase matches the phrase.
+- [x] **RC-51** *(successor of RC-13)* Search finds notes by the words of the title, the tags and the body, ignoring case
+  and accents («cucuta» finds «Cúcuta») and the ending of a word («pago», «pagos» and «pagar» find each other),
+  ranking the title over the tags over the body, and answers each with its folder and a snippet around the match. The
+  last word also matches as a beginning («avic» finds «Avícola»). A quoted phrase matches the phrase and `-palabra`
+  leaves out the notes with that word. When no note has all the words, the notes with any of them answer, best first.
+  When fewer than 20 notes answer, titles a typo away («avicla» for «Avícola») follow them. Nothing a person types
+  is read as search syntax, so no text makes a search fail. Asked by the user 2026-12-09.
 - [x] **RC-14** The index is the list of the person's notes grouped by folder: title, tags, last saved and
   size. It is computed, never a note that someone keeps up to date; `Inicio` stays an ordinary note.
 - [x] **RC-15** Search and the index can be narrowed to one folder and to one tag.
@@ -86,7 +90,7 @@ model does not stop a second.
   once with the `claude mcp add` command that uses it.
 - [x] **RC-18** `read_index` answers the index (RC-14), optionally for one folder or tag, and today's date
   in Bogotá. Its description tells Claude to call it at the start of a conversation that may need memory.
-- [x] **RC-19** `search_notes` answers search (RC-13): at most 20 notes, each title, folder, tags, last saved
+- [x] **RC-19** `search_notes` answers search (RC-51): at most 20 notes, each title, folder, tags, last saved
   and a snippet; never a whole body.
 - [x] **RC-20** `read_note` answers one note by title or id: its body, folder, tags, version, last saved and
   from where, and the titles it links to and is linked from. A body over 20 000 characters is answered in
@@ -120,7 +124,7 @@ model does not stop a second.
 #### Web
 
 - [x] **RC-28** «Notas» lists the notes by folder with their tags and last saved, newest first inside each
-  folder, with the search field (RC-13) and the folder and tag filters (RC-15) above it.
+  folder, with the search field (RC-51) and the folder and tag filters (RC-15) above it.
 - [x] **RC-29** A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to their note,
   a pending link (RC-03) offers to create it. Beside it, its backlinks (RC-04) and tags. «Editar» turns the
   body into a plain text field with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
@@ -290,6 +294,9 @@ model does not stop a second.
   summarises only what repeats; never store a password, a card, an account number or a code (RC-26); when
   a fact is older than 90 days say its date before relying on it; confirm with the person before
   overwriting a note.
+- [x] **RC-13** (retired 2026-12-09, successor RC-51) Search finds notes by words in the title and the body, ignoring case and accents («cucuta»
+  finds «Cúcuta»), ranking a title match over a body match, and answers each with its folder and a snippet
+  around the match. A query of a quoted phrase matches the phrase.
 
 ---
 
@@ -302,7 +309,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 |---|---|---|
 | `allowed_emails` | `email` pk | RC-27. No policy: read by a definer function before sign-in. |
 | `notes` | `id` uuid pk, `owner_user_id`, `title`, `folder` (default `''`), `body`, `version` int, `saved_at`, `saved_from` (`web`/`claude`), `deleted_at` null | Unique `(owner_user_id, lower(title)) where deleted_at is null`. CHECKs for RC-01, RC-02. |
-| — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three. Nobody writes them (RC-03 to RC-05, RC-13). |
+| — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three, and a trigram one on the folded title. Nobody writes them (RC-03 to RC-05, RC-51). |
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
 | `secrets` | `id` pk, `note_id` fk cascade, `owner_user_id`, `label`, `ciphertext`, `iv`, `auth_tag` (base64), `sealed_by` (`server`/`browser`), `key_version` smallint, `created_at`, `updated_at` | RC-40, RC-45 (`browser` rows carry `key_version` 0, server ones 1 or more; a CHECK pairs them). Unique `(note_id, label)`. Select, insert, update and delete under `owner_user_id = auth.uid()`; a write also needs the person's own live note. |

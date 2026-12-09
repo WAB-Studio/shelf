@@ -1,4 +1,4 @@
-// Drives Nodex's tables, policies and functions on the local stack (RC-01 to RC-13, RC-16, RC-26, RNC-01,
+// Drives Nodex's tables, policies and functions on the local stack (RC-01 to RC-12, RC-51, RC-16, RC-26, RNC-01,
 // RNC-02): every claim here is a statement run, never read off the migration.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -356,15 +356,11 @@ test("a rename that cannot finish rolls its rewrites back (RNC-02)", async () =>
 const found = (who: Person, query: string) =>
   asPerson(who, (tx) =>
     tx
-      .execute<{ title: string }>(
-        sql`select title from nodex.notes
-             where deleted_at is null and search @@ websearch_to_tsquery('simple', nodex.fold(${query}))
-             order by ts_rank(search, websearch_to_tsquery('simple', nodex.fold(${query}))) desc, title`,
-      )
+      .execute<{ title: string }>(searchSelect(query, narrowing({ folder: "", tag: "" }), SEARCH_LIMIT))
       .then((rows) => rows.map((r) => r.title)),
   );
 
-test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted phrase matches the phrase (RC-13)", async () => {
+test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted phrase matches the phrase (RC-51)", async () => {
   await save(ana, { title: "Viajes", body: "Pasamos el fin de semana en Cúcuta con la familia" });
   await save(ana, { title: "Cúcuta", body: "Frontera" });
   await save(ana, { title: "Ciudades", body: "Cucuta y otras; la familia pasamos aparte" });
@@ -375,7 +371,39 @@ test("«cucuta» finds «Cúcuta», ranks the title over the body, and a quoted 
   assert.deepEqual(await found(beto, "cucuta"), []);
 });
 
-test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-13, RC-15)", async () => {
+test("search stems Spanish, takes the last word as a prefix, falls back to OR, forgives a typo in a title and survives tsquery syntax (RC-51)", async () => {
+  const dora = await person();
+  try {
+    await save(dora, { title: "Pagos de enero", body: "lo del arriendo" });
+    await save(dora, { title: "Recibos", body: "toca pagar la luz" });
+    assert.deepEqual((await found(dora, "pago")).sort(), ["Pagos de enero", "Recibos"], "singular, plural and infinitive share a stem");
+    assert.deepEqual((await found(dora, "pagos")).sort(), ["Pagos de enero", "Recibos"]);
+
+    await save(dora, { title: "Avícola Don Pepe", body: "granja de gallinas ponedoras" });
+    await save(dora, { title: "Avícola", body: "otra granja" });
+    assert.deepEqual((await found(dora, "avic")).sort(), ["Avícola", "Avícola Don Pepe"], "the last word is a prefix");
+    assert.deepEqual(await found(dora, "gallinas avic"), ["Avícola Don Pepe"], "the words before it stay whole");
+    assert.deepEqual(await found(dora, "avicla"), ["Avícola"], "a typo in a short title finds it by trigrams");
+
+    assert.deepEqual(await found(dora, "gallinas camiones"), ["Avícola Don Pepe"], "the OR runs when the AND finds nothing");
+    await save(dora, { title: "Flota", body: "gallinas y camiones" });
+    assert.deepEqual(await found(dora, "gallinas camiones"), ["Flota"], "the AND answers alone when it finds something");
+    assert.deepEqual(await found(dora, "gallinas -camiones"), ["Avícola Don Pepe"], "a minus excludes the word");
+
+    await save(dora, { title: "Plan", body: "el viaje de junio" });
+    await save(dora, { title: "Otro", body: "texto #viaje" });
+    assert.deepEqual(await found(dora, "viaje"), ["Otro", "Plan"], "a tag outweighs the same word in a body");
+
+    for (const hostile of ["a & | ! (", "'", '"', ":*", "<->", "\\", "!!", "()", "-", "ñ:*)", "x'); select 1; --"]) {
+      await assert.doesNotReject(found(dora, hostile), hostile);
+    }
+    assert.deepEqual(await found(dora, "a & | ! ("), []);
+  } finally {
+    await db`delete from auth.users where id = ${dora.id}`;
+  }
+});
+
+test("the index narrows to a folder with its subfolders and to a tag, and search answers at most 20 with a snippet (RC-51, RC-15)", async () => {
   const carla = await person();
   try {
     await save(carla, { title: "Raíz", body: "tema #viaje" });

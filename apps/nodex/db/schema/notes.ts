@@ -11,7 +11,7 @@ const forbiddenInTitle = sql.raw(String.raw`'\/:*?"<>|#^[]'`);
 const forbiddenInFolder = sql.raw(String.raw`'\:*?"<>|#^[]'`);
 
 // A person's note (RC-01). Written only by the definer functions of 0000; the three derived columns are
-// computed by the database from `title` and `body` and nobody writes them (RC-03, RC-05, RC-13).
+// computed by the database from `title` and `body` and nobody writes them (RC-03, RC-05, RC-51).
 export const notes = nodex.table(
   "notes",
   {
@@ -47,6 +47,8 @@ export const notes = nodex.table(
     index("notes_link_targets_idx").using("gin", sql`nodex.lower_all(link_targets)`),
     index("notes_tags_idx").using("gin", t.tags),
     index("notes_search_idx").using("gin", t.search),
+    // Typos in titles (RC-51): trigrams of the folded title.
+    index("notes_title_trgm_idx").using("gin", sql`nodex.fold(title) extensions.gin_trgm_ops`),
     check("notes_title_shape", sql`char_length(${t.title}) between 1 and 120 and translate(${t.title}, ${forbiddenInTitle}, '') = ${t.title} and left(${t.title}, 1) <> '.' and ${t.title} = btrim(${t.title})`),
     check(
       "notes_folder_shape",

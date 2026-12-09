@@ -11,7 +11,7 @@ const tagSchema = z
 
 const querySchema = z.string().trim().max(200);
 
-// The one shape of a search or an index request: the page's URL parameters and the MCP tools both parse with it (RC-13, RC-15).
+// The one shape of a search or an index request: the page's URL parameters and the MCP tools both parse with it (RC-51, RC-15).
 export type NoteFilter = { q: string; folder: string; tag: string };
 
 const FIELDS: Record<keyof NoteFilter, z.ZodType<string>> = { q: querySchema, folder: folderSchema, tag: tagSchema };
