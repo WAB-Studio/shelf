@@ -55,9 +55,9 @@ export default defineConfig([
   },
   { files: ["app/layout.tsx"], rules: { "no-restricted-syntax": ["error", importSyntax] } },
   // `session.ts` settles every connection; `auth.ts` reads the allow-list before any person exists; the OAuth
-  // exchange, the client registry, the throttle and `keyOwner` answer with no session at all.
+  // exchange, the client registry, the throttle, `keyOwner` and the alert queue answer with no session at all.
   {
-    files: ["lib/session.ts", "lib/auth.ts", "lib/keys.ts", "lib/oauth/**"],
+    files: ["lib/session.ts", "lib/auth.ts", "lib/keys.ts", "lib/oauth/**", "lib/secrets/pending.ts"],
     rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
   },
   { files: ["scripts/**"], rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" } },

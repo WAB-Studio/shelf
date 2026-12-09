@@ -61,6 +61,7 @@
     "meta": "en «{note}» · {reader} · {when}",
     "web": "desde la web",
     "claude": "por Claude ({via})",
+    "revoked": "llave revocada por exceso de lecturas ({via})",
     "back": "Volver a Claude"
   },
   "consent": {
@@ -244,7 +245,17 @@
       "subject": "Claude leyó el secreto «{label}» de tu Nodex",
       "body": "Claude leyó el secreto «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá).",
       "log": "Mira todas las lecturas aquí: {url}",
-      "footer": "Si no fuiste tú, revoca esa conexión en la página de Claude."
+      "footer": "Si no fuiste tú, revoca esa conexión en la página de Claude.",
+      "summarySubject": "{count, plural, one {Claude leyó un secreto más de tu Nodex} other {Claude leyó # secretos más de tu Nodex}}",
+      "summaryBody": "{count, plural, one {Se leyó un secreto más:} other {Se leyeron # secretos más:}}",
+      "summaryLine": "• «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá)",
+      "revokedSubject": "Revoqué la llave «{via}» de tu Nodex",
+      "revokedBody": "Revoqué la llave «{via}»: intentó leer {count} secretos en {period}.",
+      "revokedFooter": "Esa llave ya no abre Nodex. Si era tuya, conecta Claude otra vez desde la página de Claude.",
+      "period": {
+        "hour": "una hora",
+        "day": "un día"
+      }
     },
     "none": "Esta nota no guarda secretos.",
     "kindServer": "Cifrado en Nodex (Claude puede leerlo)",
@@ -398,6 +409,7 @@
         "folder": "La carpeta del filtro no es válida: son hasta tres nombres separados por «/».",
         "tag": "La etiqueta del filtro no es válida: solo letras, números, «_», «-» y «/»."
       },
+      "tooManyReads": "Revoqué esta llave: intentó leer {count} secretos en {period}. Ya no abre Nodex; la persona debe conectarla de nuevo. Dile eso y no insistas.",
       "noSecret": "Esa nota no tiene un secreto con ese nombre.",
       "onlyMe": "Ese secreto es «solo yo»: solo la persona puede abrirlo, en la web de Nodex. Dile que lo abra allí.",
       "onlyMeKept": "Ya existe un secreto «solo yo» con ese nombre y solo la persona puede reemplazarlo. No se cambió nada.",

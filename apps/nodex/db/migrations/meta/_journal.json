@@ -50,6 +50,13 @@
       "when": 1796822318124,
       "tag": "0006_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796825926667,
+      "tag": "0007_read_limits",
+      "breakpoints": true
     }
   ]
 }

@@ -27,7 +27,7 @@ export default async function RevealsPage() {
           title={reveal.label}
           meta={t("meta", {
             note: reveal.noteTitle,
-            reader: reveal.source === "web" ? t("web") : t("claude", { via: reveal.via ?? "" }),
+            reader: reveal.source === "web" ? t("web") : t(reveal.revoked ? "revoked" : "claude", { via: reveal.via ?? "" }),
             when: format.relativeTime(reveal.revealedAt, { now, unit: agoUnit(reveal.revealedAt, now) }),
           })}
           tags={[]}

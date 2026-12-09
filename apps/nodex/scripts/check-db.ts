@@ -35,6 +35,7 @@ let ana: Person;
 let beto: Person;
 const clients: string[] = [];
 const sources: string[] = [];
+const readers: string[] = [];
 
 async function person(): Promise<Person> {
   const id = randomUUID();
@@ -101,7 +102,7 @@ before(async () => {
 });
 
 after(async () => {
-  await db`delete from auth.users where id in ${db([ana.id, beto.id])}`;
+  await db`delete from auth.users where id in ${db([ana.id, beto.id, ...readers])}`;
   if (clients.length) await db`delete from nodex.oauth_clients where id in ${db(clients)}`;
   if (sources.length) await db`delete from nodex.oauth_calls where source in ${db(sources)}`;
   await db.end();
@@ -533,6 +534,90 @@ test("a reveal is logged for its owner alone, appended and never changed, and on
   assert.equal((await asPerson(beto, (tx) => tx.execute(sql`select 1 from nodex.secret_reveals`))).length, 0);
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update nodex.secret_reveals set label = 'x'`)), denied);
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`delete from nodex.secret_reveals`)), denied);
+});
+
+// A person with a note, one server-sealed secret and `keys` live keys; the people are removed with the run.
+async function reader(keys = 1) {
+  const who = await person();
+  readers.push(who.id);
+  const note = await save(who, { title: `Límites ${randomUUID()}`, body: "x" });
+  await asPerson(who, (tx) => tx.execute(sql`insert into nodex.secrets (note_id, owner_user_id, label, ciphertext, iv, auth_tag) values (${note.id}, ${who.id}, 'Wi-Fi', 'c', 'i', 't')`));
+  const ids: string[] = [];
+  for (let i = 0; i < keys; i++) ids.push((await call<{ id: string }>(who, sql`select nodex.mint_key(${`llave ${i}`}, ${randomUUID()}) as id`)).id);
+  return { who, note, keys: ids };
+}
+
+const gate = (who: Person, noteId: string, caller: string) =>
+  call<{ status: string; reveal_id: string | null; attempted: number }>(who, sql`select * from nodex.claude_read_gate(${noteId}, 'Wi-Fi', ${caller}, 'Claude Code')`);
+
+const liveKeys = async (who: Person) => (await asPerson(who, (tx) => tx.execute(sql`select 1 from nodex.keys where revoked_at is null`))).length;
+
+test("a caller reads 10 values an hour: the 11th is refused, logged as revoked and costs its key, and no other key (RC-48)", async () => {
+  const { who, note, keys } = await reader(2);
+  for (let i = 0; i < 10; i++) assert.equal((await gate(who, note.id, keys[0])).status, "ok");
+  const over = await gate(who, note.id, keys[0]);
+  assert.deepEqual([over.status, over.reveal_id, over.attempted], ["hour", null, 11]);
+  assert.equal(await liveKeys(who), 1, "only the offending key is revoked");
+  const rows = await db`select outcome, count(*)::int as n from nodex.secret_reveals where owner_user_id = ${who.id} and caller_id = ${keys[0]} group by outcome order by outcome`;
+  assert.deepEqual(rows.map((row) => [row.outcome, row.n]), [["revealed", 10], ["revoked", 1]]);
+  assert.equal((await gate(who, note.id, keys[1])).status, "ok", "the other key keeps its own count");
+});
+
+test("a caller reads 30 values a day, counted over a rolling day; an older read no longer counts (RC-48)", async () => {
+  const { who, note, keys } = await reader();
+  const insert = (hoursAgo: number, n: number) =>
+    db`insert into nodex.secret_reveals (owner_user_id, note_id, label, source, via, caller_id, revealed_at, alerted_at)
+       select ${who.id}, ${note.id}, 'Wi-Fi', 'claude', 'Claude Code', ${keys[0]}, now() - make_interval(hours => ${hoursAgo}) - make_interval(secs => g), now() from generate_series(1, ${n}) g`;
+  await insert(25, 50);
+  assert.equal((await gate(who, note.id, keys[0])).status, "ok", "reads older than a day are not counted");
+  await insert(3, 29);
+  const over = await gate(who, note.id, keys[0]);
+  assert.deepEqual([over.status, over.attempted], ["day", 31]);
+  assert.equal(await liveKeys(who), 0);
+});
+
+test("two reads at the limit at once: one passes and one is refused (RC-48)", async () => {
+  const { who, note, keys } = await reader();
+  for (let i = 0; i < 9; i++) await gate(who, note.id, keys[0]);
+  const statuses = (await Promise.all([gate(who, note.id, keys[0]), gate(who, note.id, keys[0])])).map((row) => row.status).sort();
+  assert.deepEqual(statuses, ["hour", "ok"]);
+});
+
+test("a connection's reads count together across the keys it re-mints, and revoking takes every live key of it (RC-48)", async () => {
+  const { who, note } = await reader(0);
+  const [{ id: client }] = await db<{ id: string }[]>`select private.nodex_register_oauth_client('Claude web', ${db.array(["https://claude.ai/cb"])}) as id`;
+  clients.push(client);
+  await db`insert into nodex.keys (owner_user_id, name, hash, client_id, revoked_at) values (${who.id}, 'old', ${randomUUID()}, ${client}, now())`;
+  await db`insert into nodex.keys (owner_user_id, name, hash, client_id) values (${who.id}, 'new', ${randomUUID()}, ${client})`;
+  for (let i = 0; i < 10; i++) await gate(who, note.id, client);
+  assert.equal((await gate(who, note.id, client)).status, "hour");
+  assert.equal(await liveKeys(who), 0);
+});
+
+test("a read waiting for its mail is claimed once; none is claimed inside 15 minutes of the last mail (RC-49)", async () => {
+  const { who, note, keys } = await reader();
+  const take = (owner: string) => db`select * from private.nodex_take_alerts(${owner})`;
+  const owners = async () => (await db`select private.nodex_alert_owners() as owner`).map((row) => row.owner);
+  await gate(who, note.id, keys[0]);
+  assert.ok((await owners()).includes(who.id));
+  const first = await Promise.all([take(who.id), take(who.id)]);
+  assert.deepEqual(first.map((rows) => rows.length).sort(), [0, 1], "two parallel claims share one read");
+  await gate(who, note.id, keys[0]);
+  await gate(who, note.id, keys[0]);
+  assert.equal((await take(who.id)).length, 0, "inside the window the reads wait");
+  assert.ok((await owners()).includes(who.id));
+  await db`update nodex.secret_reveals set alerted_at = now() - interval '20 minutes' where owner_user_id = ${who.id} and alerted_at is not null`;
+  const summary = await take(who.id);
+  assert.equal(summary.length, 2);
+  assert.deepEqual([summary[0].label, summary[0].via, summary[0].email.endsWith("@example.invalid")], ["Wi-Fi", "Claude Code", true]);
+  assert.equal((await take(who.id)).length, 0, "a read is never claimed twice");
+  assert.ok(!(await owners()).includes(who.id));
+});
+
+test("no API role runs the alert claim or the gate's key lookup (RC-49)", async () => {
+  for (const statement of [sql`select * from private.nodex_take_alerts(${ana.id})`, sql`select private.nodex_alert_owners()`]) {
+    await assert.rejects(asPerson(ana, (tx) => tx.execute(statement)), denied);
+  }
 });
 
 test("a vault is the person's own, made once and never changed; a «solo yo» secret never carries a server key version (RC-45)", async () => {
