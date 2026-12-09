@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ADD, OVERWRITE, READ } from "@/lib/mcp/annotations";
 import { say } from "@/lib/mcp/shape";
 
-// RC-18 to RC-23, RC-37 to RC-39: the eight tools, one table. None deletes, empties the trash, restores a version,
+// RC-18 to RC-23, RC-38, RC-39, RC-42: the ten tools, one table. None deletes, empties the trash, restores a version,
 // exports or touches a key (RC-38): a tool that does is not here.
 const param = (key: string) => say(`mcp.params.${key}`);
 
@@ -38,6 +38,11 @@ export const tools = {
       baseVersion: z.number().int().min(1).describe(param("baseVersionRename")),
     }),
   },
+  save_secret: {
+    annotations: OVERWRITE,
+    input: z.object({ note: z.string().min(1).describe(param("secretNote")), label: z.string().describe(param("secretLabel")), value: z.string().describe(param("secretValue")) }),
+  },
+  read_secret: { annotations: READ, input: z.object({ note: z.string().min(1).describe(param("secretNote")), label: z.string().describe(param("secretLabel")) }) },
 };
 
 export type ToolName = keyof typeof tools;

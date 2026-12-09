@@ -14,7 +14,7 @@ export const PAGE_SIZE = 20_000;
 const PAGE_ESCAPED_LIMIT = 40_000;
 
 // A tool answers outside a request, where next-intl's request config does not run.
-const t = createTranslator({ locale: "es", messages: { mcp: es.mcp, problems: es.problems, today: es.today } });
+const t = createTranslator({ locale: "es", messages: { mcp: es.mcp, problems: es.problems, secrets: es.secrets, today: es.today } });
 export const say = (key: string, values?: Record<string, string | number>): string => t(key as never, values as never);
 
 export type Page = { text: string; offset: number; truncated: boolean; nextOffset: number | null };

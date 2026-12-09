@@ -6,6 +6,8 @@ import { z } from "zod";
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
+    // Optional so a build without it passes; `lib/secrets/crypto.ts` fails closed when a secret is touched without it.
+    NODEX_SECRETS_KEY: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_SUPABASE_URL: z.url(),
