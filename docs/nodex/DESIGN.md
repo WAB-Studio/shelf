@@ -117,7 +117,9 @@ ui»), B on its own (light, pills) and C (editorial).
   adds the line. Empty: «Nada todavía hoy.»
 - **Notas:** one search field with its glass (Enter searches), the folders as chips with their colour's dot, then each
   folder's label with its count over its notes as cards across the width: a bar of the folder's colour at the left, the
-  title, «hace…», two lines of the note's opening without its Markdown.
+  title, «hace…», two lines of the note's opening without its Markdown. With no folder chosen each folder shows its 6
+  latest (Diario its 3) and «Ver las N de <carpeta>», which chooses that folder; a chosen folder shows all its notes.
+  Asked by the user 2026-12-09: «esto termina siendo muy largo».
 - **Historial:** versions (when, from where, size), the chosen one rendered beside, «Restaurar esta».
 - **Papelera:** each note with «Restaurar» and «Eliminar para siempre»; the second asks, naming the note.
 - **Claude:** «Claude lee y escribe tus notas con estas conexiones.», the keys (name, created, last used, «Revocar»), a

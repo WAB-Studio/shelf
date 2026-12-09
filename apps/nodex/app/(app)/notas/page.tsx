@@ -12,6 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("notes") };
 }
 
+// Without a folder chosen each folder shows its latest few, so the page is an overview and not every note at once.
+const PREVIEW = 6;
+const DIARY = "Diario";
+const DIARY_PREVIEW = 3;
+
 // The page's own address with one filter changed; the search words travel with it.
 function href(filter: NoteFilter, change: Partial<NoteFilter>): string {
   const next = { ...filter, ...change };
@@ -63,10 +68,16 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       <Stack>
         {folders.map((folder) => {
           const inFolder = notes.filter((note) => note.folder === folder);
+          const shown = filter.folder ? inFolder : inFolder.slice(0, folder === DIARY ? DIARY_PREVIEW : PREVIEW);
           return (
-            <NoteGroup key={folder} grid label={folder || t("noFolder")} colour={folderColour(folder)} count={inFolder.length}>
-              {inFolder.map((note) => row(note, false))}
-            </NoteGroup>
+            <Stack key={folder}>
+              <NoteGroup grid label={folder || t("noFolder")} colour={folderColour(folder)} count={inFolder.length}>
+                {shown.map((note) => row(note, false))}
+              </NoteGroup>
+              {shown.length < inFolder.length ? (
+                <ButtonLink href={href(filter, { folder })}>{t("seeAll", { count: inFolder.length, folder: folder || t("noFolder") })}</ButtonLink>
+              ) : null}
+            </Stack>
           );
         })}
       </Stack>
