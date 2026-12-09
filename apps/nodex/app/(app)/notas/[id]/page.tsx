@@ -66,7 +66,7 @@ export default async function NotePage({ params, searchParams }: Props) {
 
   return (
     <NoteFrame
-      list={<NoteList notes={index} connections={connections} currentId={note.id} />}
+      list={<NoteList notes={index} connections={connections} current={note} relatedIds={me?.neighbours ?? []} />}
       margin={
         <>
           <MarginSection title={t("localMap")}>

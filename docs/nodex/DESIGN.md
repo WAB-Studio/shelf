@@ -70,8 +70,10 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Nota (desktop)
 
-- Three columns: the dock (80, icons only); the list (300) grouped by folder, each group headed by its island label in
-  its colour, each note with «N conexiones · hace…», the open one ringed in teal; the note.
+- Three columns: the dock (80, icons only); the list (300); the note. The list holds «Conectadas · N»: the notes the
+  open one links to or is linked from, grouped by folder under its island label in its colour, most connected first;
+  then «Más en <carpeta>»: the 8 latest of its own folder, the open one ringed in teal; then «Ver todas las notas».
+  Each note with «N conexiones · hace…». Never the whole index: asked by the user 2026-12-09, «no cosas random».
 - The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk
   40), «Guardada hace… · desde…», the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending
   one in amber, dotted.
