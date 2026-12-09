@@ -38,7 +38,7 @@ ui»), B on its own (light, pills) and C (editorial).
 
 - **Display:** Space Grotesk 600–700: the wordmark, titles, figures, island labels (12, letter-spacing .14em, capitals).
 - **Interface and reading:** Inter 400–600; a note's body 17/28, measure 68ch.
-- **Code:** JetBrains Mono 14 on the raised ground.
+- **Code:** JetBrains Mono 14 on the raised ground; the editing field is mono 15/26 without ligatures.
 
 ## Mapa (desktop, from 1100)
 
@@ -70,21 +70,19 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Nota (desktop)
 
-- Two columns: the note, and a right margin of 280 that stays quieter than the text (hairlines between rows, no raised ground, muted
+- One 1040 column, centred (the text 728, a gap of 32, the margin 280); the chip row, banners, title, body, editor and buttons end at the same edge. Two columns: the note, and a right margin of 280 that stays quieter than the text (hairlines between rows, no raised ground, muted
   ink). No list of other notes and no local map.
-- The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk 40),
-  «Guardada hace… · desde Claude» (the second half a teal link to the history at that version), the tags as teal links to «Notas»
-  filtered by them, the body. A `[[link]]` is drawn in its target's folder colour, underlined; a pending one in amber, dotted.
+- The note: the folder chip, «Editar» and `⋯` (Historial, Renombrar, Mover, Mover a la papelera), the title (Space Grotesk 40; a body's opening «# Title» is not drawn),
+  «Guardada hace… · desde Claude» (the second half a teal link to the history at that version; «Guardada ahora» under a minute), the body, where a `#tag` is a teal link to «Notas» filtered by it, a task has its box (tickable) and an outside link a small ↗. A `[[link]]` is drawn in its target's folder colour, underlined; a pending one in amber, dotted.
   The browser tab is the title.
 - Above the title, when the note was replaced: a quiet bar «Esta nota fue reemplazada por» and the replacing note as a teal underlined
   link; a second one «Vigente:» when the chain runs further (RC-56). For each open hint, an amber-edged bar «Posible contradicción
   con» and the other note's link, with two small soft buttons under it: «Esta la reemplaza» and «No tienen que ver». A refusal stays
   in amber beneath the bars.
-- The margin, in order: «Vecinos · N», each neighbour a row with its title and an arrow: → this note links to it, ← it links here
+- The margin, in order: «Vecinos» (left out when there are none), each neighbour a row with its title and an arrow: → this note links to it, ← it links here
   (with the line that holds the link under the title), ↔ both; then «Secretos» (RC-68, RC-46's successor): a row per label, its value
   as «••••••», «Mostrar»/«Ocultar» and «Copiar» as small soft buttons and a `⋯` with «Pasar a solo yo» and «Borrar» (red). Under the
-  rows a small soft «Agregar secreto» opens the form: two small buttons choose «Cifrado en Nodex (Claude puede leerlo)» or «Solo yo
-  (ni Claude ni el servidor)» (the chosen one solid), then «Nombre del secreto», «Valor» (masked as typed), «Guardar secreto» and
+  rows a small soft «Agregar secreto» opens the form: a quiet segmented control chooses «Cifrado» or «Solo yo», with one line saying what it means, then «Nombre del secreto», «Valor» (masked as typed), «Guardar secreto» and
   «Cancelar». «Borrar» and a repeated label open the dialog «¿Borrar «Wi-Fi»?» / «¿Reemplazar «Wi-Fi»?» with the label named. A
   refusal stays in amber above the button. A value is on screen only while shown. A «solo yo» row has a teal lock after its label
   (named «Solo yo: solo tu navegador lo abre») and no «Pasar a solo yo». The vault's dialog (RC-45) is the same modal as the others:
