@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { NewNoteForm } from "@/components/screens/new-note-form";
-import { Stack, Title } from "@/components/ui";
+import { Page, PageHeader } from "@/components/ui";
 import { parseNoteFilter } from "@/lib/notes/params";
 import { readFacets } from "@/lib/notes/queries";
 
@@ -18,9 +18,9 @@ export default async function NewNotePage({ searchParams }: { searchParams: Prom
   const { folder } = parseNoteFilter(params);
   const title = Array.isArray(params.titulo) ? params.titulo[0] : params.titulo;
   return (
-    <Stack>
-      <Title>{t("title")}</Title>
+    <Page>
+      <PageHeader title={t("title")} />
       <NewNoteForm title={(title ?? "").slice(0, 120)} folder={folder} folders={facets.folders} />
-    </Stack>
+    </Page>
   );
 }

@@ -52,7 +52,11 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar",
-    "revealsLink": "Lecturas de secretos"
+    "revealsRecent": "Últimas lecturas de secretos",
+    "revealsAll": "Ver todas",
+    "revokeTitle": "¿Revocar «{name}»?",
+    "revokeText": "Esa conexión deja de abrir tus notas desde este momento. Puedes conectar Claude otra vez cuando quieras.",
+    "cancel": "Cancelar"
   },
   "reveals": {
     "title": "Lecturas de secretos",
@@ -148,7 +152,14 @@
     "entryInvalid": "Escribe una sola línea, sin saltos.",
     "entryRefused": "Nodex no guardó esa línea. Prueba otra vez.",
     "hint": "Enter",
-    "entries": "{count, plural, =0 {Sin entradas} one {# entrada} other {# entradas}}"
+    "entries": "{count, plural, =0 {Sin entradas} one {# entrada} other {# entradas}}",
+    "previous": "← {day}",
+    "next": "{day} →",
+    "edit": "Editar",
+    "relToday": "Hoy",
+    "relYesterday": "Ayer",
+    "relTomorrow": "Mañana",
+    "emptyDay": "Nada ese día."
   },
   "notFound": {
     "title": "No hay nada aquí",
@@ -253,7 +264,10 @@
     "takenBy": "Otra nota ya se llama así. Renómbrala o muévela antes de restaurar esta.",
     "cancel": "Cancelar",
     "deletedIn": "{folder} · Eliminada {when}",
-    "openTaker": "Abrir esa nota"
+    "openTaker": "Abrir esa nota",
+    "readOnly": "Solo lectura. Restaúrala para editarla.",
+    "deletedAt": "Eliminada {when}",
+    "back": "Volver a la papelera"
   },
   "secrets": {
     "title": "Secretos",

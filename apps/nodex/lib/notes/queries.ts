@@ -68,8 +68,3 @@ export function noteByTitle(title: string, { body = true } = {}): Promise<Titled
       .then((rows) => rows[0] ?? null),
   );
 }
-
-// RC-11: today's diary note, or nothing when no entry was made yet; reading it creates nothing.
-export async function readNoteBody(title: string): Promise<string | null> {
-  return (await noteByTitle(title))?.body ?? null;
-}

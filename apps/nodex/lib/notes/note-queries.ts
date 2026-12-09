@@ -112,6 +112,17 @@ export function readTrash(): Promise<TrashedNote[]> {
   );
 }
 
+export type TrashedBody = { id: string; title: string; folder: string; body: string; deletedAt: Date };
+
+// RC-08: one note in Papelera with its text, to read it before restoring it; null when it is not there.
+export async function readTrashedNote(id: string): Promise<TrashedBody | null> {
+  if (!idSchema.safeParse(id).success) return null;
+  const [row] = await withNodexDb((tx) =>
+    tx.execute<{ id: string; title: string; folder: string; body: string; deleted_at: string }>(sql`select k.id, k.title, k.folder, k.body, k.deleted_at from nodex.notes k where k.id = ${id} and k.deleted_at is not null`),
+  );
+  return row ? { id: row.id, title: row.title, folder: row.folder, body: row.body, deletedAt: new Date(row.deleted_at) } : null;
+}
+
 // RC-59: the title of one note in Papelera, for the notice that offers to undo moving it there; null when it is not there.
 export async function readTrashedTitle(id: string): Promise<string | null> {
   if (!idSchema.safeParse(id).success) return null;

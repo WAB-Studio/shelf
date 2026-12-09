@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export const DIARY_FOLDER = "Diario";
 
+/** The diary and its subfolders. */
+export function isDiaryFolder(folder: string): boolean {
+  return folder === DIARY_FOLDER || folder.startsWith(`${DIARY_FOLDER}/`);
+}
+
 export type DiaryEntryFailure = "entryEmpty" | "entryTooLong" | "entryInvalid";
 
 // One line (RC-12): the diary entry is a bullet, so a break would end it. Each message is the key the form shows.
@@ -35,3 +40,21 @@ export function bogotaNow(at: Date = new Date()): { date: string; time: string }
 }
 
 export const diaryLine = (time: string, text: string) => `- ${time} ${text}`;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The civil day `days` after (or before) `date`, both as `AAAA-MM-DD`. */
+export function shiftDay(date: string, days: number): string {
+  const at = new Date(`${date}T12:00:00Z`);
+  at.setUTCDate(at.getUTCDate() + days);
+  return at.toISOString().slice(0, 10);
+}
+
+/** RC-64: the day `/hoy?dia=` asks for: a real civil day no later than tomorrow; anything else is today. */
+export function parseDay(raw: string | string[] | undefined, today: string): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const at = value && DAY.test(value) ? new Date(`${value}T12:00:00Z`) : null;
+  // A date the calendar rolled over (the 30th of February) is not the one that was asked for.
+  if (!value || !at || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== value) return today;
+  return value > shiftDay(today, 1) ? today : value;
+}

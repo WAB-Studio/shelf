@@ -1,5 +1,6 @@
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import { type Blob, blobs, type Point, type Positions } from "@/lib/map/layout";
+import { isDiaryFolder } from "@/lib/notes/diary";
 import { folderColour } from "./theme";
 
 // The canvas drawing of the map (docs/nodex/DESIGN.md «Mapa»): sizes, glow and colours live here and nowhere else.
@@ -18,6 +19,16 @@ export type Scene = {
   fonts: { sans: string; display: string };
   rootName: string;
 };
+
+// The diary is drawn dimmed unless it is the selected note or beside it, so the notes written on purpose stand out.
+const DIARY_ALPHA = 0.3;
+
+/** How opaque a note's point and title are: dim when it is the diary or when a note is selected and this is not near it. */
+export function pointAlpha(folder: string | null, near: boolean, selectedId: string | null): number {
+  if (near) return 1;
+  if (folder !== null && isDiaryFolder(folder)) return DIARY_ALPHA;
+  return selectedId === null ? 1 : 0.5;
+}
 
 const PENDING = "#FBBF24";
 const PENDING_TEXT = "#FCD34D";
@@ -277,6 +288,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     ctx.stroke();
   }
 
+  const folderOf = new Map(scene.nodes.map((node) => [node.id, node.folder]));
   for (const edge of scene.edges) {
     const a = positions[edge.from];
     const b = positions[edge.to];
@@ -290,7 +302,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     ctx.setLineDash(edge.pending ? [5, 4] : []);
     ctx.lineWidth = hot ? 2 : 1;
     ctx.strokeStyle = edge.pending ? PENDING : hot ? ACCENT : LINE;
-    ctx.globalAlpha = hot ? 0.95 : 0.8;
+    const diary = [edge.from, edge.to].some((id) => isDiaryFolder(folderOf.get(id) ?? ""));
+    ctx.globalAlpha = hot ? 0.95 : diary ? DIARY_ALPHA : 0.8;
     ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -303,7 +316,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     const x = sx(at.x);
     const y = sy(at.y);
     const r = screenRadius(node, scene);
-    ctx.globalAlpha = selectedId === null || near.has(node.id) ? 1 : 0.5;
+    ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
     if (node.folder === null) {
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -341,7 +354,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.letterSpacing = "0px";
   ctx.textBaseline = "top";
   for (const { node, x, y, size, bold } of labels.titles) {
-    ctx.globalAlpha = selectedId === null || near.has(node.id) ? 1 : 0.5;
+    ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
     ctx.font = labelFont(node, bold, size, scene);
     ctx.fillStyle = node.folder === null ? PENDING_TEXT : bold ? INK : BODY;
     ctx.fillText(node.title, x, y);

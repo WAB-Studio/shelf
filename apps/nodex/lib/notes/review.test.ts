@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chooseReview, isDiaryFolder, isStateTitle, reviewKey, staleLines, type ReviewItem } from "./review";
+import { isDiaryFolder } from "./diary";
+import { chooseReview, isStateTitle, reviewKey, staleLines, type ReviewItem } from "./review";
 
 const now = new Date("2026-12-09T12:00:00Z");
 const at = (iso: string) => new Date(iso);

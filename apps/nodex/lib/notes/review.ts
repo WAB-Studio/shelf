@@ -1,6 +1,5 @@
 // RC-60: what «Por revisar» holds and how it is chosen. Free of the session so a test reads it.
 import { agedRanges, lineDates, type Snapshot } from "./blame";
-import { DIARY_FOLDER } from "./diary";
 
 export const REVIEW_LIMIT = 10;
 // A line older than this makes a state note worth a look.
@@ -18,11 +17,6 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLo
 /** A note whose title says it holds a state: a list of pending things, a status, a plan, decisions. */
 export function isStateTitle(title: string): boolean {
   return /\b(pendientes?|estado|plan|decisiones)\b/.test(fold(title));
-}
-
-/** The diary is the person's own log and never asks for a review. */
-export function isDiaryFolder(folder: string): boolean {
-  return folder === DIARY_FOLDER || folder.startsWith(`${DIARY_FOLDER}/`);
 }
 
 /** The newest-touched items first, at most `limit`. */
