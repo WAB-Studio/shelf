@@ -1,4 +1,4 @@
-import { accessTokenOf } from "@repo/supabase-auth/bearer";
+import { unavailable } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
 import { resolveAccessToken, resolveKey, type ResolvedPerson } from "@/lib/keys";
@@ -26,15 +26,9 @@ async function verify(request: Request, bearer?: string) {
 const door = withMcpAuth(buildHandler(), verify, { required: true });
 
 async function noStore(request: Request): Promise<Response> {
-  const accessToken = accessTokenOf(request.headers.get("authorization"));
-  if (accessToken) {
-    try {
-      const person = await resolveAccessToken(accessToken);
-      if (person) signedIn.set(request, person);
-    } catch {
-      return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
-    }
-  }
+  const person = await resolveAccessToken(request.headers.get("authorization"));
+  if (person === "unavailable") return unavailable();
+  if (person) signedIn.set(request, person);
   const response = await door(request);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");

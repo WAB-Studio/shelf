@@ -1,4 +1,4 @@
-import { accessTokenOf, accessTokenVerifier } from "@repo/supabase-auth/bearer";
+import { accessTokenVerifier, unavailable } from "@repo/supabase-auth/bearer";
 import { withMcpAuth } from "mcp-handler";
 
 import { isEmailAllowed } from "@/lib/auth";
@@ -41,17 +41,19 @@ function doorFor(request: Request) {
 }
 
 async function handle(request: Request): Promise<Response> {
-  const accessToken = accessTokenOf(request.headers.get("authorization"));
+  const signedIn = await signedInUser(request.headers.get("authorization"));
+  if (signedIn === "unavailable") return unavailable();
+  if (signedIn) resolved.set(request, { owner: signedIn.id });
+
   const bearer = bearerOf(request.headers.get("authorization"));
   let owner: string | null = null;
   try {
-    if (accessToken) owner = (await signedInUser(accessToken))?.id ?? null;
-    else owner = bearer ? await keyOwner(bearer) : null;
+    owner = bearer ? await keyOwner(bearer) : null;
   } catch {
     // The database did not answer: not a bad key, so not a 401 that would send the client to sign in again.
     return Response.json({ error: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  if (owner) resolved.set(request, { owner, keyHash: bearer ? sha256Hex(bearer) : undefined });
+  if (owner && bearer) resolved.set(request, { owner, keyHash: sha256Hex(bearer) });
   const response = await doorFor(request)(request);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");

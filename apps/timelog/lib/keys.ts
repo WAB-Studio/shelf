@@ -29,11 +29,11 @@ export async function resolveKey(key: string): Promise<ResolvedPerson | null> {
 
 const signedInUser = accessTokenVerifier(supabaseConfig, isEmailAllowed);
 
-// The person a verified Supabase access token names, when they are on the allow-list (RT-08): one sign-in opens TimeLog
-// as a key does.
-export async function resolveAccessToken(token: string): Promise<ResolvedPerson | null> {
-  const user = await signedInUser(token);
-  return user && ({ id: user.id, email: user.email } as ResolvedPerson);
+// The person a verified Supabase access token in `Authorization` names, when they are on the allow-list (RT-08, RT-36):
+// one sign-in opens TimeLog as a key does. The verifier's other answers pass through unchanged.
+export async function resolveAccessToken(authorization: string | null): Promise<ResolvedPerson | null | undefined | "unavailable"> {
+  const user = await signedInUser(authorization);
+  return typeof user === "object" && user !== null ? ({ id: user.id, email: user.email } as ResolvedPerson) : user;
 }
 
 // Under the caller's settled transaction, so the policies check the person is the caller (RT-06).

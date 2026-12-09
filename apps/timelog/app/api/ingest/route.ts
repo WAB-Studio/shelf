@@ -1,9 +1,9 @@
-import { accessTokenOf } from "@repo/supabase-auth/bearer";
+import { unavailable } from "@repo/supabase-auth/bearer";
 
 import { replaceDays, replaceDaysFor } from "@/lib/ingest";
 import { bearerOf } from "@/lib/key-format";
-import { resolveAccessToken, type ResolvedPerson } from "@/lib/keys";
-import { uploadSchema } from "@/lib/upload";
+import { resolveAccessToken } from "@/lib/keys";
+import { uploadSchema, type Upload } from "@/lib/upload";
 
 export const runtime = "nodejs";
 
@@ -15,24 +15,15 @@ const json = (status: number, body: unknown) =>
 
 // The uploader's door (RT-02, RT-03, RT-13..RT-19): a key or an invited person's access token, a JSON body, one statement.
 export async function POST(request: Request): Promise<Response> {
-  const key = bearerOf(request.headers.get("authorization"));
-  const accessToken = accessTokenOf(request.headers.get("authorization"));
-  if (key === null && accessToken === null) return json(401, { error: "key" });
-
-  // A token is checked before the body is read; a key is resolved inside the upload's one statement.
-  let person: ResolvedPerson | null = null;
-  if (accessToken !== null) {
-    try {
-      person = await resolveAccessToken(accessToken);
-    } catch {
-      // Auth or the allow-list did not answer: not a bad token, so not a 401 that would send the client to sign in again.
-      return json(503, { error: "unavailable" });
-    }
-    if (person === null) return json(401, { error: "key" });
-  }
-
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return json(413, { error: "size" });
+
+  // A token is checked before the body is read; a key is resolved inside the upload's one statement.
+  const person = await resolveAccessToken(request.headers.get("authorization"));
+  if (person === "unavailable") return unavailable();
+  const key = person === undefined ? bearerOf(request.headers.get("authorization")) : null;
+  const write = person ? (upload: Upload) => replaceDaysFor(person, upload) : key ? (upload: Upload) => replaceDays(key, upload) : null;
+  if (write === null) return json(401, { error: "key" });
 
   let body: unknown;
   try {
@@ -51,8 +42,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let written: number | null;
   try {
-    if (person !== null) written = await replaceDaysFor(person, parsed.data);
-    else written = key === null ? null : await replaceDays(key, parsed.data);
+    written = await write(parsed.data);
   } catch (error) {
     // The name only: a driver's message carries the statement and its parameters.
     console.error("ingest failed:", error instanceof Error ? error.name : "unknown");

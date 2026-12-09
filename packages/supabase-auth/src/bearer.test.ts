@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { accessTokenOf, accessTokenVerifier } from "./bearer";
+import { accessTokenVerifier } from "./bearer";
 
 const URL_ = "https://project.supabase.test";
 const ISSUER = `${URL_}/auth/v1`;
@@ -38,7 +38,7 @@ const claims = (over: Record<string, unknown> = {}) => ({
 });
 
 // The project's Auth as far as a verifier reaches it: its JWKS, and a refusal for anything else (`/user` included).
-function verifier(allowed = ["ana@example.test"], authDown = false) {
+function verifier(isAllowed = async (email: string) => email === "ana@example.test", authDown = false) {
   const asked: string[] = [];
   const fetch = (async (input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -50,8 +50,9 @@ function verifier(allowed = ["ana@example.test"], authDown = false) {
     }
     return Response.json({ code: 401, msg: "invalid JWT" }, { status: 401 });
   }) as typeof globalThis.fetch;
-  const verify = accessTokenVerifier({ url: URL_, publishableKey: "sb_publishable_test", fetch }, async (email) => allowed.includes(email));
-  return { verify, asked };
+  const verifyHeader = accessTokenVerifier({ url: URL_, publishableKey: "sb_publishable_test", fetch }, isAllowed);
+  const verify = (token: string) => verifyHeader(`Bearer ${token}`);
+  return { verify, verifyHeader, asked };
 }
 
 test("a live token of an allowed person resolves to that person", async () => {
@@ -98,25 +99,25 @@ test("another issuer, another role or audience, an anonymous sign-in and a token
 });
 
 test("a person off the app's allow-list is refused", async () => {
-  const { verify } = verifier(["someone-else@example.test"]);
+  const { verify } = verifier(async () => false);
   assert.equal(await verify(await sign(claims())), null);
 });
 
-test("an app key is not a token and never reaches Auth", async () => {
-  const { verify, asked } = verifier();
-  assert.equal(await verify(`whk_${"a".repeat(43)}`), null);
+test("a header with an app key or no bearer token is left to the key path and never reaches Auth", async () => {
+  const { verifyHeader, asked } = verifier();
+  assert.equal(await verifyHeader(`Bearer whk_${"a".repeat(43)}`), undefined);
+  assert.equal(await verifyHeader("Basic aaa.bbb.ccc"), undefined);
+  assert.equal(await verifyHeader(null), undefined);
   assert.deepEqual(asked, []);
 });
 
-test("only a bearer shaped as a token is taken from the header", () => {
-  assert.equal(accessTokenOf("Bearer aaa.bbb.ccc"), "aaa.bbb.ccc");
-  assert.equal(accessTokenOf(`Bearer whk_${"a".repeat(43)}`), null);
-  assert.equal(accessTokenOf("Basic aaa.bbb.ccc"), null);
-  assert.equal(accessTokenOf(null), null);
-});
-
-test("Auth out of reach throws, so a door answers 503 and not 401", async () => {
-  const { verify } = verifier(["ana@example.test"], true);
+test("Auth out of reach or a failed allow-list read answers unavailable, so a door answers 503 and not 401", async () => {
   // A key id no client has cached (the JWKS cache is per project, not per client), so Auth must be asked.
-  await assert.rejects(verify(await sign(claims(), undefined, { alg: "ES256", kid: "rotated", typ: "JWT" })));
+  const rotated = await sign(claims(), undefined, { alg: "ES256", kid: "rotated", typ: "JWT" });
+  assert.equal(await verifier(undefined, true).verify(rotated), "unavailable");
+
+  const outage = verifier(async () => {
+    throw new Error("the database did not answer");
+  });
+  assert.equal(await outage.verify(await sign(claims())), "unavailable");
 });

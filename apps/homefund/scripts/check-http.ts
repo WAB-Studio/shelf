@@ -1990,6 +1990,18 @@ async function alertDescriptionSuite(): Promise<void> {
   );
 }
 
+// One JSON-RPC call to /mcp and the frame it answered, whether the server replied in JSON or as an event stream.
+async function mcpPost(authorization: string, method: string, params?: unknown): Promise<{ status: number; frame: string }> {
+  const response = await fetch(`${HARNESS_BASE_URL}/mcp`, {
+    method: "POST",
+    headers: { authorization, "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }),
+  });
+  const raw = await response.text();
+  const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+  return { status: response.status, frame };
+}
+
 // A Claude key of the harness user's, tracked for the cleanup.
 async function mcpKey(userId: string): Promise<string> {
   const claims = JSON.stringify({ sub: userId, role: "authenticated", aud: "authenticated" });
@@ -2011,13 +2023,8 @@ async function mcpClassesSuite(): Promise<void> {
   const userId = httpUserId;
   if (!userId) throw new Error("mcpClassesSuite ran before the session was read");
   const mcpToken = await mcpKey(userId);
-  const listed = await fetch(`${HARNESS_BASE_URL}/mcp`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${mcpToken}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-  });
-  const raw = await listed.text();
-  const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+  const listed = await mcpPost(`Bearer ${mcpToken}`, "tools/list");
+  const frame = listed.frame;
   const exposed: { name: string; title?: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } }[] =
     frame ? (JSON.parse(frame).result?.tools ?? []) : [];
   const destructive = (name: string) => exposed.find((one) => one.name === name)?.annotations?.destructiveHint === true;
@@ -2177,16 +2184,10 @@ async function mcpAccessTokenSuite(): Promise<void> {
   const [owner, member] = await Promise.all([harnessSession(), harnessSession(HARNESS_MEMBER_EMAIL)]);
   const [ownerKey, memberKey] = await Promise.all([mcpKey(owner.user.id), mcpKey(member.user.id)]);
   const listAccounts = async (authorization: string): Promise<{ status: number; ids: string[] | null }> => {
-    const response = await fetch(`${HARNESS_BASE_URL}/mcp`, {
-      method: "POST",
-      headers: { authorization, "content-type": "application/json", accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_accounts", arguments: {} } }),
-    });
-    const raw = await response.text();
-    const frame = raw.startsWith("{") ? raw : (raw.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);
+    const { status, frame } = await mcpPost(authorization, "tools/call", { name: "list_accounts", arguments: {} });
     const text = frame ? JSON.parse(frame).result?.content?.[0]?.text : undefined;
     const rows: unknown = text ? JSON.parse(text) : null;
-    return { status: response.status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
+    return { status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
   };
 
   // This lane's two addresses leave the list for the uninvited probe and are put back for the rest; the finally
