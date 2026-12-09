@@ -64,6 +64,13 @@
       "when": 1796829000000,
       "tag": "0008_search_recall",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796832000000,
+      "tag": "0009_tags_start_with_letter",
+      "breakpoints": true
     }
   ]
 }

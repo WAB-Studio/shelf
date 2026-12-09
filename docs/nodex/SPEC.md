@@ -41,8 +41,10 @@ model does not stop a second.
   that note from it fills it. A `[[…]]` inside an inline code span or a fenced block is no link.
 - [x] **RC-04** A note's backlinks are the notes whose body links to its title, newest first, each with the
   line that holds the link. They are computed from the bodies; there is no table of links anyone writes.
-- [x] **RC-05** `#etiqueta` in a body (a `#` after a space or at a line's start, followed by letters, digits,
-  `-`, `_` or `/`; never inside code or a link's `#Sección`) tags the note. Tags are derived from the body.
+- [x] **RC-52** *(successor of RC-05)* `#etiqueta` in a body (a `#` after a space or at a line's start, then a letter,
+  then letters, digits, `-`, `_` or `/`; never inside code or a link's `#Sección`) tags the note. Tags are derived
+  from the body. A `#` followed by a digit tags nothing: «PR #1044», «#141414». Asked by the user 2026-12-09: «que es
+  todo esto?» about the tag list full of PR numbers.
 - [x] **RC-06** Renaming a note rewrites every `[[old]]` link in the other notes to `[[new]]` in the same
   transaction, keeping each link's `|texto` and `#Sección`, and says how many notes it changed.
 - [x] **RC-07** Every save keeps the version it replaced: title, folder, body, when, and from where (`web` or
@@ -247,6 +249,8 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-05** (retired 2026-12-09, successor RC-52) `#etiqueta` in a body (a `#` after a space or at a line's start, followed by letters, digits,
+  `-`, `_` or `/`; never inside code or a link's `#Sección`) tags the note. Tags are derived from the body.
 - [x] **RC-43** (retired 2026-12-09, successor RC-50) Every reveal of a secret is logged: the web's «Mostrar» and «Copiar» and Claude's `read_secret`
   each write one row to `secret_reveals` (the note, the label, the source `web` or `claude`, for Claude the key's or the
   connector's name, and the time), in the same transaction as the read and before the value is opened, so a read that
@@ -309,7 +313,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 |---|---|---|
 | `allowed_emails` | `email` pk | RC-27. No policy: read by a definer function before sign-in. |
 | `notes` | `id` uuid pk, `owner_user_id`, `title`, `folder` (default `''`), `body`, `version` int, `saved_at`, `saved_from` (`web`/`claude`), `deleted_at` null | Unique `(owner_user_id, lower(title)) where deleted_at is null`. CHECKs for RC-01, RC-02. |
-| — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three, and a trigram one on the folded title. Nobody writes them (RC-03 to RC-05, RC-51). |
+| — derived on `notes` | `link_targets text[]`, `tags text[]`, `search tsvector` | `generated always as (…) stored` from `title` and `body` through `immutable` SQL functions; GIN indexes on all three, and a trigram one on the folded title. Nobody writes them (RC-03, RC-04, RC-51, RC-52). |
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
 | `secrets` | `id` pk, `note_id` fk cascade, `owner_user_id`, `label`, `ciphertext`, `iv`, `auth_tag` (base64), `sealed_by` (`server`/`browser`), `key_version` smallint, `created_at`, `updated_at` | RC-40, RC-45 (`browser` rows carry `key_version` 0, server ones 1 or more; a CHECK pairs them). Unique `(note_id, label)`. Select, insert, update and delete under `owner_user_id = auth.uid()`; a write also needs the person's own live note. |
