@@ -299,7 +299,9 @@ this gets built, and no schema, table or column is "prepared for" it.
   phrase the reader translated, so the word draws it among its phrases (RL-97) and the review takes it (RL-78). It
   records no example: the examples are the reader's own phrases (RL-42's retirement). The saves are recorded by one
   device per reader, «Claude, desde otras apps» in the device list (RL-25), under the copy's daily cap; retiring it
-  removes what it saved, and the next save starts a new one. RL-27's local server stays as it is. Asked by the user
+  removes what it saved, and the next save starts a new one. The word is saved as the caller names it, its
+  dictionary form asked of the caller, since the server holds no dictionary. A repeated call saves again: answering a
+  client's command id once is not built here yet. RL-27's local server stays as it is. Asked by the user
   2026-12-09 for Nexus Desktop (its RF-25 and RF-26).
   - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the door and the reader a tool runs as),
     `apps/wordbook/lib/mcp/tools.test.ts` (the rows a save adds) and `apps/wordbook/scripts/check-sync.ts` S59 (the

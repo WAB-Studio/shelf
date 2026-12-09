@@ -12,8 +12,8 @@ import { splitAroundWord } from "@/lib/word/mark-word";
 // What `/mcp` reads and writes in the reader's copy (RL-100). Every statement runs under `withReaderDb`, so the
 // policies on `reading.lookups` decide the rows; `auth.uid()` is the caller.
 
-// RL-63's «case and accents aside», without an extension the schema does not have.
-const folded = (value: ReturnType<typeof sql>) => sql`translate(lower(${value}), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc')`;
+// RL-63's «case and accents aside»: every combining mark dropped after decomposing, as `normaliseQuery` does.
+const folded = (value: ReturnType<typeof sql>) => sql`regexp_replace(normalize(lower(${value}), NFD), '[\\u0300-\\u036f]', '', 'g')`;
 
 // A timestamp as ISO text: a raw `execute` hands back the driver's own text form, not a `Date`.
 const iso = (column: ReturnType<typeof sql>) => sql`to_char(${column} at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -24,7 +24,8 @@ const wordKey = sql`coalesce(headword, normalised)`;
 export type SavedWord = { word: string; translation: string | null; definition: string | null; times: number; lastAt: string };
 
 export async function searchWords(tx: Transaction, query: string | undefined, limit: number): Promise<SavedWord[]> {
-  const match = query === undefined ? sql`true` : sql`(strpos(${folded(wordKey)}, ${folded(sql`${query}::text`)}) > 0 or strpos(${folded(sql`coalesce(translation, '')`)}, ${folded(sql`${query}::text`)}) > 0)`;
+  const wanted = folded(sql`${query?.replace(/\s+/g, " ") ?? ""}::text`);
+  const match = query === undefined ? sql`true` : sql`(strpos(${folded(wordKey)}, ${wanted}) > 0 or strpos(${folded(sql`text`)}, ${wanted}) > 0 or strpos(${folded(sql`coalesce(translation, '')`)}, ${wanted}) > 0)`;
   return tx.execute<SavedWord>(sql`
     select ${wordKey} as word,
       (array_agg(translation order by at desc) filter (where translation is not null))[1] as translation,
@@ -42,6 +43,7 @@ type Search = { text: string; outcome: string; translation: string | null; defin
 // Phrases are read newest first up to this many, then matched here: an inflected form needs the resolver, not SQL.
 const PHRASES_READ = 1000;
 const PHRASES_SHOWN = 10;
+const SEARCHES_SHOWN = 100;
 
 /** One word's searches and the reader's phrases that carry it, as `/registro` and the margin draw them. */
 export async function getWord(tx: Transaction, word: string) {
@@ -51,7 +53,7 @@ export async function getWord(tx: Transaction, word: string) {
       select text, outcome, translation, definition, ${iso(sql`at`)} as at
       from reading.lookups
       where user_id = auth.uid() and kind = 'word' and outcome <> 'miss' and (headword = ${key} or normalised = ${key})
-      order by lookups.at desc`),
+      order by lookups.at desc limit ${SEARCHES_SHOWN}`),
     tx.execute<{ text: string; translation: string | null }>(sql`
       select text, translation from reading.lookups
       where user_id = auth.uid() and kind = 'phrase' and outcome = 'translated'

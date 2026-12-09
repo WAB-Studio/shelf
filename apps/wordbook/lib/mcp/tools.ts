@@ -23,11 +23,13 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const collapsed = (value: string) => value.replace(/\s+/g, " ");
 const tokens = (value: string) => collapsed(value).split(" ").length;
 // Something the dictionary's normalisation keeps: not punctuation alone.
+const WORD_MAX_TOKENS = 5;
 const hasLetters = (value: string) => normaliseHeadword(value) !== "";
 
 const saveWordInput = z
   .object({
-    word: text(100).refine(hasLetters).describe(params.word),
+    // An expression of the dictionary («look forward to»), never a sentence: a sentence goes in `sentence`.
+    word: text(100).refine((value) => hasLetters(value) && tokens(value) <= WORD_MAX_TOKENS).describe(params.word),
     translations: z.array(text(120)).min(1).max(10).describe(params.translations),
     definition: text(500).optional().describe(params.definition),
     sentence: text(500)

@@ -137,7 +137,8 @@ function DeviceRowItem({
         <Flex direction="column" gap="2" align="start">
           <Text size="2">{t("confirmBody")}</Text>
           {isThisDevice && <Text size="2">{t("confirmBodyOwn")}</Text>}
-          {isOnlyDevice && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
+          {/* Claude's saves live only in the copy: no record stays «here» when its device goes. */}
+          {isOnlyDevice && row.label !== MCP_DEVICE_LABEL && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
           <Flex gap="2">
             <Button size="2" variant="soft" color="gray" onClick={onCancel}>
               {t("cancel")}

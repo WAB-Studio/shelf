@@ -126,6 +126,7 @@ test("a save with a sentence but no translation never reaches the database", asy
     name: "save_word",
     arguments: { word: "grudge", translations: ["rencor"], sentence: "He held a grudge." },
   });
-  assert.equal(refused.body.result?.isError ?? refused.body.error !== undefined, true);
+  // The SDK refuses arguments its schema rejects as an error result, before the tool runs.
+  assert.equal(refused.body?.result?.isError, true, JSON.stringify(refused.body));
   assert.deepEqual(saves, []);
 });

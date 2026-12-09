@@ -59,9 +59,8 @@ async function run(ctx: ServerContext, name: ToolName, input: unknown): Promise<
   }
 }
 
-// RL-100's write is not yet answered once per Nexus command id: when `@repo/mcp-commands` (shelf S03) lands, its
-// `answerCommandsOnce(server, { schema: "reading", hold, … })` goes here, before the tools, with `hold` opening the
-// one `withReaderDb` transaction `save_word` writes in, and a `reading.mcp_commands` table of its own.
+// `save_word` writes in one `withReaderDb` transaction: answering a client's command id once wraps that transaction
+// here, before the tools are registered.
 export function buildHandler(): (request: Request) => Promise<Response> {
   return createMcpHandler(
     (server) => {
