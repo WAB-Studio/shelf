@@ -14,7 +14,7 @@ import { addCivilDays, todayInBogota } from "@/lib/dates";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
 import { pageOverflow } from "./fit";
-import { asHarnessUser, readScope, test } from "./global-setup";
+import { asHarnessUser, readScope, test, registerButton } from "./global-setup";
 
 const t = messages.thirdPartyCredit;
 const scope = readScope();
@@ -125,7 +125,7 @@ test("a credit somebody else pays is set up, read and recorded from its screen",
 
   // Nor does the full movement form offer it as a side of a movement.
   await page.goto("/es");
-  await page.getByRole("button", { name: messages.transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const form = page.getByRole("dialog");
   await form.getByRole("combobox", { name: messages.transactions.accountLabel, exact: true }).click();
   await expect(page.getByRole("option", { name: bankName, exact: true })).toBeVisible();
@@ -216,7 +216,6 @@ test.describe("a loan with a plan of payments and a payer", () => {
     await page.goto(`/es/planning/debts/${loanId}`);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: messages.debts.settlement.title })).toHaveCount(0);
-    await expect(main.getByText(messages.installments.currentPeriod, { exact: true })).toHaveCount(0);
     await expect(main.getByRole("heading", { name: messages.installments.statementsTitle })).toHaveCount(0);
 
     const cardId = randomUUID();
@@ -227,7 +226,8 @@ test.describe("a loan with a plan of payments and a payer", () => {
     });
     try {
       await page.goto(`/es/planning/debts/${cardId}`);
-      await expect(page.getByRole("main").getByRole("heading", { name: messages.debts.settlement.title })).toBeVisible();
+      // «Compras en otra moneda» waits for the card's first purchase to settle (RF-346), so the card's own block is its statements.
+      await expect(page.getByRole("main").getByRole("heading", { name: messages.installments.statementsTitle })).toBeVisible();
       await expect(page.getByRole("main").getByRole("button", { name: messages.thirdPartyCredit.setUp })).toHaveCount(0);
     } finally {
       await asHarnessUser(async (tx) => {

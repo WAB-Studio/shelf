@@ -151,7 +151,11 @@ export function SettlementRow({
           {t("rate")}
         </Text>
         <Text size="2" weight="medium">
-          {format.number(rate, { maximumFractionDigits: 2 })}
+          {t("rateValue", {
+            rate: format.number(rate, { maximumFractionDigits: 2 }),
+            billed: currency,
+            spent: movement.currency,
+          })}
         </Text>
       </Flex>
 

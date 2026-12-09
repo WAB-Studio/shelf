@@ -4,14 +4,17 @@ import { sql } from "drizzle-orm";
 
 import { listReconcileAges } from "@/db/queries/account-reconciliations";
 import { listAccounts } from "@/db/queries/accounts";
+import { listBudgetsWithStatus } from "@/db/queries/budgets";
 import { countInboxPending } from "@/db/queries/ingest-review";
+import { getMonthReview } from "@/db/queries/month-review";
+import { listRecurringRules } from "@/db/queries/recurring-rules";
+import { listGoalsWithProgress } from "@/db/queries/savings-goals";
 import { minimumPaidSql, paidSince, periodStartSql } from "@/db/queries/debt-minimum";
 import { listPlannedPayments } from "@/db/queries/planned-payments";
 import { scheduleOf, scheduleRowsSql, schedulePaymentsSql, type RawPayment, type RawRow } from "@/db/queries/loan-schedule";
 import { withUserDb } from "@/db/session";
-import { currentMonthRange, nextDayOfMonthOnOrAfter, todayInBogota } from "@/lib/dates";
+import { addCivilDays, currentMonthRange, monthRange, nextDayOfMonthOnOrAfter, todayInBogota } from "@/lib/dates";
 import { fixItems, type FixItem, type ShortLoan } from "@/lib/fund/home-lines";
-import { isExpectedIncome } from "@/lib/fund/glance";
 import type { UpcomingCardDebt, UpcomingLoanDebt } from "@/lib/fund/upcoming";
 import { isStale } from "@/lib/reconcile-age";
 
@@ -21,7 +24,8 @@ export type ToPayCard = {
   currency: string;
   totalCents: number | null;
   minimumCents: number | null;
-  dueDate: string;
+  // Null while the card has neither a statement of this month nor a payment day to name.
+  dueDate: string | null;
 };
 
 export type ToPayPayment = {
@@ -37,8 +41,8 @@ export type HomeAhead = {
   // Each loan's next cuota when it falls due this month, a late one included.
   loans: (UpcomingLoanDebt & { dueDate: string })[];
   payments: ToPayPayment[];
-  nextIncome: ToPayPayment | null;
-  nextBill: ToPayPayment | null;
+  // Each run of an active repeating plan that falls in the rest of the month.
+  rules: ToPayPayment[];
 };
 
 type CardRow = {
@@ -56,7 +60,8 @@ type CardRow = {
 
 // Every card that still owes, with its latest statement and whether this period's minimum is paid, in one statement.
 // Another member's personal card is theirs to pay (RF-58).
-function readCardRows(today: string) {
+// `withoutTerms` also lists the card that has no terms row: it still owes, and its month asks for its extract.
+function readCardRows(today: string, withoutTerms = false) {
   return withUserDb((tx) =>
     tx.execute<CardRow>(sql`
         select a.id as account_id, a.name, a.settlement_currency as currency, (-b.balance_cents)::text as owed_cents,
@@ -70,7 +75,7 @@ function readCardRows(today: string) {
             paid: sql`pp.paid`,
           })} as minimum_paid
         from accounts a
-        join debt_terms dt on dt.account_id = a.id
+        ${sql.raw(withoutTerms ? "left join" : "join")} debt_terms dt on dt.account_id = a.id
         join account_balances b on b.id = a.id and b.currency = a.settlement_currency
         left join lateral (
           select s.cut_off_date, s.payment_due_date, s.closing_balance_cents, s.minimum_payment_cents
@@ -90,7 +95,7 @@ function readCardRows(today: string) {
 }
 
 /**
- * What Inicio says about the month's payments and what comes next, in two parallel reads: each card that still owes
+ * What Inicio says about the month's payments, in parallel reads: each card that still owes
  * with its latest statement's total and due date, and the pending planned payments (RF-74). A statement counts only
  * while its due date falls in this month or later; an older one is not this month's, so the card asks for its extract.
  * A card whose minimum is already paid is left out (RF-281).
@@ -99,10 +104,11 @@ export async function getHomeAhead(): Promise<HomeAhead> {
   const today = todayInBogota();
   const { start, endExclusive } = currentMonthRange();
 
-  const [cardRows, pending, loanRows] = await Promise.all([
-    readCardRows(today),
+  const [cardRows, pending, loanRows, ruleRows] = await Promise.all([
+    readCardRows(today, true),
     listPlannedPayments({ status: "pending" }),
     readLoanRows(),
+    listRecurringRules(),
   ]);
 
   const cards = cardRows.flatMap((row): ToPayCard[] => {
@@ -114,7 +120,7 @@ export async function getHomeAhead(): Promise<HomeAhead> {
       : row.payment_due_day === null
         ? null
         : nextDayOfMonthOnOrAfter(row.payment_due_day, today);
-    if (dueDate === null || dueDate >= endExclusive) return [];
+    if (dueDate !== null && dueDate >= endExclusive) return [];
 
     if (!counts) {
       return [{ accountId: row.account_id, currency: row.currency, totalCents: null, minimumCents: null, dueDate }];
@@ -129,7 +135,7 @@ export async function getHomeAhead(): Promise<HomeAhead> {
         currency: row.currency,
         totalCents: total,
         minimumCents: minimum !== null && minimum > 0 && minimum < total ? minimum : null,
-        dueDate,
+        dueDate: dueDate as string,
       },
     ];
   });
@@ -144,18 +150,38 @@ export async function getHomeAhead(): Promise<HomeAhead> {
   });
   // A payment into another account is a transfer, the card's own among them: the card line already counts it.
   const outgoing = mine.filter((payment) => payment.fromAccountId !== null && payment.toAccountId === null);
-  const coming = (payments: typeof mine) => payments.find((payment) => payment.dueDate >= today);
 
-  const nextIncome = coming(mine.filter(isExpectedIncome));
-  const nextBill = coming(outgoing);
+  // A plan that leaves an account and lands in none is a bill; a weekly one runs several times in the month.
+  const rules = ruleRows
+    .filter((rule) => rule.isActive && !rule.foreignOwner && rule.fromAccountId !== null && rule.toAccountId === null)
+    .flatMap((rule) => runsBefore(rule, endExclusive).map((dueDate): ToPayPayment => ({
+      id: `${rule.id}:${dueDate}`,
+      description: rule.description,
+      currency: rule.currency,
+      amountCents: rule.amountCents,
+      dueDate,
+    })))
+    .filter((run) => run.dueDate >= today);
 
   return {
     cards,
     loans: instalmentsOf(loanRows, today, endExclusive).filter((loan) => loan.dueDate < endExclusive),
     payments: outgoing.filter((payment) => payment.dueDate < endExclusive).map(view),
-    nextIncome: nextIncome ? view(nextIncome) : null,
-    nextBill: nextBill ? view(nextBill) : null,
+    rules,
   };
+}
+
+// The days a plan runs on before `endExclusive`: its next run and, for a weekly one, each week after it.
+function runsBefore(rule: { frequency: string; intervalN: number; nextRunOn: string; endsOn: string | null }, endExclusive: string): string[] {
+  const runs: string[] = [];
+  const step = rule.frequency === "weekly" ? 7 * rule.intervalN : null;
+  let day = rule.nextRunOn;
+  while (day < endExclusive && (rule.endsOn === null || day <= rule.endsOn)) {
+    runs.push(day);
+    if (step === null) break;
+    day = addCivilDays(day, step);
+  }
+  return runs;
 }
 
 type LoanRow = {
@@ -229,8 +255,8 @@ function instalmentsOf(loanRows: LoanRow[], today: string, before?: string): Upc
 }
 
 /**
- * Each debt's next payment for «Lo que viene» (RF-308), in two parallel reads. A card that still owes, whose period's
- * minimum is not paid, asks its latest statement's total and minimum on the statement's due day; a statement older than
+ * Each debt's next payment for «Lo que viene», in two parallel reads. A card that still owes asks its latest
+ * statement's total on the statement's due day, and its minimum while that is not paid; a statement older than
  * this month is not this month's, so the card says its extract is missing and takes its own payment day. A loan that
  * still owes asks the first cuota its schedule has not paid in full, less what already landed on it; with no schedule,
  * the cuota and day its terms name. A debt with no day to name is left out.
@@ -245,7 +271,6 @@ export async function getUpcomingDebts(): Promise<UpcomingDebts> {
   ]);
 
   const cards = cardRows.flatMap((row): UpcomingDebts["cards"] => {
-    if (row.minimum_paid) return [];
     const counts = row.due_date !== null && row.due_date >= start;
     const dueDate = counts
       ? row.due_date
@@ -254,12 +279,12 @@ export async function getUpcomingDebts(): Promise<UpcomingDebts> {
         : nextDayOfMonthOnOrAfter(row.payment_due_day, today);
     if (dueDate === null) return [];
 
-    const base = { accountId: row.account_id, name: row.name, currency: row.currency, dueDate };
+    const base = { accountId: row.account_id, name: row.name, currency: row.currency, dueDate, minimumPaid: row.minimum_paid };
     if (!counts) return [{ ...base, totalCents: null, minimumCents: null }];
     const total = Math.min(-Number(row.closing_cents), Number(row.owed_cents));
     if (total <= 0) return [];
     const minimum = row.minimum_cents === null ? null : Number(row.minimum_cents);
-    return [{ ...base, totalCents: total, minimumCents: minimum !== null && minimum > 0 && minimum < total ? minimum : null }];
+    return [{ ...base, totalCents: total, minimumCents: !row.minimum_paid && minimum !== null && minimum > 0 && minimum < total ? minimum : null }];
   });
 
   const loans = instalmentsOf(loanRows, today);
@@ -324,24 +349,120 @@ export async function listMonthAdjustments(range: { start: string; endExclusive:
   return rows.map((row) => ({ accountName: row.name, currency: row.currency, cents: Number(row.cents) }));
 }
 
+export type RepeatedCharge = {
+  categoryId: string;
+  categoryName: string;
+  description: string | null;
+  currency: string;
+  // The automatic charge's figure, and how many charges of that category, account and size the month holds.
+  amountCents: number;
+  count: number;
+};
+
 /**
- * «Por arreglar» read whole, for the screen that has no read of these accounts yet («Revisar el mes»): the accounts,
- * Bandeja's count, the counts' ages and the cuotas paid short, fanned out at once.
+ * The charges a repeating plan generated that a person had already written: in the range, an expense from a plan
+ * still waiting to be confirmed beside another expense of the same account and category, within 10 % of its figure
+ * (a double rent). One read; confirming the generated one dismisses it.
  */
-export async function getFixItems(): Promise<FixItem[]> {
+export async function listRepeatedCharges(range: { start: string; endExclusive: string }): Promise<RepeatedCharge[]> {
+  const rows = await withUserDb((tx) =>
+    tx.execute<{
+      category_id: string;
+      category_name: string;
+      description: string | null;
+      currency: string;
+      amount_cents: string;
+      others: number;
+    }>(sql`
+      select sg.category_id, c.name as category_name, g.description, g.currency, g.amount_cents::text,
+        count(distinct x.id)::int as others
+      from transactions g
+      join transaction_splits sg on sg.transaction_id = g.id
+      join categories c on c.id = sg.category_id
+      join transactions x on x.id <> g.id and x.kind = 'expense' and x.reconciliation_id is null and x.recurring_rule_id is null
+        and x.currency = g.currency and x.from_account_id = g.from_account_id
+        and x.occurred_at >= ${range.start} and x.occurred_at < ${range.endExclusive}
+        and x.amount_cents * 10 between g.amount_cents * 9 and g.amount_cents * 11
+      join transaction_splits sx on sx.transaction_id = x.id and sx.category_id = sg.category_id
+      where g.kind = 'expense' and g.recurring_rule_id is not null and g.reviewed_at is null
+        and g.occurred_at >= ${range.start} and g.occurred_at < ${range.endExclusive}
+      group by g.id, sg.category_id, c.name
+      order by g.amount_cents desc`),
+  );
+  return rows.map((row) => ({
+    categoryId: row.category_id,
+    categoryName: row.category_name,
+    description: row.description,
+    currency: row.currency,
+    amountCents: Number(row.amount_cents),
+    count: row.others + 1,
+  }));
+}
+
+/** Generated movements of the range still waiting for a person to confirm them. */
+async function countUnconfirmedIn(range: { start: string; endExclusive: string }): Promise<number> {
+  const [row] = await withUserDb((tx) =>
+    tx.execute<{ count: number }>(sql`
+      select count(*)::int as count from transactions t
+      where t.recurring_rule_id is not null and t.reviewed_at is null
+        and t.occurred_at >= ${range.start} and t.occurred_at < ${range.endExclusive}`),
+  );
+  return row?.count ?? 0;
+}
+
+/**
+ * What stands out in a month, for «Reportes»: the month's own (a charge repeated, automatic movements to confirm
+ * and the movements its four rules flag) and, for the current month, what is odd right now (accounts, Bandeja, cuotas
+ * paid short, overdue payments, budgets and goals). `items` is the list; `review` the flagged movements.
+ */
+export async function getMonthStandouts(month: string): Promise<{ items: FixItem[]; review: Awaited<ReturnType<typeof getMonthReview>> }> {
   const today = todayInBogota();
-  const [accounts, inboxCount, ages, shortLoans] = await Promise.all([
-    listAccounts({ archived: false }),
-    countInboxPending(),
-    listReconcileAges(),
-    listShortInstalments(),
+  const range = monthRange(`${month}-01`);
+  const isCurrent = month === today.slice(0, 7);
+
+  const [repeated, unconfirmed, review, now] = await Promise.all([
+    listRepeatedCharges(range),
+    countUnconfirmedIn(range),
+    getMonthReview(month),
+    isCurrent
+      ? Promise.all([
+          listAccounts({ archived: false }),
+          countInboxPending(),
+          listReconcileAges(),
+          listShortInstalments(),
+          listBudgetsWithStatus(),
+          listGoalsWithProgress(),
+          listPlannedPayments({ status: "pending" }),
+        ])
+      : null,
   ]);
 
-  return fixItems({
-    // Another member's personal account is theirs to fix (RF-58).
-    accounts: accounts.filter((account) => !account.foreignOwner),
-    inboxCount,
-    shortLoans,
-    staleCount: ages.filter((row) => isStale(row, today)).length,
-  });
+  const [accounts, inboxCount, ages, shortLoans, budgets, goals, pending] = now ?? [[], 0, [], [], [], [], []];
+  const latePayments = pending
+    .filter((payment) => !payment.foreignOwner && payment.fromAccountId !== null && payment.toAccountId === null && payment.dueDate < today)
+    .map((payment) => ({
+      id: payment.id,
+      name: payment.description,
+      amountCents: payment.amountCents,
+      dueOn: payment.dueDate,
+      currency: payment.currency,
+    }));
+
+  return {
+    review,
+    items: fixItems({
+      // Another member's personal account, budget and goal are theirs to fix (RF-58).
+      accounts: accounts.filter((account) => !account.foreignOwner),
+      inboxCount,
+      shortLoans,
+      staleCount: ages.filter((row) => isStale(row, today)).length,
+      latePayments,
+      budgets: budgets.filter((budget) => !budget.foreignOwner),
+      goals: goals.filter((goal) => !goal.foreignOwner),
+      autoCount: unconfirmed,
+      autoRange: range,
+      repeated: repeated.map((one) => ({ ...one, month })),
+      today,
+    }),
+  };
 }

@@ -16,8 +16,13 @@ import { env } from "@/lib/env";
 
 const handleLocaleRouting = createMiddleware(routing);
 
-// «Pagos», «Recurrentes» and «Suscripciones» became one screen, «Lo que viene».
-const RETIRED_PLANNING_PATH = /^\/[^/]+\/planning\/(payments|recurring|subscriptions)\/?$/;
+// «Pagos», «Recurrentes» and «Suscripciones» became one screen, «Lo que viene», and the Planeación hub opens on it.
+const RETIRED_PLANNING_PATH = /^\/[^/]+\/planning(\/(payments|recurring|subscriptions))?\/?$/;
+// «Revisar el mes» is a section of Reportes now; its month query rides along.
+const RETIRED_REVIEW_PATH = /^\/[^/]+\/reports\/review\/?$/;
+
+// Ajustes is a sheet and the audit trail has no screen: both old addresses land on Cuentas.
+const RETIRED_SETTINGS_PATH = /^\/[^/]+\/settings(\/audit)?\/?$/;
 
 // The requested path, handed to the signed-in shell. A layout has no other way
 // to learn which route is rendering under it, and `app/[locale]/(app)/layout.tsx`
@@ -176,6 +181,20 @@ export async function proxy(request: NextRequest) {
   if (signedIn && RETIRED_PLANNING_PATH.test(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${segment}/planning/upcoming`;
+
+    return carryOver(NextResponse.redirect(url), response, headers);
+  }
+
+  if (signedIn && RETIRED_REVIEW_PATH.test(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${segment}/reports`;
+
+    return carryOver(NextResponse.redirect(url), response, headers);
+  }
+
+  if (signedIn && RETIRED_SETTINGS_PATH.test(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${segment}/settings/accounts`;
 
     return carryOver(NextResponse.redirect(url), response, headers);
   }

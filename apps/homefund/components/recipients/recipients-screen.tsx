@@ -64,11 +64,11 @@ export function RecipientsScreen({
       />
 
       {recipients.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
+        <EmptyState align="start" title={t("emptyTitle")} description={t("emptyDescription")} />
       ) : (
         <Flex direction="column" gap="2">
           {recipients.map((row) => (
-            <Card key={row.id}>
+            <Card key={row.id} size="2">
               <Flex justify="between" align="center" gap="3">
                 <Flex direction="column" minWidth="0">
                   <Text weight="medium" truncate>

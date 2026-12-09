@@ -60,25 +60,6 @@ test("the categories screen renders the categories it read", async ({ page }) =>
   // to whichever the width is showing, in line rather than a shared helper.
   const shown = page.locator("main > div > .rt-Box").filter({ visible: true });
   await expect(shown.getByText(scope.categoryName, { exact: true })).toBeVisible();
-
-  // The phone states the count as a phrase inside the category's own card; the
-  // laptop states it as a bare figure in the row's own column. Either
-  // way this is the one node naming this category's own count, not whichever
-  // other childless category the run left standing.
-  const subcategoryCount = shown
-    .getByText(atCount(messages.categories.subcategoryCount, 0), {
-      exact: true,
-    })
-    .or(
-      shown
-        .getByRole("row")
-        .filter({ hasText: scope.categoryName })
-        .getByRole("cell")
-        .nth(2)
-        .getByText("0", { exact: true }),
-    );
-
-  await expect(subcategoryCount).toBeVisible();
 });
 
 test("the labels screen renders a label with its usage counts", async ({
@@ -107,44 +88,15 @@ test("the labels screen renders a label with its usage counts", async ({
   await expect(
     shown
       .getByText(atCount(messages.labels.usageCount, 0), { exact: true })
-      .or(row.getByRole("cell").nth(2).getByText("0", { exact: true })),
+      .or(row.getByRole("cell").nth(1).getByText("0", { exact: true })),
   ).toBeVisible();
   await expect(
     shown
       .getByText(atCount(messages.labels.budgetCount, 0), { exact: true })
-      .or(row.getByRole("cell").nth(3).getByText("0", { exact: true })),
+      .or(row.getByRole("cell").nth(2).getByText("0", { exact: true })),
   ).toBeVisible();
 
   await fixtureSql`delete from labels where id = ${labelId}`;
-});
-
-test.describe("the audit screen", () => {
-  const categoryId = randomUUID();
-
-  // The trail answers only to its triggers (RF-44), so a write is the only way
-  // to put a row on this screen; the id it stamps is what the table shows.
-  test.beforeEach(async () => {
-    await asHarnessUser(async (tx) => {
-      await tx`
-        insert into categories (id, owner_user_id, name, kind, color)
-        values (${categoryId}, ${scope.userId}, ${`Auditoría ${stamp}`}, 'expense', '#4C8C4A')`;
-    });
-  });
-
-  // The drop rides a hook rather than the end of the test: a category this one
-  // leaves alive when it fails is a second '0 subcategorías' for the categories
-  // test above, which turns one red into two and hides which was the real one.
-  test.afterEach(async () => {
-    await fixtureSql`delete from categories where id = ${categoryId}`;
-  });
-
-  test("lists the record a write just left", async ({ page }) => {
-    await page.goto("/es/settings/audit");
-
-    // Newest first, so the row this test wrote is on the first page.
-    // The table at the desktop and the cards on the phone both carry the id.
-    await expect(page.getByText(categoryId).locator("visible=true")).toBeVisible();
-  });
 });
 
 test("the data screen carries every exportable entity into its download link", async ({

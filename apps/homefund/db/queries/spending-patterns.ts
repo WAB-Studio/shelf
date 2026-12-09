@@ -278,17 +278,3 @@ export async function getSpendingPatterns(months: number, today: string = todayI
     };
   });
 }
-
-/**
- * «Suscripciones» (RF-185): the repeated charges `spending_patterns` finds over the last twelve
- * closed months plus the current one, by the same rules. One statement, one round trip.
- */
-export async function listRecurringCharges(today: string = todayInBogota()): Promise<RecurringCharge[]> {
-  const w = windowOf(12, today, 0);
-  return withUserDb(async (tx) => {
-    const [row] = await tx.execute<{ candidates: Candidate[] | null }>(sql`
-      ${patternsSql(w)}
-      select ${candidatesJson()} as candidates`);
-    return subscriptionsOf(row?.candidates ?? null, w.today);
-  });
-}

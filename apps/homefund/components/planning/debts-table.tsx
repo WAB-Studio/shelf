@@ -14,6 +14,7 @@ import {
   PlainLink,
   RowMenu,
   TablePagination,
+  TapTarget,
   Text,
   type DataColumn,
 } from "@/components/ui";
@@ -309,12 +310,14 @@ export function DebtsTable({
       width: WIDTHS.debt,
       cell: (row) => (
         <Flex direction="column" gap="1" minWidth="0">
-          <Flex align="center" gap="2" minWidth="0">
+          <Flex align="center" gap="2" minWidth="0" wrap="wrap">
             {/* The name is the way into the debt at every width, not only the menu's «Ver detalle» (RF-288). */}
             <PlainLink href={`/planning/debts/${row.accountId}`}>
-              <Text size="2" weight="medium" truncate>
-                {row.name}
-              </Text>
+              <TapTarget align="center">
+                <Text size="2" weight="medium" truncate>
+                  {row.name}
+                </Text>
+              </TapTarget>
             </PlainLink>
             <OwnerMark
               personal={row.personal}
@@ -348,7 +351,7 @@ export function DebtsTable({
       cell: (row) =>
         row.subtype === "card" && row.terms?.creditLimitCents == null ? (
           row.canWrite ? (
-            <Button type="button" variant="ghost" size="1" color="gray" onClick={() => onChangeLimit(row)}>
+            <Button type="button" variant="surface" size="1" color="gray" onClick={() => onChangeLimit(row)}>
               {t("cupoMissing")}
             </Button>
           ) : (

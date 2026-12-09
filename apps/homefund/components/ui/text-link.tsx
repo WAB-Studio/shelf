@@ -10,15 +10,16 @@ export function TextLink({
   href,
   size,
   weight,
+  color,
   align = "center",
   ...target
-}: Pick<ComponentProps<typeof Link>, "size" | "weight"> &
+}: Pick<ComponentProps<typeof Link>, "size" | "weight" | "color"> &
   ComponentProps<typeof TapTarget> & {
     href: ComponentProps<typeof LocaleLink>["href"];
     children: ReactNode;
   }) {
   return (
-    <Link asChild size={size} weight={weight}>
+    <Link asChild size={size} weight={weight} color={color}>
       <LocaleLink href={href}>
         <TapTarget align={align} {...target} />
       </LocaleLink>

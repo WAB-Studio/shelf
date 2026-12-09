@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, ChevronLeftIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { Fragment, useState, type ReactNode } from "react";
@@ -10,24 +10,21 @@ import { markMovementReviewedAction } from "@/app/actions/recurring-rules";
 import { deleteTransactionAction } from "@/app/actions/transactions";
 import { useOwnerLabel } from "@/components/fund/owner-mark";
 import { DeferralControl } from "@/components/planning/deferral-control";
-import { MovementDetailDesktop } from "@/components/transactions/movement-detail-desktop";
 import {
   MovementForm,
   movementFormDialogWidth,
 } from "@/components/transactions/movement-form";
 import {
   Badge,
-  Box,
   Button,
-  Card,
   CategoryTile,
   ConfirmDialog,
   Dialog,
   Flex,
-  Heading,
-  IconButton,
   Money,
-  MovementRow,
+  Panel,
+  PanelRow,
+  ScreenHeader,
   Separator,
   Text,
   VisuallyHidden,
@@ -36,7 +33,7 @@ import type { MoneyTone } from "@/components/ui";
 import type { MovementDeferral } from "@/db/queries/deferrals";
 import type { TransactionFormOptions } from "@/db/queries/transaction-form";
 import type { TransactionListRow } from "@/db/queries/transactions";
-import { Link as LocaleLink, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate } from "@/lib/dates";
 import {
@@ -49,24 +46,24 @@ import { useActionErrorToast } from "@/lib/use-action-toast";
 import { accountNamesById, touchesForeignAccount } from "@/lib/fund/account-names";
 import { categoryNamesById, categoryPathsById } from "@/lib/fund/category-names";
 
+// The side pane of the DetalleMovimiento artboard, beside a main pane that takes what is left; below `md` the
+// panes stack at the page's width.
+const SIDE_PANE = { initial: "100%", md: "396px" } as const;
+
 // A rate is read, not counted with: enough figures to recognise it, whichever
 // way round the two currencies are.
 const RATE_FORMAT = { maximumSignificantDigits: 6 } as const;
 
+// The tracks a cause or a caused charge rides on, borrowed from the dashboard's
+// own row into a movement's detail (`RecentMovements`): tile, title, date, amount.
+const CAUSE_ROW_COLUMNS = "36px 1fr 110px 160px";
+
 /**
- * One movement's detail (RF-25): the signed amount over its category tile, the
- * account, the date and who recorded it, then its labels and note. Editing
- * reopens the full form so any kind stays reachable, the type still derived from
- * the accounts (RF-18, RF-24); deleting confirms first, since only quick entry
- * carries the undo toast. Money stays integer cents; the sign and the format are
- * display only.
- *
- * What the movement caused rides beside it (RF-132): the charges it produced,
- * each with its own figure, and its cause when it is itself a charge. One hop
- * either way — a cause's own cause is never drawn.
- *
- * From `md` up the two panes of `MovementDetailDesktop` are displayed instead of
- * this column, off the same props and with no read of their own.
+ * One movement, the same at every width: the amount over its category tile and the words that name it on the main
+ * pane; the account, the date, who recorded it, the category, the labels, what caused it and what it caused, and the
+ * actions on the side pane, which stacks under the main one on a phone (RF-24, RF-25, RF-69, RF-70, RF-132). Each fact
+ * is said once. It reads the props the page already receives, so it costs no query of its own, and it deletes through a
+ * confirm. Money stays integer cents; the sign is `Money`'s.
  */
 export function MovementDetail({
   movement,
@@ -80,8 +77,8 @@ export function MovementDetail({
   movement: TransactionListRow;
   options: TransactionFormOptions;
   creatorName: string | null;
-  // The movement this one was caused by, already read by the caller; the picker
-  // in the edit form seeds from it too.
+  // The movement this one was caused by, already read by the caller; the edit
+  // dialog's picker seeds from it too.
   cause?: TransactionListRow | null;
   // The charges this movement caused, newest first, as the caller ordered them.
   causedCharges?: TransactionListRow[];
@@ -106,20 +103,21 @@ export function MovementDetail({
   });
 
   // Confirming stamps `reviewed_at`, dropping the movement from the count, banner
-  // and badge (RF-31); the action's refresh re-reads this detail, so the affordance
-  // then disappears on its own.
+  // and badge (RF-31); the action's refresh re-reads this detail, so the
+  // affordance then disappears on its own.
   const confirm = useAction(markMovementReviewedAction, {
     onSuccess: () => toast.success(t("confirmedToast")),
     onError: onActionError,
   });
 
-  // Only a generated movement still awaiting review offers Confirmar; a manual or
-  // already-reviewed one shows none.
+  // The caller's own email stands in for their name; the page says «Tú» instead of an address.
+  const creatorShown = creatorName === null ? null : creatorName.includes("@") ? tKey("members.you") : creatorName;
+
   const isUnreviewedGenerated =
     movement.recurringRuleId !== null && movement.reviewedAt === null;
 
   // A name and colour per account and per category id — children included — so
-  // the detail reads its subtitle, account and tile without a second lookup.
+  // both panes read their names without a second lookup.
   const ownerLabel = useOwnerLabel();
   const accountNames = accountNamesById(
     options.accountDirectory,
@@ -160,9 +158,44 @@ export function MovementDetail({
         ? "transfer"
         : "expense";
 
-  // The other side of a movement whose account settles elsewhere: the figure it
-  // is expected to cost there while a statement is still to come, and the rate
-  // the two figures make (RF-122, RF-123).
+  const kindLabel = isAdjustment
+    ? t("kindAdjustment")
+    : kind === "income"
+      ? t("kindIncome")
+      : kind === "transfer"
+        ? (narrated?.title ?? t("kindTransfer"))
+        : t("kindExpense");
+
+  // What names the movement: the words a person wrote, else its category, else its kind.
+  const title =
+    movement.description ||
+    (!isAdjustment && kind !== "transfer" && firstSplit ? categoryNames.get(firstSplit) : null) ||
+    kindLabel;
+  // A transfer or an adjustment says what it is under its title; an income or an expense says it in its sign and tone.
+  const caption = isAdjustment || kind === "transfer" ? (movement.description ? kindLabel : null) : null;
+  // One category with no line name of its own is a fact of the movement, not a block of its own.
+  const [onlySplit] = movement.splits;
+  const singleCategory = movement.splits.length === 1 && !onlySplit.description ? onlySplit : null;
+
+  // A transfer names no category, so its tile stays the neutral surface (RF-69).
+  const tileColor =
+    isAdjustment || kind === "transfer" ? null : (firstSplit && categoryColors.get(firstSplit)) ?? null;
+
+  // A transfer reads "origin → destination"; an income names its destination, an
+  // expense its source.
+  const account = isAdjustment
+    ? ((movement.toAccountId ?? movement.fromAccountId) &&
+        accountNames.get((movement.toAccountId ?? movement.fromAccountId) as string)) ??
+      ""
+    : kind === "transfer"
+      ? (narrated?.account ??
+        `${(movement.fromAccountId && accountNames.get(movement.fromAccountId)) ?? ""} → ${(movement.toAccountId && accountNames.get(movement.toAccountId)) ?? ""}`)
+      : kind === "income"
+        ? (movement.toAccountId && accountNames.get(movement.toAccountId)) ?? ""
+        : (movement.fromAccountId && accountNames.get(movement.fromAccountId)) ?? "";
+
+  // The other side of a movement whose account settles elsewhere, and the rate
+  // the two figures make between them (RF-122, RF-123).
   const foreign = foreignSettlementCurrency(movement.currency, {
     from: movement.fromSettlementCurrency,
     to: movement.toSettlementCurrency,
@@ -178,42 +211,19 @@ export function MovementDetail({
           foreign,
         );
 
-  // A transfer names no category, so its heading subtitle is the kind word; an
-  // income or expense reads its first split's category (RF-19).
-  const caption = isAdjustment
-    ? null
-    : kind === "transfer"
-      ? (narrated?.title ?? t("kindTransfer"))
-      : (firstSplit && categoryNames.get(firstSplit)) ||
-        (kind === "income" ? t("kindIncome") : t("kindExpense"));
-  const tileColor = isAdjustment || kind === "transfer" ? null : (firstSplit && categoryColors.get(firstSplit)) ?? null;
-
-  // A transfer reads "origin → destination"; an income names its destination, an
-  // expense its source.
-  const account = isAdjustment
-    ? ((movement.toAccountId ?? movement.fromAccountId) &&
-        accountNames.get((movement.toAccountId ?? movement.fromAccountId) as string)) ??
-      ""
-    : kind === "transfer"
-      ? (narrated?.account ??
-        `${(movement.fromAccountId && accountNames.get(movement.fromAccountId)) ?? ""} → ${(movement.toAccountId && accountNames.get(movement.toAccountId)) ?? ""}`)
-      : kind === "income"
-        ? (movement.toAccountId && accountNames.get(movement.toAccountId)) ?? ""
-        : (movement.fromAccountId && accountNames.get(movement.fromAccountId)) ?? "";
-
-  const date = format.dateTime(civilDateToDate(movement.occurredAt), {
+  const occurredAt = civilDateToDate(movement.occurredAt);
+  const longDate = format.dateTime(occurredAt, {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
-
   // What the database moved from a pocket for it is no cost: it is listed apart and left out of the total (RF-249).
   const covers = causedCharges.filter((charge) => charge.pocketCover);
   const charges = causedCharges.filter((charge) => !charge.pocketCover);
 
   // What the movement really cost: itself plus the charges it caused, and only
-  // those in its own currency — a charge in another one is listed and totalled
-  // on a line of its own, since no figure sums two currencies (RF-124).
+  // those in its own currency — a charge in another one is totalled on a line of
+  // its own, since no figure sums two currencies (RF-124, RF-132).
   const combinedTotalCents =
     movement.amountCents +
     charges.reduce(
@@ -231,9 +241,9 @@ export function MovementDetail({
     );
   }
 
-  // A row's own words, off the maps this detail already built: what a person
-  // wrote, or the category the split names, or the kind.
-  function rowTitle(row: TransactionListRow): string {
+  // A row's own words, off the maps this pane already built: what a person
+  // wrote, the category the split names, or the kind.
+  function causeRowTitle(row: TransactionListRow): string {
     if (row.description) return row.description;
     if (row.kind === "transfer") return t("kindTransfer");
     const first = row.splits[0]?.categoryId;
@@ -243,386 +253,370 @@ export function MovementDetail({
     );
   }
 
-  // The union `Money` and `MovementRow` both accept, so one derivation of the
-  // kind serves the figure and the row it sits on (RF-18).
-  function rowTone(row: TransactionListRow): "income" | "transfer" | "expense" {
+  function causeRowTone(row: TransactionListRow): "income" | "transfer" | "expense" {
     if (row.kind === "income") return "income";
     if (row.kind === "transfer") return "transfer";
     return "expense";
   }
 
-  function rowTile(row: TransactionListRow) {
+  function causeRowColor(row: TransactionListRow): string | null {
     const first = row.kind === "transfer" ? null : row.splits[0]?.categoryId;
-    return (
-      <CategoryTile
-        color={(first && categoryColors.get(first)) ?? null}
-        name={rowTitle(row)}
-        transfer={row.kind === "transfer"}
-      />
-    );
+    return (first && categoryColors.get(first)) ?? null;
   }
 
-  function rowDate(row: TransactionListRow): string {
+  function causeRowDate(row: TransactionListRow): string {
     return format.dateTime(civilDateToDate(row.occurredAt), {
       day: "numeric",
       month: "short",
     });
   }
 
-  return (
-    <>
-      {/* One movement, two shapes: the panes of the DetalleMovimiento artboard
-          from `md` up, where the shell already turns into the sidebar, and this
-          single column below. Exactly one is displayed at any width. */}
-      <Box display={{ initial: "none", md: "block" }}>
-        <MovementDetailDesktop
-          movement={movement}
-          options={options}
-          creatorName={creatorName}
-          back={back}
-          cause={cause}
-          causedCharges={causedCharges}
-          deferral={deferral}
-        />
-      </Box>
-
-      <Flex direction="column" gap="4" display={{ initial: "flex", md: "none" }}>
-        <Flex align="center" gap="3">
-          <IconButton asChild tap variant="ghost" color="gray" aria-label={back.label}>
-            <LocaleLink href={back.href}>
-              <ChevronLeftIcon size={18} />
-            </LocaleLink>
-          </IconButton>
-          <Box flexGrow="1">
-            <Heading size="5">
-              {isAdjustment ? t("kindAdjustment") : t("detailTitle")}
-            </Heading>
-          </Box>
-        </Flex>
-
-        <Flex direction="column" align="center" gap="2" py="4">
-          <CategoryTile color={tileColor} size={60} name={caption} transfer={kind === "transfer" || isAdjustment} />
-          <Money
-            minor={isAdjustment && movement.toAccountId === null ? -movement.amountCents : movement.amountCents}
-            currency={movement.currency}
-            tone={tone}
-            signed={isAdjustment ? "always" : true}
-            size="hero"
+  function causeRowCells(row: TransactionListRow) {
+    return [
+      { key: "tile", content: (
+          <CategoryTile
+            color={causeRowColor(row)}
+            size={36}
+            name={causeRowTitle(row)}
+            transfer={row.kind === "transfer"}
           />
-          {caption !== null && (
-            <Text size="3" color="gray">
-              {caption}
-            </Text>
+        ), },
+      {
+        key: "title",
+        content: (
+          <Text size="2" weight="medium" truncate>
+            {causeRowTitle(row)}
+          </Text>
+        ),
+      },
+      {
+        key: "date",
+        numeric: true,
+        content: (
+          <Text as="div" size="2" color="gray">
+            {causeRowDate(row)}
+          </Text>
+        ),
+      },
+      {
+        key: "amount",
+        align: "end" as const,
+        content: (
+          <Money minor={row.amountCents} currency={row.currency} tone={causeRowTone(row)} />
+        ),
+      },
+    ];
+  }
+
+  return (
+    <Flex direction="column" gap={{ initial: "3", md: "0" }}>
+      <ScreenHeader
+        title={isAdjustment ? t("kindAdjustment") : t("detailTitle")}
+        back={back}
+      />
+
+      <Flex direction={{ initial: "column", md: "row" }} align={{ initial: "stretch", md: "start" }} gap="4" px={{ initial: "0", md: "6" }} pb="6">
+        <Flex direction="column" gap="4" flexGrow="1" minWidth="0">
+          <Panel>
+            <Flex direction="column" align="center" gap="2" px="4" py="7">
+              <CategoryTile
+                color={tileColor}
+                size={60}
+                name={(firstSplit && categoryNames.get(firstSplit)) || kindLabel}
+                transfer={kind === "transfer" || isAdjustment}
+              />
+              <Money
+                minor={isAdjustment && movement.toAccountId === null ? -movement.amountCents : movement.amountCents}
+                currency={movement.currency}
+                tone={tone}
+                signed={isAdjustment ? "always" : true}
+                size="hero"
+              />
+              {/* The same movement in what the account settles in, marked as
+                  what a statement has yet to confirm (RF-122, RF-123). Neither
+                  figure ever stands for the other, and no total adds the two. */}
+              {counterAmountCents !== null && foreign !== null && (
+                <Money
+                  minor={counterAmountCents}
+                  currency={foreign}
+                  signed={false}
+                  estimate={movement.counterIsEstimate}
+                  size="figure"
+                />
+              )}
+              <Text size="4" weight="medium" align="center">
+                {title}
+              </Text>
+              {caption && (
+                <Text size="2" color="gray" align="center">
+                  {caption}
+                </Text>
+              )}
+            </Flex>
+          </Panel>
+
+          {/* A transfer carries no split, so the block belongs to an income or an
+              expense alone (RF-69). */}
+          {movement.splits.length > 0 && singleCategory === null && (
+            <Panel
+              title={t("splitsTitle")}
+              action={
+                movement.splits.length > 1 && (
+                  <Text size="2" color="gray">
+                    {t.rich("splitsTotal", {
+                      amount: () => (
+                        <Money
+                          minor={movement.amountCents}
+                          currency={movement.currency}
+                          signed={false}
+                          size="inherit"
+                        />
+                      ),
+                    })}
+                  </Text>
+                )
+              }
+            >
+              {movement.splits.map((split, index) => (
+                <Fragment key={index}>
+                  {index > 0 && <Separator size="4" />}
+                  <Flex align="center" justify="between" gap="4" px="4" py="3">
+                    <Flex align="center" gap="2" minWidth="0">
+                      <CategoryTile
+                        color={categoryColors.get(split.categoryId) ?? null}
+                        size={9}
+                      />
+                      <Flex direction="column" minWidth="0">
+                        {split.description && (
+                          <Text size="2" truncate>
+                            {split.description}
+                          </Text>
+                        )}
+                        <Text size="2" color="gray" truncate>
+                          {categoryPaths.get(split.categoryId)}
+                        </Text>
+                      </Flex>
+                    </Flex>
+                    <Money
+                      minor={split.amountCents}
+                      currency={movement.currency}
+                      signed={false}
+                    />
+                  </Flex>
+                </Fragment>
+              ))}
+            </Panel>
           )}
         </Flex>
 
-        <Card>
-          <Flex direction="column">
-            <DetailRow label={t("accountLabel")} value={account} />
-            {/* Both figures, never one standing for the other, and the rate
-                they make between them (RF-122, RF-124). */}
-            {counterAmountCents !== null && foreign !== null && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow
-                  label={t("counterAmountLabel")}
-                  value={
-                    <Money
-                      minor={counterAmountCents}
-                      currency={foreign}
-                      signed={false}
-                      estimate={movement.counterIsEstimate}
-                    />
-                  }
-                />
-                {rate !== null && (
-                  <>
-                    <Separator size="4" my="3" />
-                    <DetailRow
-                      label={t("rateLabel")}
-                      value={`1 ${movement.currency} = ${format.number(rate, RATE_FORMAT)} ${foreign}`}
-                    />
-                  </>
-                )}
-              </>
-            )}
-            <Separator size="4" my="3" />
-            <DetailRow label={t("dateLabel")} value={date} />
-            {movement.forHousehold && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow label={t("forHousehold")} value={t("forHouseholdCounts")} />
-              </>
-            )}
-            {movement.madeByName && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow label={t("madeByLabel")} value={movement.madeByName} />
-              </>
-            )}
-            {creatorName && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow label={t("createdBy")} value={creatorName} />
-              </>
-            )}
-            {movement.forPerson && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow label={t(movement.kind === "income" ? "fromPersonLabel" : "forPersonLabel")} value={movement.forPerson.name} />
-              </>
-            )}
-            {movement.labels.length > 0 && (
-              <>
-                <Separator size="4" my="3" />
-                <DetailRow
-                  label={t("labels")}
-                  value={
-                    <Flex gap="2" wrap="wrap" justify="end">
-                      {movement.labels.map((label) => (
-                        <Badge key={label.id} color="gray" variant="soft" radius="full">
-                          {label.name}
-                        </Badge>
-                      ))}
-                    </Flex>
-                  }
-                />
-              </>
-            )}
-            {movement.description && (
-              <>
-                <Separator size="4" my="3" />
-                <Flex direction="column" gap="1">
-                  <Text size="2" color="gray">
-                    {t("note")}
-                  </Text>
-                  <Text size="3">{movement.description}</Text>
-                </Flex>
-              </>
-            )}
-          </Flex>
-        </Card>
-
-        {/* The lines of a receipt: each with its name, its category path and its amount (RF-175). */}
-        {(movement.splits.length > 1 || movement.splits.some((split) => split.description)) && (
-          <Card>
-            <Flex direction="column">
-              <Text size="2" color="gray">
-                {t("splitsTitle")}
-              </Text>
-              {movement.splits.map((split, index) => (
-                <Fragment key={index}>
-                  <Separator size="4" my="3" />
-                  <DetailRow
-                    label={
-                      split.description
-                        ? t("splitLineLabel", { description: split.description, category: categoryPaths.get(split.categoryId) ?? "" })
-                        : (categoryPaths.get(split.categoryId) ?? "")
-                    }
-                    value={<Money minor={split.amountCents} currency={movement.currency} signed={false} />}
+        <Flex direction="column" gap="4" width={SIDE_PANE} flexShrink="0">
+          <Panel>
+            <Flex direction="column" px="4" py="1">
+              <Fact label={t("accountLabel")} value={account} />
+              {singleCategory && (
+                <>
+                  <Separator size="4" />
+                  <Fact label={t("categoryLabel")} value={categoryPaths.get(singleCategory.categoryId) ?? ""} />
+                </>
+              )}
+              {rate !== null && foreign !== null && (
+                <>
+                  <Separator size="4" />
+                  {/* Derived, never stored: the quotient of the two figures
+                      above it (RF-122). */}
+                  <Fact
+                    label={t("rateLabel")}
+                    value={`1 ${movement.currency} = ${format.number(rate, RATE_FORMAT)} ${foreign}`}
                   />
-                </Fragment>
-              ))}
+                </>
+              )}
+              <Separator size="4" />
+              <Fact label={t("dateLabel")} value={longDate} />
+              {movement.madeByName && (
+                <>
+                  <Separator size="4" />
+                  <Fact label={t("madeByLabel")} value={movement.madeByName} />
+                </>
+              )}
+              {creatorShown && (
+                <>
+                  <Separator size="4" />
+                  <Fact label={t("createdBy")} value={creatorShown} />
+                </>
+              )}
+              {movement.forPerson && (
+                <>
+                  <Separator size="4" />
+                  <Fact label={t(movement.kind === "income" ? "fromPersonLabel" : "forPersonLabel")} value={movement.forPerson.name} />
+                </>
+              )}
             </Flex>
-          </Card>
-        )}
+          </Panel>
 
-        {/* The movement that produced this one, one hop back and no further
-            (RF-132): the card is the link. */}
-        {cause && (
-          <Flex direction="column" gap="2">
-            <Text size="2" color="gray">
-              {movement.pocketCover ? t("pocketCoverCauseLabel") : t("causeLabel")}
-            </Text>
-            <Card asChild>
-              <LocaleLink href={`/movements/${cause.id}`}>
-                <MovementRow
-                  tile={rowTile(cause)}
-                  title={rowTitle(cause)}
-                  subtitle={rowDate(cause)}
-                  amount={
-                    <Money
-                      minor={cause.amountCents}
-                      currency={cause.currency}
-                      tone={rowTone(cause)}
-                    />
-                  }
-                  tone={rowTone(cause)}
+          {movement.labels.length > 0 && (
+            <Panel title={t("labels")}>
+              <Flex gap="2" wrap="wrap" px="4" pb="4">
+                {movement.labels.map((label) => (
+                  <Badge key={label.id} color="gray" variant="soft" radius="full">
+                    {label.name}
+                  </Badge>
+                ))}
+              </Flex>
+            </Panel>
+          )}
+
+          {/* The movement that produced this one, one hop back and no further
+              (RF-132): the row is the link. */}
+          {cause && (
+            <Panel title={movement.pocketCover ? t("pocketCoverCauseLabel") : t("causeLabel")}>
+              <PanelRow
+                href={`/movements/${cause.id}`}
+                columns={CAUSE_ROW_COLUMNS}
+                cells={causeRowCells(cause)}
+              />
+            </Panel>
+          )}
+
+          {/* What this movement cost beyond itself (RF-132), each charge with
+              its own figure and the total the same currency makes with it. */}
+          {charges.length > 0 && (
+            <Panel title={t("causedTitle")}>
+              {charges.map((charge) => (
+                <PanelRow
+                  key={charge.id}
+                  href={`/movements/${charge.id}`}
+                  columns={CAUSE_ROW_COLUMNS}
+                  cells={causeRowCells(charge)}
                 />
-              </LocaleLink>
-            </Card>
-          </Flex>
-        )}
-
-        {/* What this movement cost beyond itself (RF-132), each charge with its
-            own figure and the total the same currency makes with it. */}
-        {charges.length > 0 && (
-          <Flex direction="column" gap="2">
-            <Text size="2" color="gray">
-              {t("causedTitle")}
-            </Text>
-            {charges.map((charge) => (
-              <Card key={charge.id} asChild>
-                <LocaleLink href={`/movements/${charge.id}`}>
-                  <MovementRow
-                    tile={rowTile(charge)}
-                    title={rowTitle(charge)}
-                    subtitle={rowDate(charge)}
-                    amount={
-                      <Money
-                        minor={charge.amountCents}
-                        currency={charge.currency}
-                        tone={rowTone(charge)}
-                      />
-                    }
-                    tone={rowTone(charge)}
-                  />
-                </LocaleLink>
-              </Card>
-            ))}
-            <Card>
-              <Flex direction="column">
-                <DetailRow
+              ))}
+              <Flex direction="column" px="4" py="1">
+                <Separator size="4" />
+                <Fact
                   label={t("causedTotal")}
                   value={
-                    <Money
-                      minor={combinedTotalCents}
-                      currency={movement.currency}
-                      tone={tone}
-                    />
+                    <Money minor={combinedTotalCents} currency={movement.currency} tone={tone} />
                   }
                 />
                 {[...otherCurrencyTotals].map(([code, cents]) => (
                   <Fragment key={code}>
-                    <Separator size="4" my="3" />
-                    <DetailRow
+                    <Separator size="4" />
+                    <Fact
                       label={t("causedTotalOther", { currency: code })}
-                      value={
-                        <Money minor={cents} currency={code} signed={false} />
-                      }
+                      value={<Money minor={cents} currency={code} signed={false} />}
                     />
                   </Fragment>
                 ))}
               </Flex>
-            </Card>
-          </Flex>
-        )}
+            </Panel>
+          )}
 
-        {covers.length > 0 && (
-          <Flex direction="column" gap="2">
+          {covers.length > 0 && (
+            <Panel title={t("pocketCoverTitle")}>
+              {covers.map((cover) => (
+                <PanelRow
+                  key={cover.id}
+                  href={`/movements/${cover.id}`}
+                  columns={CAUSE_ROW_COLUMNS}
+                  cells={causeRowCells(cover)}
+                />
+              ))}
+            </Panel>
+          )}
+
+          {deferral && (
+            <DeferralControl
+              transactionId={movement.id}
+              deferral={deferral.deferral}
+              canDefer={deferral.canDefer}
+            />
+          )}
+
+          {/* Only a generated movement still awaiting review offers Confirmar; a
+              manual or already-reviewed one shows none. */}
+          {isUnreviewedGenerated && (
+            <>
+              <Text size="2" color="gray">
+                {t("autoExplain")}
+              </Text>
+              <Button
+                type="button"
+                size="3"
+                disabled={confirm.isPending}
+                onClick={() => confirm.execute({ transactionId: movement.id })}
+              >
+                <CheckIcon size={16} />
+                {t("confirm")}
+              </Button>
+            </>
+          )}
+
+          {isAdjustment && (
             <Text size="2" color="gray">
-              {t("pocketCoverTitle")}
+              {t("adjustmentFix")}
             </Text>
-            {covers.map((cover) => (
-              <Card key={cover.id} asChild>
-                <LocaleLink href={`/movements/${cover.id}`}>
-                  <MovementRow
-                    tile={rowTile(cover)}
-                    title={rowTitle(cover)}
-                    subtitle={rowDate(cover)}
-                    amount={
-                      <Money minor={cover.amountCents} currency={cover.currency} tone="transfer" />
-                    }
-                    tone="transfer"
-                  />
-                </LocaleLink>
-              </Card>
-            ))}
+          )}
+
+          {/* An automatic transfer is undone, never edited: its figure is the shortfall it covers (RF-249). */}
+          {movement.pocketCover && (
+            <Text size="2" color="gray">
+              {t("pocketCoverNote")}
+            </Text>
+          )}
+          {movement.pocketCover && !othersOwn && (
+            <Button type="button" size="3" variant="surface" color="red" onClick={() => setDeleteOpen(true)}>
+              <Trash2Icon size={15} />
+              {t("pocketCoverUndo")}
+            </Button>
+          )}
+
+          {/* Another member's movement is read here, never changed (RF-58). */}
+          {!isAdjustment && !othersOwn && !movement.pocketCover && (
+          <Flex gap="3">
+            <Button
+              type="button"
+              size="3"
+              grow
+              variant={isUnreviewedGenerated ? "soft" : undefined}
+              color={isUnreviewedGenerated ? "gray" : undefined}
+              onClick={() => setEditOpen(true)}
+            >
+              <PencilIcon size={15} />
+              {t("edit")}
+            </Button>
+            <Button type="button" size="3" grow variant="surface" color="red" onClick={() => setDeleteOpen(true)}>
+              <Trash2Icon size={15} />
+              {t("delete")}
+            </Button>
           </Flex>
-        )}
-
-        {deferral && (
-          <DeferralControl
-            transactionId={movement.id}
-            deferral={deferral.deferral}
-            canDefer={deferral.canDefer}
-          />
-        )}
-
-        {isUnreviewedGenerated && (
-          <Button
-            type="button"
-            size="3"
-            disabled={confirm.isPending}
-            onClick={() => confirm.execute({ transactionId: movement.id })}
-          >
-            <CheckIcon size={16} />
-            {t("confirm")}
-          </Button>
-        )}
-
-        {isAdjustment && (
-          <Text size="2" color="gray" align="center">
-            {t("adjustmentFix")}
-          </Text>
-        )}
-
-        {/* An automatic transfer is undone, never edited: its figure is the shortfall it covers (RF-249). */}
-        {movement.pocketCover && (
-          <Text size="2" color="gray" align="center">
-            {t("pocketCoverNote")}
-          </Text>
-        )}
-
-        {/* Another member's movement is read here, never changed (RF-58). */}
-        {movement.pocketCover && !othersOwn && (
-          <Button type="button" size="3" variant="soft" color="red" onClick={() => setDeleteOpen(true)}>
-            <Trash2Icon size={16} />
-            {t("pocketCoverUndo")}
-          </Button>
-        )}
-        {!isAdjustment && !othersOwn && !movement.pocketCover && (
-        <Flex gap="3">
-          <Button
-            type="button"
-            size="3"
-            variant="soft"
-            color="gray"
-            grow
-            onClick={() => setEditOpen(true)}
-          >
-            <PencilIcon size={16} />
-            {t("edit")}
-          </Button>
-          <Button
-            type="button"
-            size="3"
-            variant="soft"
-            color="red"
-            grow
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2Icon size={16} />
-            {t("delete")}
-          </Button>
+          )}
         </Flex>
-        )}
+      </Flex>
 
-        <Dialog.Root open={editOpen} onOpenChange={setEditOpen}>
-          <Dialog.Content maxWidth={movementFormDialogWidth}>
-            {/* The form carries its own heading; the title stays for the a11y tree. */}
-            <VisuallyHidden>
-              <Dialog.Title>{t("editTitle")}</Dialog.Title>
-            </VisuallyHidden>
-            {/* Closing unmounts the content, so the form reseeds on each open. */}
-            {editOpen && (
-              <MovementForm
-                mode="edit"
-                options={options}
-                movement={movement}
-                causedByTransactionId={cause?.id ?? null}
-                causeOptions={cause ? [cause] : []}
-                onDone={() => setEditOpen(false)}
-              />
-            )}
-          </Dialog.Content>
-        </Dialog.Root>
+      <Dialog.Root open={editOpen} onOpenChange={setEditOpen}>
+        <Dialog.Content maxWidth={movementFormDialogWidth}>
+          {/* The form carries its own heading; the title stays for the a11y tree. */}
+          <VisuallyHidden>
+            <Dialog.Title>{t("editTitle")}</Dialog.Title>
+          </VisuallyHidden>
+          {/* Closing unmounts the content, so the form reseeds on each open. */}
+          {editOpen && (
+            <MovementForm
+              mode="edit"
+              options={options}
+              movement={movement}
+              causedByTransactionId={cause?.id ?? null}
+              causeOptions={cause ? [cause] : []}
+              onDone={() => setEditOpen(false)}
+            />
+          )}
+        </Dialog.Content>
+      </Dialog.Root>
 
-        <ConfirmDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          title={movement.pocketCover ? t("pocketCoverUndoTitle") : t("deleteTitle")}
-          description={
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={movement.pocketCover ? t("pocketCoverUndoTitle") : t("deleteTitle")}
+        description={
           movement.pocketCover
             ? t("pocketCoverUndoDescription")
             : movement.settledPlannedPayment
@@ -631,32 +625,25 @@ export function MovementDetail({
               : t("deleteSettlesPaymentUnnamed")
             : t("deleteDescription")
         }
-          confirmLabel={movement.pocketCover ? t("pocketCoverUndo") : t("delete")}
-          cancelLabel={tKey("common.cancel")}
-          pending={remove.isPending}
-          onConfirm={() => remove.execute({ transactionId: movement.id })}
-        />
-      </Flex>
-    </>
+        confirmLabel={movement.pocketCover ? t("pocketCoverUndo") : t("delete")}
+        cancelLabel={tKey("common.cancel")}
+        pending={remove.isPending}
+        onConfirm={() => remove.execute({ transactionId: movement.id })}
+      />
+    </Flex>
   );
 }
 
-// One label-over-or-beside-value line of the detail card; the value may be text
-// or a run of chips.
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: ReactNode;
-}) {
+// One line of the trail: what it is on the left, what it says on the right —
+// text or a figure alike, so a `Money` rides the same row as a plain string.
+function Fact({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <Flex align="center" justify="between" gap="3">
+    <Flex align="center" justify="between" gap="4" py="3">
       <Text size="2" color="gray">
         {label}
       </Text>
       {typeof value === "string" ? (
-        <Text size="3" weight="medium" align="right">
+        <Text size="2" weight="medium" align="right">
           {value}
         </Text>
       ) : (

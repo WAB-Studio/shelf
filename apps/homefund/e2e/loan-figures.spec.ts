@@ -14,7 +14,7 @@ import messages from "@/messages/es.json";
 import { addCivilDays, todayInBogota } from "@/lib/dates";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
-import { asHarnessUser, clearLedger, readScope, test } from "./global-setup";
+import { asHarnessUser, clearLedger, readScope, test, registerButton } from "./global-setup";
 
 const scope = readScope();
 const stamp = randomUUID().slice(0, 8);
@@ -80,7 +80,7 @@ test("two whole cuotas leave two rows paid, the capital where the schedule says 
     // The amount opens at what the next cuota asks, interest and capital together.
     await expect(dialog.getByRole("textbox", { name: messages.installments.amountLabel })).toHaveValue(/336\.793|336,793/);
     await dialog.getByLabel(messages.installments.dateLabel).fill(typed(on));
-    await dialog.getByRole("button", { name: messages.installments.paymentSave, exact: true }).click();
+    await dialog.getByRole("button", { name: messages.installments.paymentSaveLoan, exact: true }).click();
     await expect(dialog).toBeHidden();
   }
 
@@ -131,7 +131,7 @@ test("a purchase dated before a new debt began offers to begin it earlier, in pl
 
   const day = addCivilDays(today, -10);
   await page.goto("/es");
-  await page.getByRole("button", { name: messages.transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const form = page.getByRole("dialog");
   await form.locator("#movement-description").fill("Compra de octubre");
   await form.locator("#movement-amount").fill("25000");
@@ -167,7 +167,7 @@ test("«uber 38.000 ayer» on a savings account opened today offers to begin it 
   const yesterday = addCivilDays(today, -1);
 
   await page.goto("/es");
-  await page.getByRole("button", { name: messages.transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const form = page.getByRole("dialog");
   await form.locator("#movement-description").fill("uber 38.000 ayer");
   await form.locator("#movement-from").click();

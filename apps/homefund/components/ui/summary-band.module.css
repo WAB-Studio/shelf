@@ -107,14 +107,13 @@
   /* Doubled to outrank the base rule below, which sets the phone's padding. */
   .card.card[data-featured] {
     flex-basis: 100%;
-    padding: 28px 32px;
   }
 }
 
 .card[data-featured] {
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 16px;
   container-type: inline-size;
   background-color: var(--brand-ink);
   border: 1px solid transparent;

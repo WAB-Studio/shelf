@@ -16,6 +16,7 @@ import {
   Disc,
   MonthStepper,
   Money,
+  PlainLink,
   ProportionBar,
   ReportCard,
   ReportRow,
@@ -30,7 +31,7 @@ import type { ReportsData } from "@/db/queries/reports/reports-screen";
 import type { MemberContributionNamed } from "@/db/queries/reports/reports-screen";
 import type { CurrencyCode } from "@/lib/currency";
 import { scopedCategoryName } from "@/lib/fund/category-names";
-import { averageOfActive, categoryChartColor, shares } from "@/lib/fund/glance";
+import { averageOfActive, chartColor, shares } from "@/lib/fund/glance";
 import type { Locale } from "@/lib/locales";
 import { useCompactMoneyText, useMoneyText } from "@/lib/use-privacy";
 
@@ -41,19 +42,16 @@ const SERIES_COLORS = {
   expense: "var(--violet-9)",
 } as const;
 
-// The title and the way into «Revisar el mes» (RF-155), on both faces.
+// The title and the month it reads.
 function ReportsHead({ title, month }: { title: string; month: string }) {
-  const t = useTranslations("review");
   const pathname = usePathname();
   const router = useRouter();
 
   return (
-    <Flex direction="column" gap="4">
-      <ScreenHeader
-        title={title}
-        actions={<TextLink href="/reports/review" size="2" weight="medium">{t("entry")}</TextLink>}
-      />
+    <Flex direction="column" gap="2">
+      <ScreenHeader title={title} />
       <MonthStepper
+        align="start"
         month={month}
         onChange={(next) => router.push({ pathname, query: { month: next } }, { scroll: false })}
         nextDisabled={month >= todayInBogota().slice(0, 7)}
@@ -73,32 +71,42 @@ function ReportsHead({ title, month }: { title: string; month: string }) {
  * counts (RF-124): two currencies are two breakdowns, two charts and two
  * contribution lists, and no series ever holds a bar from both.
  */
-export function ReportsScreen({ data, month }: { data: ReportsData; month: string }) {
+export function ReportsScreen({
+  data,
+  month,
+  standouts,
+}: {
+  data: ReportsData;
+  month: string;
+  // What stands out in the month, drawn under the head when something does.
+  standouts: ReactNode;
+}) {
   const t = useTranslations("reports");
 
   const { expensesByCategory, sixMonthFlow, spendingForPersons } = data;
 
   return (
-    <>
+    <Flex direction="column" gap="6">
+      <ReportsHead title={t("title")} month={month} />
+      {standouts}
+
       {/* The phone's stack, unedited: category rows, chart, contributions, in
           that reading order. Hidden from `md` up, where the desktop row
           below takes over (RF-19). */}
       <Box display={{ initial: "block", md: "none" }}>
         <Flex direction="column" gap="6">
-          <ReportsHead title={t("title")} month={month} />
-
           <Flex direction="column" gap="3" asChild>
             <section>
               <Heading as="h2" size="4">{t("byCategoryTitle")}</Heading>
-              <ExpenseBands expenses={expensesByCategory} months={sixMonthFlow} monthStart={`${month}-01`} />
+              <ExpenseBands expenses={expensesByCategory} months={sixMonthFlow} monthStart={`${month}-01`} month={month} />
             </section>
           </Flex>
 
           <Flex direction="column" gap="3" asChild>
             <section>
               <Heading as="h2" size="4">{t("comparisonTitle")}</Heading>
-              {byCurrency(sixMonthFlow).map(([currency, months]) => (
-                <CurrencyTrend key={currency} currency={currency} months={months} />
+              {byCurrency(sixMonthFlow).map(([currency, months], _index, all) => (
+                <CurrencyTrend key={currency} currency={currency} months={months} named={all.length > 1} />
               ))}
             </section>
           </Flex>
@@ -130,29 +138,32 @@ export function ReportsScreen({ data, month }: { data: ReportsData; month: strin
           RF-67). */}
       <Box display={{ initial: "none", md: "block" }}>
         <Flex direction="column" gap="6">
-          <ReportsHead title={t("title")} month={month} />
-
           <Flex direction="column" gap="4">
             <ReportCard>
               <Heading as="h2" size="4">{t("comparisonTitle")}</Heading>
-              {byCurrency(sixMonthFlow).map(([currency, months]) => (
-                <CurrencyTrend key={currency} currency={currency} months={months} />
+              {byCurrency(sixMonthFlow).map(([currency, months], _index, all) => (
+                <CurrencyTrend key={currency} currency={currency} months={months} named={all.length > 1} />
               ))}
             </ReportCard>
 
-            <ReportRow>
-              <ReportCard>
-                <Heading as="h2" size="4">{t("byCategoryTitle")}</Heading>
-                <ExpenseBands expenses={expensesByCategory} months={sixMonthFlow} monthStart={`${month}-01`} />
-              </ReportCard>
-
-              {data.hasGroup && (
+            {/* With no fund there is nothing to share the row with: the categories take the whole width. */}
+            {data.hasGroup ? (
+              <ReportRow>
+                <ReportCard>
+                  <Heading as="h2" size="4">{t("byCategoryTitle")}</Heading>
+                  <ExpenseBands expenses={expensesByCategory} months={sixMonthFlow} monthStart={`${month}-01`} month={month} />
+                </ReportCard>
                 <ReportCard>
                   <Heading as="h2" size="4">{t("contributionsTitle")}</Heading>
                   <ContributionsBody data={data} />
                 </ReportCard>
-              )}
-            </ReportRow>
+              </ReportRow>
+            ) : (
+              <ReportCard>
+                <Heading as="h2" size="4">{t("byCategoryTitle")}</Heading>
+                <ExpenseBands expenses={expensesByCategory} months={sixMonthFlow} monthStart={`${month}-01`} month={month} />
+              </ReportCard>
+            )}
 
             {spendingForPersons.length > 0 && (
               <ReportCard>
@@ -163,7 +174,7 @@ export function ReportsScreen({ data, month }: { data: ReportsData; month: strin
           </Flex>
         </Flex>
       </Box>
-    </>
+    </Flex>
   );
 }
 
@@ -190,12 +201,17 @@ function ExpenseBands({
   expenses,
   months,
   monthStart,
+  month,
 }: {
   expenses: CategoryExpense[];
   months: MonthFlow[];
   // The chosen month, whose adjustment closes each band.
   monthStart: string;
+  // The same month as `YYYY-MM`, which a row's link narrows Movimientos to.
+  month: string;
 }) {
+  const [year, number] = month.split("-").map(Number);
+  const to = `${month}-${String(new Date(Date.UTC(year, number, 0)).getUTCDate()).padStart(2, "0")}`;
   const t = useTranslations("reports");
   const tKey = useTranslations();
 
@@ -229,39 +245,45 @@ function ExpenseBands({
           {t("inCurrency", { currency })}
         </Text>
         {rows.map((row, index) => (
-          <Flex key={row.categoryId} align="center" gap="3">
-            <CategoryTile color={row.color} size={28} name={row.name} />
-            <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
-              <Flex justify="between" gap="3" align="baseline">
-                <Text as="div" size="3" truncate>
-                  {scopedCategoryName(row.name, row.scope, (name) =>
-                    tKey("categories.fundMark", { name }),
-                  )}
-                </Text>
-                <Text size="3" weight="medium">
-                  <Money
-                    minor={row.totalCents}
-                    currency={row.currency}
-                    signed={false}
-                    size="inherit"
-                  />
-                </Text>
+          <PlainLink
+            key={row.categoryId}
+            href={{ pathname: "/movements", query: { category: row.categoryId, from: monthStart, to, type: "expense" } }}
+          >
+            <Flex align="center" gap="3" minHeight="44px">
+              <CategoryTile color={row.color ?? chartColor(row.categoryId)} size={28} name={row.name} />
+              <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
+                <Flex justify="between" gap="3" align="baseline">
+                  <Text as="div" size="3" truncate>
+                    {scopedCategoryName(row.name, row.scope, (name) =>
+                      tKey("categories.fundMark", { name }),
+                    )}
+                  </Text>
+                  <Text size="3" weight="medium">
+                    <Money
+                      minor={row.totalCents}
+                      currency={row.currency}
+                      signed={false}
+                      size="inherit"
+                    />
+                  </Text>
+                </Flex>
+                <ProportionBar
+                  aria-label={t("shareLabel", { pct: percents[index] })}
+                  segments={[
+                    { key: row.categoryId, value: percents[index], color: row.color ?? chartColor(row.categoryId) },
+                  ]}
+                  total={100}
+                  height={8}
+                />
               </Flex>
-              <Flex align="center" gap="3">
-                <Box flexGrow="1">
-                  <ProportionBar
-                    aria-label={t("shareLabel", { pct: percents[index] })}
-                    segments={[
-                      { key: row.categoryId, value: percents[index], color: categoryChartColor(row.color, row.categoryId) },
-                    ]}
-                    total={100}
-                    height={8}
-                  />
-                </Box>
-                <Text size="2" color="gray">{percents[index]}%</Text>
-              </Flex>
+              {/* A fixed track, so every bar ends where the others do whatever its share reads. */}
+              <Box width="48px" flexShrink="0">
+                <Text as="div" size="2" color="gray" align="right">
+                  {percents[index] === 0 ? t("shareLessThanOne") : t("sharePct", { pct: percents[index] })}
+                </Text>
+              </Box>
             </Flex>
-          </Flex>
+          </PlainLink>
         ))}
         {adjustment && (
           <Flex align="center" gap="3">
@@ -285,15 +307,18 @@ function ExpenseBands({
   });
 }
 
-// One currency's six-month trend: its own chart and its own legend, both naming
-// the currency, so no bar is read against a figure from another one (RF-35,
-// RF-124).
+// One currency's six-month trend: its own chart and its own legend, named by the currency above them, so no bar is
+// read against a figure from another one (RF-35, RF-124). The legend lists only the series with a bar, and the note
+// on the months with nothing sits right under the chart it applies to.
 function CurrencyTrend({
   currency,
   months,
+  named,
 }: {
   currency: CurrencyCode;
   months: MonthFlow[];
+  // A fund holding two currencies names each chart; one is already named by the page.
+  named: boolean;
 }) {
   const moneyText = useMoneyText();
   const compactMoneyText = useCompactMoneyText();
@@ -325,33 +350,38 @@ function CurrencyTrend({
   }
 
   const average = averageOfActive(months.map((month) => month.expenseCents));
+  const hasIncome = months.some((month) => month.incomeCents > 0);
+  const hasExpense = months.some((month) => month.expenseCents > 0);
   const emptyMonths = months
     .filter((month) => month.incomeCents === 0 && month.expenseCents === 0)
     .map((month) => format.dateTime(civilDateToDate(month.monthStart), { month: "long" }));
 
   return (
     <Flex direction="column" gap="3">
+      {named && (
+        <Text size="2" color="gray">
+          {inCurrency}
+        </Text>
+      )}
       <BarChart
         data={chartData}
-        seriesColors={SERIES_COLORS}
+        seriesColors={{
+          ...(hasIncome ? { income: SERIES_COLORS.income } : {}),
+          ...(hasExpense ? { expense: SERIES_COLORS.expense } : {}),
+        }}
+        height={hasIncome ? 240 : 190}
         formatValue={(cents) => compactMoneyText(cents, currency, locale)}
         averageCents={average}
-        averageLabel={
-          average === null
-            ? undefined
-            : t("averageLabel", { amount: moneyText(average, currency, locale) })
-        }
         aria-label={`${t("comparisonTitle")} ${inCurrency}`}
       />
       <Flex gap="4" wrap="wrap">
-        <LegendItem
-          color={SERIES_COLORS.income}
-          label={`${t("legendIncome")} ${inCurrency}`}
-        />
-        <LegendItem
-          color={SERIES_COLORS.expense}
-          label={`${t("legendExpense")} ${inCurrency}`}
-        />
+        {hasIncome && <LegendItem color={SERIES_COLORS.income} label={t("legendIncome")} />}
+        {hasExpense && <LegendItem color={SERIES_COLORS.expense} label={t("legendExpense")} />}
+        {average !== null && (
+          <Text size="2" color="gray">
+            {t("legendAverage", { amount: moneyText(average, currency, locale) })}
+          </Text>
+        )}
       </Flex>
       {emptyMonths.length > 0 && (
         <Text size="2" color="gray">

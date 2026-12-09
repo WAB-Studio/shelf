@@ -19,6 +19,7 @@ export function ScreenHeader({
   figure,
   actions,
   back,
+  figureFirst = false,
 }: {
   title: string;
   meta?: ReactNode;
@@ -28,10 +29,12 @@ export function ScreenHeader({
   figure?: ReactNode;
   actions?: ReactNode;
   back?: { href: string; label: string };
+  // On a phone the figure sits under the title and the actions follow it, instead of the actions wedging between.
+  figureFirst?: boolean;
 }) {
   return (
     <Flex asChild align="center" justify="between" gap="3" wrap="wrap">
-      <header className={styles.header}>
+      <header className={styles.header} data-figure-first={figureFirst || undefined}>
         <Flex align="center" gap="3" minWidth="0">
           {back && (
             <LocaleLink
@@ -53,7 +56,7 @@ export function ScreenHeader({
         </Flex>
         {figure && <div className={styles.figure}>{figure}</div>}
         {actions && (
-          <Flex align="center" gap="2">
+          <Flex align="center" gap="2" className={styles.actions}>
             {actions}
           </Flex>
         )}

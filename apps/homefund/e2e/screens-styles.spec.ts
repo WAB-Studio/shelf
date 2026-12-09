@@ -34,7 +34,6 @@ const stamp = randomUUID().slice(0, 8);
 const SCREEN_FILES = [
   "app/[locale]/(app)/error.tsx",
   "app/[locale]/bienvenida/page.tsx",
-  "components/cash/withdraw-dialog.tsx",
   "components/ingest/delivery-card.tsx",
   "components/ingest/silenced-shapes.tsx",
   "components/onboarding/onboarding-stepper.tsx",
@@ -44,7 +43,6 @@ const SCREEN_FILES = [
   "components/planning/debts-screen.tsx",
   "components/planning/goals-screen.tsx",
   "components/planning/goals-table.tsx",
-  "components/planning/planning-hub.tsx",
   "components/planning/upcoming-screen.tsx",
   "components/transactions/movement-form.tsx",
   "components/transactions/split-editor.tsx",
@@ -269,24 +267,6 @@ function mobileOnly(project: string): boolean {
   return project === "mobile";
 }
 
-
-test.describe("planning hub", () => {
-  test("on the phone a destination is a plain link tile and none overflows @mobile", async ({
-    page,
-  }, testInfo) => {
-    test.skip(!mobileOnly(testInfo.project.name), "the phone's one column");
-    await page.goto("/es/planning");
-
-    const link = page.locator("main a[href*='/planning/debts']").locator("visible=true").first();
-    await expect(link).toBeVisible();
-    expect(await computed(link, "text-decoration-line")).toBe("none");
-
-    for (const tile of await page.locator("main a[href*='/planning/']").locator("visible=true").all()) {
-      const [scrollWidth, clientWidth] = await tile.evaluate((el) => [el.scrollWidth, el.clientWidth]);
-      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-    }
-  });
-});
 
 test.describe("debts", () => {
   test("the owed total is tabular, the disc is 42 square, the name wraps whole and the cut-off column reads right @mobile", async ({

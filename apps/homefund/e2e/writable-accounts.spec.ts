@@ -15,7 +15,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import messages from "@/messages/es.json";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
-import { MEMBER_STORAGE_STATE, asUser, clearGroup, readScope, seedGroup, test } from "./global-setup";
+import { MEMBER_STORAGE_STATE, asUser, clearGroup, readScope, seedGroup, test, registerButton } from "./global-setup";
 const payments = messages.upcoming;
 const transactions = messages.transactions;
 
@@ -108,7 +108,7 @@ async function openPayment(page: Page): Promise<Locator> {
 
 async function openFullForm(page: Page): Promise<Locator> {
   await page.goto("/es");
-  await page.getByRole("button", { name: transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("form").getByRole("heading", { name: transactions.formTitle })).toBeVisible();
   // Both selects live on the transfer tab (RF-272).

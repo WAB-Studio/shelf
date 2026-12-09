@@ -2,7 +2,7 @@
  * The money paths of the movement form, driven in a browser and read back from
  * Postgres: income, transfer, a refused same-account transfer, a split, an
  * unbalanced split, an empty amount, a cancel, the pending state, an edited
- * amount, a delete (and its cancel) and the cash withdrawal.
+ * amount and a delete (and its cancel).
  *
  * Every expectation below is written from the contract (RF-17, RF-18, RF-24,
  * RF-69, RF-101, RF-68) and from arithmetic done here, never from what the
@@ -21,10 +21,9 @@ import { TIME_ZONE } from "@/lib/locales";
 import messages from "@/messages/es.json";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
-import { asHarnessUser, clearLedger, readScope, test } from "./global-setup";
+import { asHarnessUser, clearLedger, readScope, test, registerButton } from "./global-setup";
 
 const transactions = messages.transactions;
-const cash = messages.cash;
 
 const scope = readScope();
 const stamp = randomUUID().slice(0, 8);
@@ -150,7 +149,7 @@ async function seedExpense(options: {
 // The dashboard's one tap into the movement form (RF-272), on the laptop and on the phone alike.
 async function openFullForm(page: Page, reload = true): Promise<Locator> {
   if (reload) await page.goto("/es");
-  await page.getByRole("button", { name: transactions.quickPlaceholder, exact: true }).click();
+  await registerButton(page).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("form").getByRole("heading", { name: transactions.formTitle })).toBeVisible();
   return dialog;
@@ -374,33 +373,6 @@ test.describe("on the laptop", () => {
     expect(await movements()).toEqual([]);
     expect(await balanceOf(ids.source)).toBe(before);
   });
-
-  test("withdrawing 100 000 from the bank is one transfer into the caller's cash: 10 000 000 cents on both legs", async ({
-    page,
-  }) => {
-    // Kills: the withdrawal written with only its source leg.
-    const [bankBefore, cashBefore] = [await balanceOf(ids.source), await balanceOf(ids.cash)];
-
-    await page.goto("/es");
-    await page.getByRole("button", { name: cash.withdrawAction, exact: true }).filter({ visible: true }).click();
-    await choose(page, page.locator("#withdraw-source"), SOURCE_NAME);
-    await expect(page.getByText(CASH_NAME, { exact: true })).toBeVisible();
-    await page.locator("#withdraw-amount").fill("100000");
-    await page.getByRole("button", { name: cash.withdrawSave, exact: true }).filter({ visible: true }).click();
-
-    await expect(page.getByText(cash.withdrawSaved, { exact: true })).toBeVisible();
-
-    const rows = await movements();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].kind).toBe("transfer");
-    expect(rows[0].amount_cents).toBe("10000000");
-    expect(rows[0].from_account_id).toBe(ids.source);
-    expect(rows[0].to_account_id).toBe(ids.cash);
-    expect(await splitsOf(rows[0].id)).toEqual([]);
-
-    expect(await balanceOf(ids.source)).toBe(bankBefore - 10_000_000);
-    expect(await balanceOf(ids.cash)).toBe(cashBefore + 10_000_000);
-  });
 });
 
 test.describe("at 360 px", () => {
@@ -428,16 +400,6 @@ test.describe("at 360 px", () => {
     const save = await saveButton(dialog).boundingBox();
     expect(save!.x).toBeGreaterThanOrEqual(0);
     expect(save!.x + save!.width).toBeLessThanOrEqual(360);
-  });
-
-  test("the withdrawal dialog fits the phone @mobile", async ({ page }) => {
-    // Kills: a fixed width on the withdrawal dialog.
-    await page.goto("/es");
-    await page.getByRole("button", { name: cash.withdrawAction, exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: cash.withdrawTitle })).toBeVisible();
-
-    await expectFits(page, dialog);
   });
 
   test("the delete confirmation fits the phone @mobile", async ({ page }) => {

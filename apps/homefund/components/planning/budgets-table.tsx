@@ -1,11 +1,10 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { OwnerMark } from "@/components/fund/owner-mark";
 import {
-  Badge,
   CategoryTile,
   DataTable,
   Flex,
@@ -27,11 +26,10 @@ const MINUS = "−";
 const WIDTHS = {
   category: "190px",
   progress: "1fr",
-  status: "132px",
   spent: "124px",
   limit: "124px",
   remaining: "130px",
-  menu: "36px",
+  menu: "44px",
 } as const;
 
 /**
@@ -48,6 +46,7 @@ export type BudgetTableRow = {
   spentCents: number;
   limitCents: number;
   remainingCents: number;
+  period: "weekly" | "monthly" | "yearly";
   thresholdPct: number;
   overThreshold: boolean;
   overspent: boolean;
@@ -104,11 +103,12 @@ export function BudgetsTable({
 
   // `quedan` runs negative once a budget is overspent; it reads with the
   // ledger's own minus and in red rather than through Money's fixed tones,
-  // which sign by kind and never by the figure they are handed.
-  function remainingCell(cents: number, currency: string) {
+  // which sign by kind and never by the figure they are handed. Past its
+  // warning threshold it turns amber, so the state needs no column of its own.
+  function remainingCell(cents: number, currency: string, warn = false) {
     const negative = cents < 0;
     return (
-      <Text color={negative ? "red" : undefined} weight={negative ? "bold" : undefined}>
+      <Text color={negative ? "red" : warn ? "amber" : undefined} weight={negative || warn ? "bold" : undefined}>
         {negative && MINUS}
         <Money
           minor={Math.abs(cents)}
@@ -120,19 +120,8 @@ export function BudgetsTable({
     );
   }
 
-  // One running pair per currency on screen, in the order the rows introduce
-  // them: no total ever adds two currencies together (RF-124). With a single
-  // currency — every list until an account settles elsewhere — each total cell
-  // draws the one figure it always did.
-  const totals = new Map<string, { spentCents: number; limitCents: number }>();
-  for (const row of rows) {
-    const running = totals.get(row.currency) ?? { spentCents: 0, limitCents: 0 };
-    running.spentCents += row.spentCents;
-    running.limitCents += row.limitCents;
-    totals.set(row.currency, running);
-  }
-  const totalRows = [...totals.entries()];
-  const single = totalRows.length === 1 ? totalRows[0] : null;
+  // Which currency a figure counts is said only when the list holds more than one (RF-124).
+  const manyCurrencies = new Set(rows.map((row) => row.currency)).size > 1;
 
   const columns: DataColumn<BudgetTableRow>[] = [
     {
@@ -146,11 +135,16 @@ export function BudgetsTable({
             <Text size="2" weight="medium" truncate>
               {row.title}
             </Text>
-            {/* Which spend the limit counts: the movements booked in this one
-                currency and no other (RF-124). */}
-            <Text size="1" color="gray" truncate>
-              {tKey("planning.inCurrency", { currency: row.currency })}
-            </Text>
+            {(manyCurrencies || row.period !== "monthly") && (
+              <Text size="1" color="gray" truncate>
+                {[
+                  row.period === "monthly" ? null : t(row.period === "weekly" ? "periodWeekly" : "periodYearly"),
+                  manyCurrencies ? row.currency : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            )}
             <OwnerMark foreignOwner={row.foreignOwner} ownerName={row.ownerName} />
           </Flex>
         </Flex>
@@ -172,23 +166,6 @@ export function BudgetsTable({
           })}
         />
       ),
-    },
-    {
-      key: "status",
-      header: t("tableStatus"),
-      width: WIDTHS.status,
-      cell: (row) =>
-        row.overspent ? (
-          <Badge color="red" variant="soft" radius="full">
-            {t("tableOverspent")}
-          </Badge>
-        ) : (
-          row.overThreshold && (
-            <Badge color="amber" variant="soft" radius="full">
-              {t("tableNearLimit", { threshold: row.thresholdPct })}
-            </Badge>
-          )
-        ),
     },
     {
       key: "spent",
@@ -218,7 +195,7 @@ export function BudgetsTable({
       width: WIDTHS.remaining,
       align: "end",
       numeric: true,
-      cell: (row) => remainingCell(row.remainingCents, row.currency),
+      cell: (row) => remainingCell(row.remainingCents, row.currency, row.overThreshold),
     },
     {
       key: "menu",
@@ -275,57 +252,6 @@ export function BudgetsTable({
       rowKey={(row) => row.id}
       empty={empty}
       columnGap="16px"
-      total={
-        rows.length > 0
-          ? [
-              <Text key="label" size="1" weight="bold" color="gray">
-                {t("tableTotal").toUpperCase()}
-              </Text>,
-              // A bar over two currencies is a percentage of nothing, so it is
-              // drawn only while the list counts one.
-              single ? (
-                <Progress
-                  key="progress"
-                  value={pctOf(single[1])}
-                  aria-label={t("tableTotalProgressLabel", {
-                    amount: figure(single[1].spentCents, single[0]),
-                    limit: figure(single[1].limitCents, single[0]),
-                    pct: pctOf(single[1]),
-                  })}
-                />
-              ) : null,
-              null,
-              <Flex key="spent" direction="column" align="end">
-                {totalRows.map(([currency, sums]) => (
-                  <Money
-                    key={currency}
-                    minor={sums.spentCents}
-                    currency={currency}
-                    signed={false}
-                  />
-                ))}
-              </Flex>,
-              <Flex key="limit" direction="column" align="end">
-                {totalRows.map(([currency, sums]) => (
-                  <Text key={currency} color="gray">
-                    <Money
-                      minor={sums.limitCents}
-                      currency={currency}
-                      signed={false}
-                    />
-                  </Text>
-                ))}
-              </Flex>,
-              <Flex key="remaining" direction="column" align="end">
-                {totalRows.map(([currency, sums]) => (
-                  <Fragment key={currency}>
-                    {remainingCell(sums.limitCents - sums.spentCents, currency)}
-                  </Fragment>
-                ))}
-              </Flex>,
-            ]
-          : undefined
-      }
     />
   );
 }

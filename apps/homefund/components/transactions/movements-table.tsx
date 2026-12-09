@@ -30,13 +30,15 @@ export type MovementTableRow = {
   // category was archived away from the picker (RF-69).
   category: { name: string; color: string | null } | null;
   account: string;
-  label: string | null;
+  labels: string[];
   // In the movement's own currency, an integer of its minor unit (RF-121).
   amountMinor: number;
   currency: CurrencyCode;
   // Derived from the accounts the movement carries, never stored (RF-18).
   tone: MoneyTone;
   auto: boolean;
+  // A generated movement nobody has confirmed yet: its menu offers «Confirmar».
+  unconfirmed: boolean;
   // A reconciliation's adjustment: signed in plain ink and never editable.
   adjustment: boolean;
   // On another member's personal account: read, never changed (RF-58).
@@ -53,8 +55,7 @@ const WIDTHS = {
   date: "96px",
   description: "minmax(0, 1fr)",
   category: "168px",
-  account: "190px",
-  label: "108px",
+  account: "260px",
   amount: "160px",
 } as const;
 
@@ -74,6 +75,7 @@ export function MovementsTable({
   onNext,
   onEdit,
   onDelete,
+  onConfirm,
 }: {
   rows: MovementTableRow[];
   // One-based, as the caption reads it.
@@ -87,6 +89,7 @@ export function MovementsTable({
   onNext: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  onConfirm: (id: string) => void;
 }) {
   const t = useTranslations("transactions");
   const format = useFormatter();
@@ -118,14 +121,25 @@ export function MovementsTable({
       header: t("descriptionLabel"),
       width: WIDTHS.description,
       cell: (row) => (
-        <Flex align="center" gap="2" minWidth="0">
-          <Link asChild size="2" weight="medium" color="gray" highContrast truncate>
-            <LocaleLink href={`/movements/${row.id}`}>{row.title}</LocaleLink>
-          </Link>
-          {row.auto && (
-            <Badge color="amber" variant="soft" radius="full">
-              {t("autoBadge")}
-            </Badge>
+        <Flex direction="column" gap="1" minWidth="0">
+          <Flex align="center" gap="2" minWidth="0">
+            <Link asChild size="2" weight="medium" color="gray" highContrast truncate>
+              <LocaleLink href={`/movements/${row.id}`}>{row.title}</LocaleLink>
+            </Link>
+            {row.auto && (
+              <Badge color="amber" variant="soft" radius="full">
+                {t("autoBadge")}
+              </Badge>
+            )}
+          </Flex>
+          {row.labels.length > 0 && (
+            <Flex gap="1" wrap="wrap">
+              {row.labels.map((label) => (
+                <Badge key={label} color="gray" variant="soft" radius="full">
+                  {label}
+                </Badge>
+              ))}
+            </Flex>
           )}
         </Flex>
       ),
@@ -159,17 +173,6 @@ export function MovementsTable({
       ),
     },
     {
-      key: "label",
-      header: t("labelFilterLabel"),
-      width: WIDTHS.label,
-      cell: (row) =>
-        row.label && (
-          <Text size="1" color="gray" truncate>
-            {row.label}
-          </Text>
-        ),
-    },
-    {
       key: "amount",
       header: t("amountLabel"),
       width: WIDTHS.amount,
@@ -186,6 +189,9 @@ export function MovementsTable({
           <RowMenu
             rowName={row.title}
             items={[
+              ...(row.unconfirmed
+                ? [{ key: "confirm", label: t("confirm"), onSelect: () => onConfirm(row.id) }]
+                : []),
               { key: "edit", label: t("edit"), onSelect: () => onEdit(row.id) },
               {
                 key: "delete",
@@ -208,6 +214,7 @@ export function MovementsTable({
       rows={rows}
       rowKey={(row) => row.id}
       empty={empty}
+      dense
       footer={
         pageCount > 1 && (
           <TablePagination
@@ -216,6 +223,7 @@ export function MovementsTable({
             onNext={page < pageCount ? onNext : undefined}
             prevLabel={t("previousPage")}
             nextLabel={t("nextPage")}
+            touch
           />
         )
       }

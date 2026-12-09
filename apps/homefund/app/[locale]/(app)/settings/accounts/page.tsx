@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { AccountsScreen } from "@/components/accounts/accounts-screen";
 import { Page } from "@/components/ui";
 import { listReconcileAges } from "@/db/queries/account-reconciliations";
-import { listAccounts } from "@/db/queries/accounts";
+import { hasArchivedAccounts, listAccounts } from "@/db/queries/accounts";
 import { listPendingAssetSettlements } from "@/db/queries/debt-statements";
 import { getOwedToMe } from "@/db/queries/owed-to-me";
 import { listCallerMembers } from "@/db/queries/group-members";
@@ -55,8 +55,9 @@ export default async function AccountsPage(
   // read-only, so its tab asks for none.
   const user = await requireUser();
   const today = todayInBogota();
-  const [accounts, group, pending, roster, counts, owed] = await Promise.all([
+  const [accounts, hasArchived, group, pending, roster, counts, owed] = await Promise.all([
     listAccounts({ archived }),
+    hasArchivedAccounts(),
     getUserGroup(),
     archived ? Promise.resolve([]) : listPendingAssetSettlements(),
     // The people a fund account can be held by (RF-181); an archived tab edits nothing and a caller
@@ -78,6 +79,7 @@ export default async function AccountsPage(
         groupName={group?.name ?? null}
         pendingSettlements={pending}
         archived={archived}
+        canViewArchived={hasArchived || archived}
         newSubtype={newSubtype}
         members={members.map((member) => ({ id: member.id, name: member.name }))}
         owed={owed}

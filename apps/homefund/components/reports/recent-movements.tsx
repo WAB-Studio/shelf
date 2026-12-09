@@ -24,8 +24,8 @@ export type KindLabels = {
   adjustment: string;
 };
 
-// The row grid of the Inicio artboard: tile, title over account, date, amount.
-const COLUMNS = "36px 1fr 110px 160px";
+// The row grid: tile, title over its caption (the day rides there), amount.
+const COLUMNS = "36px 1fr 160px";
 
 /**
  * The desktop dashboard's tail: the movements the ledger opens with (RF-23), each
@@ -92,23 +92,14 @@ export function RecentMovements({
                     {row.description || rowTitle(row, categoryNames, kindLabels, transfers)}
                   </Text>
                   <Text size="1" color="gray" truncate>
-                    {rowCaption(row, categoryNames, accountNames, kindLabels, transfers)}
+                    {[
+                      rowCaption(row, categoryNames, accountNames, kindLabels, transfers),
+                      format.dateTime(civilDateToDate(row.occurredAt), { day: "numeric", month: "short" }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </Text>
                 </Flex>
-              ),
-            },
-            {
-              key: "date",
-              numeric: true,
-              // A block, so the date owns its line box: as a span it would ride
-              // the cell's inherited strut and drop off the row's optical line.
-              content: (
-                <Text as="div" size="2" color="gray">
-                  {format.dateTime(civilDateToDate(row.occurredAt), {
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </Text>
               ),
             },
             {

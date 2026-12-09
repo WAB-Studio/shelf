@@ -150,9 +150,11 @@ test("the person picks the days in Ajustes and the choice is kept", async ({ con
 
   try {
     await signInAs(context, session);
-    await page.goto("/es/settings");
+    await page.goto("/es");
+    // RF-356: the choice lives in the Ajustes sheet, which both the sidebar's row and the phone's tab open.
+    await page.getByRole("button", { name: es.nav.settings, exact: true }).filter({ visible: true }).click();
 
-    const select = page.getByRole("combobox", { name: es.session.label });
+    const select = page.getByRole("dialog").getByRole("combobox", { name: es.session.label });
     await expect(select).toContainText(es.session.always);
     await select.click();
     await page.getByRole("option", { name: /30/ }).click();
@@ -167,7 +169,8 @@ test("the person picks the days in Ajustes and the choice is kept", async ({ con
       .toBe("30");
 
     await page.reload();
-    await expect(page.getByRole("combobox", { name: es.session.label })).toContainText(/30/);
+    await page.getByRole("button", { name: es.nav.settings, exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole("dialog").getByRole("combobox", { name: es.session.label })).toContainText(/30/);
   } finally {
     await setKeepDays(userId, null);
     await dropClone(sessionId);

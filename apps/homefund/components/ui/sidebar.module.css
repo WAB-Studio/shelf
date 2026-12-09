@@ -16,10 +16,17 @@
   overflow: hidden;
 }
 
+/* When the destinations outrun the column, a shadow on the cut edge says there is
+   more to scroll to: the covers (`local`) hide it once the list reaches that end. */
 .body {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  background:
+    linear-gradient(var(--color-panel-solid) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--color-panel-solid) 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--gray-a6), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--gray-a6), transparent) bottom / 100% 8px no-repeat scroll;
 }
 
 .separator {
@@ -142,5 +149,26 @@
 
   .person > :not(.avatar) {
     display: none;
+  }
+}
+
+/* A short laptop screen: the column gives back what it spends on air, so the list and
+   Registrar both fit at 720px. */
+@media (max-height: 820px) {
+  .sidebar {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .head {
+    padding-bottom: 6px;
+  }
+
+  .foot {
+    gap: 8px;
+  }
+
+  .separator {
+    margin: 4px 0;
   }
 }

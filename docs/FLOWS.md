@@ -21,7 +21,7 @@ flowchart TD
     Dash --> Rec["Recurring"]
     Dash --> Aju["Settings"]
     Dash --> Bandeja["Inbox (phone bottom bar tab, with a count)"]
-    Aju --> Plan["Planning (first row, phone)"]
+    Aju --> Plan["Planning pages: Budgets, Goals, Upcoming, Debts (rows, phone)"]
 
     Tx --> TxNew(["Quick entry"])
     Cta --> TxNew
@@ -34,7 +34,14 @@ flowchart TD
 ```
 
 Quick entry opens from any screen; it is not a navigation destination. It is the
-most frequent action in the app and must not cost a page change.
+most frequent action in the app and must not cost a page change. Its doors are
+the sidebar's «Registrar» and the phone's «+»; Inicio carries no composer of its
+own and no cash withdrawal: taking money out is «Registrar → Entre mis cuentas»,
+which opens on the person's cash account when they have one (RF-331).
+
+«Revisar el mes» is no destination either: what stands out in a month is a
+section of Reportes, «Lo que sobresale en <mes>», and `/reports/review`
+redirects there (RF-327).
 
 ---
 
@@ -165,6 +172,10 @@ the amount (RF-31). Utility bills never arrive at exactly the rule's amount.
 
 These writes land in the audit log identified as system writes (RF-45).
 
+«Lo que viene» (RF-340) lists the rules beside the payments and the cards' and loans' next payment, and nothing guessed.
+«Saltar este mes» asks first, naming the day the rule moves from and to; confirmed, it writes nothing but the next
+date, and the notice that follows offers «Deshacer».
+
 ---
 
 ## 6. Auditing
@@ -259,8 +270,8 @@ Frequently skipped, and responsible for half the perceived quality:
 ## 10. Appearance
 
 The theme is light, dark, or whatever the system asks for (RF-54). It is chosen
-from the same header strip as the language, and it is remembered per device: the
-same person may read dark on their phone and light on their laptop.
+from the Ajustes sheet (the sidebar's row, the person's row and the phone's tab), never from
+the signed-out login, and it is remembered per device: the same person may read dark on their phone and light on their laptop.
 
 Unlike the language, it does not follow the user between devices, because
 "follow the system" is a property of the device.

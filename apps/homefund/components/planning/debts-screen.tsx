@@ -33,7 +33,6 @@ import {
   Figure,
   FigureRow,
   Flex,
-  Heading,
   Money,
   ScreenHeader,
   Separator,
@@ -142,7 +141,6 @@ export function DebtsScreen({
 }) {
   const moneyText = useMoneyText();
   const t = useTranslations("debts");
-  const tKey = useTranslations();
   const format = useFormatter();
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -162,9 +160,11 @@ export function DebtsScreen({
     setLimitCard(card);
   }
 
-  const { totals, withTerms, withoutTerms, payFrom } = data;
+  const { totals, payFrom } = data;
+  // Without a fund every account is the person's own, so the personal mark would tell nothing apart.
+  const withTerms = useMemo(() => data.withTerms.map((row) => ({ ...row, personal: hasGroup && row.personal })), [data.withTerms, hasGroup]);
+  const withoutTerms = useMemo(() => data.withoutTerms.map((row) => ({ ...row, personal: hasGroup && row.personal })), [data.withoutTerms, hasGroup]);
   const isEmpty = withTerms.length === 0 && withoutTerms.length === 0;
-  const debtCount = withTerms.length + withoutTerms.length;
 
   function shortDate(date: string): string {
     return format.dateTime(civilDateToDate(date), {
@@ -233,7 +233,7 @@ export function DebtsScreen({
         <Plus size={16} />
         {t("addCard")}
       </Button>
-      <Button type="button" variant="surface" color="gray" onClick={() => setTarget({ mode: "create", subtype: "loan" })}>
+      <Button type="button" onClick={() => setTarget({ mode: "create", subtype: "loan" })}>
         <Plus size={16} />
         {t("addLoan")}
       </Button>
@@ -250,15 +250,13 @@ export function DebtsScreen({
     />
   );
 
-  // Every set the fund's debts add up to, one currency each, and the label each
-  // one is read under. A single-currency fund is its own label, so it keeps the
-  // bare band it has always had.
-  const currencySets = totals.byCurrency;
-  const manyCurrencies = currencySets.length > 1;
-
-  function currencyLabel(currency: CurrencyCode): string {
-    return tKey("planning.inCurrency", { currency });
-  }
+  // The base currency leads. A debt held in another currency folds into the lead's total as one line; only one that
+  // carries an interest or a cupo keeps tiles of its own, so no row of dashes is drawn for it (RF-124).
+  const [lead, ...others] = totals.byCurrency;
+  const hasFigures = (set: DebtCurrencyTotals) => set.monthlyInterestCents > 0 || set.availableCreditCents !== null;
+  const folded = others.filter((set) => !hasFigures(set));
+  const shown = [lead, ...others.filter(hasFigures)];
+  const foldedText = folded.map((set) => moneyText(set.owedCents, set.currency, locale)).join(" · ");
 
   // The four figures of the artboard, struck IN ONE CURRENCY: every one of them
   // arrives derived — the rate is the backend's own share of that currency's
@@ -269,10 +267,8 @@ export function DebtsScreen({
   // The next payment falls in the currency the paying debt bills in, so it sits
   // in that set alone rather than under every one of them.
   function tilesFor(set: DebtCurrencyTotals) {
-    const nextPayment =
-      totals.nextPayment !== null && totals.nextPayment.currency === set.currency
-        ? totals.nextPayment
-        : null;
+    const isLead = set === lead;
+    const nextPayment = isLead ? totals.nextPayment : null;
 
     return [
       {
@@ -286,7 +282,7 @@ export function DebtsScreen({
             size="inherit"
           />
         ),
-        note: t("tileTotalNote", { count: set.debtCount }),
+        note: isLead && folded.length > 0 ? t("tileTotalAlso", { amounts: foldedText }) : undefined,
       },
       {
         key: "interest",
@@ -314,7 +310,7 @@ export function DebtsScreen({
                 }),
               }),
       },
-      {
+      ...(isLead ? [{
         key: "nextPayment",
         label: t("tileNextPayment"),
         value:
@@ -341,7 +337,7 @@ export function DebtsScreen({
                 date: shortDate(nextPayment.date),
                 name: nextPayment.name,
               }),
-      },
+      }] : []),
       {
         key: "availableCredit",
         label: t("tileAvailableCredit"),
@@ -373,35 +369,10 @@ export function DebtsScreen({
       {/* The laptop's band and table, and the phone's header and cards: exactly
           one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
-        <ScreenHeader
-          title={t("title")}
-          meta={
-            totals.nextPayment === null
-              ? t("listMetaNoPayment", { count: debtCount })
-              : t("listMeta", {
-                  count: debtCount,
-                  date: shortDate(totals.nextPayment.date),
-                })
-          }
-          actions={addButtons}
-        />
-        {/* One labelled set per currency, none of them summing another: a card
-            that bills in pesos and buys in dollars owes in both (RF-124). */}
+        <ScreenHeader title={t("title")} actions={addButtons} />
         <Flex direction="column" gap="3">
-          {manyCurrencies && (
-            <Heading as="h2" size="3">
-              {tKey("common.currencyTotals")}
-            </Heading>
-          )}
-          {currencySets.map((set) => (
-            <Flex key={set.currency} direction="column" gap="2">
-              {manyCurrencies && (
-                <Text size="2" color="gray">
-                  {currencyLabel(set.currency)}
-                </Text>
-              )}
-              <StatTiles tiles={tilesFor(set)} />
-            </Flex>
+          {shown.map((set) => (
+            <StatTiles key={set.currency} tiles={tilesFor(set)} />
           ))}
         </Flex>
         <DebtsTable
@@ -449,68 +420,36 @@ export function DebtsScreen({
           />
 
 
-          {/* The same labelled sets the laptop's band draws, stacked (RF-124). */}
-          <Flex direction="column" gap="4">
-            {manyCurrencies && (
-              <Text size="2" weight="medium">
-                {tKey("common.currencyTotals")}
+          <Flex direction="column" gap="1">
+            <Text size="2" color="gray">
+              {t("total")}
+            </Text>
+            <Figure as="h2" size="8">
+              {moneyText(lead.owedCents, lead.currency, locale)}
+            </Figure>
+            {folded.length > 0 && (
+              <Text size="2" color="gray">
+                {t("tileTotalAlso", { amounts: foldedText })}
               </Text>
             )}
-            {currencySets.map((set) => (
-              <Flex key={set.currency} direction="column" gap="1">
-                <Text size="2" color="gray">
-                  {manyCurrencies
-                    ? `${t("total")} · ${currencyLabel(set.currency)}`
-                    : t("total")}
+            {totals.nextPayment !== null && (
+              <Text size="2" color="gray">
+                {t(totals.nextPayment.amountCents === null ? "nextPaymentNoMinimum" : "nextPayment", {
+                  amount:
+                    totals.nextPayment.amountCents === null
+                      ? ""
+                      : moneyText(totals.nextPayment.amountCents, totals.nextPayment.currency, locale),
+                  date: shortDate(totals.nextPayment.date),
+                })}
+              </Text>
+            )}
+            {shown
+              .filter((set) => set.monthlyInterestCents > 0)
+              .map((set) => (
+                <Text key={set.currency} size="2" color="gray">
+                  {t("monthlyInterest", { amount: moneyText(set.monthlyInterestCents, set.currency, locale) })}
                 </Text>
-                <Figure as="h2" size="8">
-                  {moneyText(set.owedCents, set.currency, locale)}
-                </Figure>
-                {totals.nextPayment === null && set === currencySets[0] && (
-                  <Flex gap="2" align="baseline">
-                    <Text size="2" color="gray">
-                      {t("tileNextPayment")}
-                    </Text>
-                    <Text size="2" color="gray">
-                      {NO_VALUE}
-                    </Text>
-                    <Text size="2" color="gray">
-                      {t("tileNoNextPayment")}
-                    </Text>
-                  </Flex>
-                )}
-                {totals.nextPayment !== null &&
-                  totals.nextPayment.currency === set.currency && (
-                    <Text size="2" color="gray">
-                      {t(totals.nextPayment.amountCents === null ? "nextPaymentNoMinimum" : "nextPayment", {
-                        amount:
-                          totals.nextPayment.amountCents === null
-                            ? ""
-                            : moneyText(
-                                totals.nextPayment.amountCents,
-                                totals.nextPayment.currency,
-                                locale,
-                              ),
-                        date: format.dateTime(
-                          civilDateToDate(totals.nextPayment.date),
-                          { day: "numeric", month: "short" },
-                        ),
-                      })}
-                    </Text>
-                  )}
-                <Text size="2" color="gray">
-                  {set.monthlyInterestCents === 0
-                    ? t("tileNoInterest")
-                    : t("monthlyInterest", {
-                        amount: moneyText(
-                          set.monthlyInterestCents,
-                          set.currency,
-                          locale,
-                        ),
-                      })}
-                </Text>
-              </Flex>
-            ))}
+              ))}
           </Flex>
 
           {isEmpty ? (
@@ -742,7 +681,7 @@ function Stat({
   align?: "right";
 }) {
   return (
-    <Flex direction="column" gap="1">
+    <Flex direction="column" gap="1" align={align === "right" ? "end" : undefined}>
       <Text size="1" color="gray" align={align}>
         {label}
       </Text>
@@ -771,14 +710,14 @@ function CardActions({
   const t = useTranslations("debts");
 
   return (
-    <Flex justify="end" align="center" gap="2">
-      <Button asChild tap variant="ghost" size="2" color="gray">
+    <Flex justify="end" align="center" gap="2" wrap="wrap">
+      <Button asChild variant="surface" size="2" color="gray">
         <LocaleLink href={`/planning/debts/${accountId}`}>
           {t("rowDetail")}
         </LocaleLink>
       </Button>
       {onPay && (
-        <Button type="button" tap variant="ghost" size="2" onClick={onPay}>
+        <Button type="button" variant="soft" size="2" onClick={onPay}>
           {t(loan ? "rowPayLoan" : "rowPayCard")}
         </Button>
       )}
@@ -862,7 +801,7 @@ function RevolvingCard({
                 )}
                 {row.nextCutOffDate !== null && (
                   <Stat
-                    align="right"
+                    align={showMinimum ? "right" : undefined}
                     label={t("cutOff")}
                     value={format.dateTime(
                       civilDateToDate(row.nextCutOffDate),
@@ -875,7 +814,7 @@ function RevolvingCard({
             {cupoMissing && (
               onChangeLimit ? (
                 <Flex>
-                  <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
+                  <Button type="button" variant="surface" size="2" color="gray" onClick={onChangeLimit}>
                     {t("cupoMissing")}
                   </Button>
                 </Flex>
@@ -902,7 +841,7 @@ function RevolvingCard({
 
         {!cupoMissing && onChangeLimit && (
           <Flex>
-            <Button type="button" tap variant="ghost" size="2" color="gray" onClick={onChangeLimit}>
+            <Button type="button" variant="surface" size="2" color="gray" onClick={onChangeLimit}>
               {t("cupoChange")}
             </Button>
           </Flex>
@@ -1027,7 +966,7 @@ function NoTermsCard({
         {debt.subtype === "card" &&
           (onChangeLimit ? (
             <Flex>
-              <Button type="button" tap variant="ghost" size="1" color="gray" onClick={onChangeLimit}>
+              <Button type="button" variant="surface" size="2" color="gray" onClick={onChangeLimit}>
                 {t("cupoMissing")}
               </Button>
             </Flex>

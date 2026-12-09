@@ -17,7 +17,8 @@ import {
   type DataColumn,
 } from "@/components/ui";
 import type { GoalProgress } from "@/db/queries/savings-goals";
-import { civilDateToDate } from "@/lib/dates";
+import { civilDateToDate, todayInBogota } from "@/lib/dates";
+import { goalPastDue } from "@/lib/fund/glance";
 import { useMoneyText } from "@/lib/use-privacy";
 
 // The em dash a cell with nothing to name reads as in the desktop design, not a word a
@@ -26,24 +27,24 @@ const NO_VALUE = "—";
 
 // The tracks of the Metas artboard, in order.
 const WIDTHS = {
-  goal: "minmax(160px, 1fr)",
-  progress: "110px",
-  pace: "190px",
-  saved: "112px",
-  remaining: "112px",
-  targetDate: "84px",
+  goal: "minmax(140px, 1fr)",
+  progress: "96px",
+  pace: "160px",
+  saved: "104px",
+  target: "104px",
+  targetDate: "100px",
   contribute: "96px",
-  menu: "36px",
+  menu: "44px",
 } as const;
 
 // The four states the ritmo column reads as, derived from figures the server
 // already derived — never stored (RNF-07).
 type Pace = "reached" | "noDate" | "behind" | "onTrack";
 
-function paceOf(goal: GoalProgress): Pace {
+function paceOf(goal: GoalProgress, today: string): Pace {
   if (goal.reachedTarget) return "reached";
   if (goal.targetDate === null) return "noDate";
-  return goal.behindPace ? "behind" : "onTrack";
+  return goal.behindPace || goalPastDue(goal, today) ? "behind" : "onTrack";
 }
 
 const PACE_LABEL = {
@@ -116,29 +117,9 @@ export function GoalsTable({
     return moneyText(cents, currency, locale);
   }
 
-  // The rows on screen, which is what the total row states: a page sums itself,
-  // and one running pair per currency, so no total adds two of them together
-  // (RF-124). With a single currency — every list until a goal settles
-  // elsewhere — each total cell draws the one figure it always did.
-  const totals = new Map<string, { savedCents: number; remainingCents: number }>();
-  for (const goal of rows) {
-    const running = totals.get(goal.currency) ?? {
-      savedCents: 0,
-      remainingCents: 0,
-    };
-    running.savedCents += goal.savedCents;
-    running.remainingCents += goal.remainingCents;
-    totals.set(goal.currency, running);
-  }
-  const totalRows = [...totals.entries()];
-  const single = totalRows.length === 1 ? totalRows[0] : null;
-  const singleTargetCents = single
-    ? single[1].savedCents + single[1].remainingCents
-    : 0;
-  const totalPct =
-    singleTargetCents > 0
-      ? Math.round((single![1].savedCents / singleTargetCents) * 100)
-      : 0;
+  const today = todayInBogota();
+  // Which currency a figure counts is said only when the list holds more than one.
+  const manyCurrencies = new Set(rows.map((goal) => goal.currency)).size > 1;
 
   const columns: DataColumn<GoalProgress>[] = [
     {
@@ -150,11 +131,11 @@ export function GoalsTable({
           <Text size="2" weight="medium" truncate>
             {goal.name}
           </Text>
-          {/* Which aportes the meta counts: the ones set aside in this one
-              currency and no other (RF-124). */}
-          <Text size="1" color="gray" truncate>
-            {tKey("planning.inCurrency", { currency: goal.currency })}
-          </Text>
+          {manyCurrencies && (
+            <Text size="1" color="gray" truncate>
+              {tKey("planning.inCurrency", { currency: goal.currency })}
+            </Text>
+          )}
           <OwnerMark foreignOwner={goal.foreignOwner} ownerName={goal.ownerName} />
         </Flex>
       ),
@@ -184,18 +165,15 @@ export function GoalsTable({
       // sort rather than opening one.
       sort: "asc",
       cell: (goal) => {
-        const pace = paceOf(goal);
+        const pace = paceOf(goal, today);
 
         return (
           <Flex align="center" gap="2" minWidth="0">
             <Badge color={PACE_COLOR[pace]} variant="soft" radius="full">
               {t(PACE_LABEL[pace])}
             </Badge>
-            {goal.requiredMonthlyCents === null ? (
-              <Text size="2" color="gray">
-                {NO_VALUE}
-              </Text>
-            ) : (
+            {/* A past date has no monthly pace left to name. */}
+            {goal.requiredMonthlyCents === null || goalPastDue(goal, today) ? null : (
               <Text size="2" color={pace === "behind" ? "amber" : "gray"}>
                 <Money
                   minor={goal.requiredMonthlyCents}
@@ -221,18 +199,14 @@ export function GoalsTable({
       ),
     },
     {
-      key: "remaining",
-      header: t("tableRemaining"),
-      width: WIDTHS.remaining,
+      key: "target",
+      header: t("tableTarget"),
+      width: WIDTHS.target,
       align: "end",
       numeric: true,
       cell: (goal) => (
         <Text color="gray">
-          <Money
-            minor={goal.remainingCents}
-            currency={goal.currency}
-            signed={false}
-          />
+          <Money minor={goal.targetAmountCents} currency={goal.currency} signed={false} />
         </Text>
       ),
     },
@@ -248,6 +222,8 @@ export function GoalsTable({
             ? format.dateTime(civilDateToDate(goal.targetDate), {
                 day: "numeric",
                 month: "short",
+                // A date that has passed, or falls in another year, says its year: bare, it reads as the next one.
+                ...(goalPastDue(goal, today) || goal.targetDate.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}),
               })
             : NO_VALUE}
         </Text>
@@ -336,50 +312,6 @@ export function GoalsTable({
       rowKey={(goal) => goal.id}
       empty={empty}
       columnGap="8px"
-      total={
-        rows.length > 0
-          ? [
-              <Text key="label" size="1" weight="bold" color="gray">
-                {t("tableTotal").toUpperCase()}
-              </Text>,
-              // A bar over two currencies is a percentage of nothing, so it is
-              // drawn only while the page counts one.
-              single ? (
-                <Progress
-                  key="progress"
-                  value={totalPct}
-                  aria-label={t("totalProgressLabel", {
-                    saved: figure(single[1].savedCents, single[0]),
-                    target: figure(singleTargetCents, single[0]),
-                    pct: totalPct,
-                  })}
-                />
-              ) : null,
-              null,
-              <Flex key="saved" direction="column" align="end">
-                {totalRows.map(([currency, sums]) => (
-                  <Money
-                    key={currency}
-                    minor={sums.savedCents}
-                    currency={currency}
-                    signed={false}
-                  />
-                ))}
-              </Flex>,
-              <Flex key="remaining" direction="column" align="end">
-                {totalRows.map(([currency, sums]) => (
-                  <Text key={currency} color="gray">
-                    <Money
-                      minor={sums.remainingCents}
-                      currency={currency}
-                      signed={false}
-                    />
-                  </Text>
-                ))}
-              </Flex>,
-            ]
-          : undefined
-      }
       footer={
         pageCount > 1 && (
           <TablePagination

@@ -70,3 +70,34 @@ test("nothing odd leaves the list empty, and every kind that exists is listed on
 
   assert.deepEqual(kinds, ["negative", "pocket", "inbox", "short", "reconcile"]);
 });
+
+test("fixItems lists a budget over or near its limit, a late goal, automatic movements and a repeated charge, and skips what is fine", () => {
+  const budget = (id: string, spentCents: number, over = false, near = false) => ({
+    id, name: id, categoryId: id, currency: "COP", limitCents: 100_000, spentCents, overThreshold: near, overspent: over,
+  });
+  const goal = (id: string, over: Partial<{ reachedTarget: boolean; behindPace: boolean; targetDate: string | null }>) => ({
+    id, name: id, currency: "COP", reachedTarget: false, behindPace: false, targetDate: null, remainingCents: 500, requiredMonthlyCents: null, ...over,
+  });
+  const items = fixItems({
+    accounts: [],
+    inboxCount: 0,
+    shortLoans: [],
+    staleCount: 0,
+    today: "2026-12-09",
+    budgets: [budget("fine", 10_000), budget("near", 90_000, false, true), budget("over", 130_000, true, true)],
+    goals: [goal("ok", {}), goal("slow", { behindPace: true }), goal("old", { targetDate: "2026-10-09" }), goal("done", { reachedTarget: true, behindPace: true })],
+    autoCount: 3,
+    autoRange: { start: "2026-12-01", endExclusive: "2027-01-01" },
+    repeated: [{ categoryId: "c1", categoryName: "Arriendo", count: 2, amountCents: 135_000_000, currency: "COP", month: "2026-12" }],
+    latePayments: [{ id: "p1", name: "Predial", amountCents: 42_000_000, dueOn: "2026-12-03", currency: "COP" }],
+  });
+
+  assert.deepEqual(
+    items.map((item) => (item.kind === "budget" ? `budget:${item.id}:${item.over}` : item.kind === "goal" ? `goal:${item.id}:${item.pastDue}` : item.kind)),
+    ["late", "budget:over:true", "budget:near:false", "repeat", "auto", "goal:slow:false", "goal:old:true"],
+  );
+  const auto = items.find((item) => item.kind === "auto");
+  assert.deepEqual(auto && auto.kind === "auto" ? [auto.from, auto.to] : null, ["2026-12-01", "2026-12-31"]);
+  const repeat = items.find((item) => item.kind === "repeat");
+  assert.deepEqual(repeat && repeat.kind === "repeat" ? [repeat.from, repeat.to] : null, ["2026-12-01", "2026-12-31"]);
+});

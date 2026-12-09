@@ -29,7 +29,7 @@ export function OwedToMeLine({ owed }: { owed: OwedCurrency[] }) {
   if (owed.length === 0) return null;
 
   return (
-    <Card>
+    <Card size="2">
       <Flex direction="column" gap="2">
         {owed.map((group) => (
           <Text key={group.currency} size="2" weight="medium">

@@ -8,6 +8,7 @@ import { addCivilDays, todayInBogota } from "@/lib/dates";
 import { listAccounts } from "@/db/queries/accounts";
 import type { AccountRow } from "@/db/queries/accounts";
 import { listScopedCategories } from "@/db/queries/categories";
+import { chartColor } from "@/lib/fund/glance";
 import type { ScopedCategoryNode } from "@/db/queries/categories";
 import { listCallerMembers } from "@/db/queries/group-members";
 import { callerGroupInfo } from "@/db/queries/groups";
@@ -138,7 +139,12 @@ export const getTransactionFormOptions = cache(
         institution: account.institution,
         internalPersonName: account.internalPersonName ?? null,
       })),
-      categories,
+      // A category stored with no colour wears the palette's, so no tile on a screen reads as switched off.
+      categories: categories.map((category) => ({
+        ...category,
+        color: category.color ?? chartColor(category.id),
+        children: category.children.map((child) => ({ ...child, color: child.color ?? chartColor(child.id) })),
+      })),
       labels,
       // Only members who have claimed a login can be a movement's creator (RF-25).
       members: activeMembers.flatMap((member) =>

@@ -167,8 +167,20 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
       title: title("transactions.detailTitle"),
     },
     { path: `/${LOCALE}/reports`, status: 200, title: title("reports.title") },
-    { path: `/${LOCALE}/reports/review`, status: 200, title: title("review.entry") },
-    { path: `/${LOCALE}/planning`, status: 200, title: title("planning.title") },
+    {
+      path: `/${LOCALE}/reports/review`,
+      status: 200,
+      title: title("reports.title"),
+      landsOn: `/${LOCALE}/reports`,
+      why: "«Revisar el mes» became a section of Reportes",
+    },
+    {
+      path: `/${LOCALE}/planning`,
+      status: 200,
+      title: title("upcoming.title"),
+      landsOn: `/${LOCALE}/planning/upcoming`,
+      why: "Planeación's hub was removed; it opens on «Lo que viene»",
+    },
     {
       path: `/${LOCALE}/planning/budgets`,
       status: 200,
@@ -218,7 +230,13 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
       landsOn: `/${LOCALE}/planning/upcoming`,
       why: "«Recurrentes» became «Lo que viene»",
     },
-    { path: `/${LOCALE}/settings`, status: 200, title: title("nav.settings") },
+    {
+      path: `/${LOCALE}/settings`,
+      status: 200,
+      title: title("accounts.title"),
+      landsOn: `/${LOCALE}/settings/accounts`,
+      why: "Ajustes is a sheet, so the old screen lands on Cuentas",
+    },
     {
       path: `/${LOCALE}/settings/accounts`,
       status: 200,
@@ -242,7 +260,9 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
     {
       path: `/${LOCALE}/settings/audit`,
       status: 200,
-      title: title("audit.title"),
+      title: title("accounts.title"),
+      landsOn: `/${LOCALE}/settings/accounts`,
+      why: "the audit trail has no screen",
     },
     {
       path: `/${LOCALE}/settings/data`,
@@ -254,22 +274,20 @@ function renderCases({ transactionId, debtAccountId }: HttpScope): RenderCase[] 
       status: 200,
       title: title("webhooks.title"),
     },
-    // 404 by design: the harness user leads no group (RF-55). The refusal is the
-    // shell layout's, not the page's — a `loading.tsx` fallback commits the
-    // response to 200 before any page under `(app)` runs, and the layout of that
-    // same segment is the last thing the boundary does not wrap. Asserting 200
-    // would make this transcript lie about the screen.
+    // The harness user leads no group (RF-55). The shell layout answers inside the app's own frame
+    // with a sentence and the way to make a fund, over a 200: a bare 404 left the person without a
+    // sidebar. The page's own title still names the route.
     {
       path: `/${LOCALE}/settings/members`,
-      status: 404,
-      title: title("metadata.title"),
-      why: "RF-55: no group, so the shell layout refuses the route",
+      status: 200,
+      title: title("members.title"),
+      why: "RF-364: no group, so the shell layout answers with its sentence",
     },
     {
       path: `/${LOCALE}/settings/group`,
-      status: 404,
-      title: title("metadata.title"),
-      why: "RF-55: no group, so the shell layout refuses the route",
+      status: 200,
+      title: title("group.title"),
+      why: "RF-364: no group, so the shell layout answers with its sentence",
     },
     // The same refusal one segment too low, and what it costs. `page.tsx` calls
     // `notFound()` for a movement it did not find, but by then the fallback has
@@ -703,10 +721,9 @@ async function webhookSuite(userId: string): Promise<WebhookSecrets> {
 }
 
 /**
- * What the audit viewer puts on the wire (RF-53). The webhook suite has just
- * written the newest rows in the log, so its credential and its delivery are on
- * the first page: the payload names both records and carries neither the token
- * hash nor the bank message their snapshot columns hold.
+ * The audit trail has no screen (RF-353): its old address lands on Cuentas. The webhook suite has
+ * just written the newest rows in the log, so what the address answers must carry neither the
+ * records it named nor the token hash and the bank message their snapshot columns hold.
  */
 async function auditPayloadSuite(
   cookie: string,
@@ -721,14 +738,16 @@ async function auditPayloadSuite(
   const named = [
     ["the credential", secrets.credentialId],
     ["the delivery", secrets.deliveryId],
-  ].filter(([, id]) => !body.includes(id));
+  ].filter(([, id]) => body.includes(id));
 
   assert(
-    next("the audit page carries the rows the webhook suite just wrote"),
-    response.status === 200 && named.length === 0,
-    named.length === 0
-      ? `it answered ${response.status} over ${body.length} bytes naming both records`
-      : `it answered ${response.status} without ${named.map(([what]) => what).join(" or ")}`,
+    next("the audit address answers Cuentas and names none of the rows the webhook suite just wrote"),
+    response.status === 200 &&
+      new URL(response.url).pathname === `/${LOCALE}/settings/accounts` &&
+      named.length === 0,
+    `it answered ${response.status} at ${new URL(response.url).pathname}${
+      named.length === 0 ? "" : ` naming ${named.map(([what]) => what).join(" and ")}`
+    }`,
   );
 
   // The literal secrets, never a column name: a projection that stops selecting
@@ -739,7 +758,7 @@ async function auditPayloadSuite(
   ].filter(([, secret]) => body.includes(secret));
 
   assert(
-    next("no audited snapshot rides the audit payload"),
+    next("no audited snapshot rides the audit address"),
     leaked.length === 0,
     leaked.length === 0
       ? "neither the token hash nor the message text appears in the response"
@@ -920,7 +939,7 @@ async function securityHeadersSuite(): Promise<void> {
     `it answered ${home.status}, missing ${missingHeaders(home).join(", ") || "nothing"}`,
   );
 
-  const refused = await probe(`/${LOCALE}/settings/members`, true);
+  const refused = await probe(`/${LOCALE}/no-such-page`, true);
   assert(
     next("a refused page (404) carries all four headers"),
     refused.status === 404 && missingHeaders(refused).length === 0,
@@ -954,17 +973,19 @@ async function pathnameHeaderSuite(): Promise<void> {
       headers: { cookie, "x-pathname": claimed },
     });
 
+  // As drawn text: the client messages carry every string, the sentence included, on every page.
+  const noFund = `>${title("common.noFundTitle")}<`;
   const refusedStill = await forged(`/${LOCALE}/settings/members`, `/${LOCALE}/inbox`);
   assert(
     next("a forged x-pathname does not lift the members refusal"),
-    refusedStill.status === 404,
+    refusedStill.status === 200 && (await refusedStill.text()).includes(noFund),
     `it answered ${refusedStill.status}`,
   );
 
   const servedStill = await forged(`/${LOCALE}/inbox`, `/${LOCALE}/settings/members`);
   assert(
     next("a forged x-pathname does not refuse the inbox"),
-    servedStill.status === 200,
+    servedStill.status === 200 && !(await servedStill.text()).includes(noFund),
     `it answered ${servedStill.status}`,
   );
 

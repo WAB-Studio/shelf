@@ -13,15 +13,9 @@ import {
   type DataSection,
 } from "@/components/ui";
 
-// The em dash a cell with nothing to name reads as in the desktop design, not a word a
-// translator would ever change.
-const NO_VALUE = "—";
-
 // The tracks of the Categorías artboard, in order.
 const WIDTHS = {
   category: "minmax(0, 1fr)",
-  kind: "108px",
-  subcategories: "150px",
   menu: "36px",
 } as const;
 
@@ -47,9 +41,9 @@ export type CategoryTableRow = {
 /**
  * The dense Categorías of the desktop design (RF-63):
  * one section per scope, personal and the group's, a subcategory drawn right
- * under its parent inside that same section and never the other. The count in
- * `subcategorías` is the query's own `childCount` (RF-63) — this table never
- * recomputes it from the rows it was handed.
+ * under its parent inside that same section and never the other. Neither the type
+ * nor the subcategory count is a column: the tab says the first and the rows
+ * under a parent say the second.
  */
 export function CategoriesTable<Row extends CategoryTableRow>({
   sections,
@@ -88,28 +82,6 @@ export function CategoriesTable<Row extends CategoryTableRow>({
             {row.name}
           </Text>
         </Flex>
-      ),
-    },
-    {
-      key: "kind",
-      header: t("tableKind"),
-      width: WIDTHS.kind,
-      cell: (row) => (
-        <Text size="2" color="gray">
-          {t(row.kind === "income" ? "kindIncome" : "kindExpense")}
-        </Text>
-      ),
-    },
-    {
-      key: "subcategories",
-      header: t("tableSubcategories"),
-      width: WIDTHS.subcategories,
-      align: "end",
-      numeric: true,
-      cell: (row) => (
-        <Text size="2" color="gray">
-          {row.childCount === null ? NO_VALUE : row.childCount}
-        </Text>
       ),
     },
     {
