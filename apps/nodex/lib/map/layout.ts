@@ -379,7 +379,8 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
 }
 
 /** A point's radius in layout units for a note with `degree` connections, as the map draws it. */
-export const pointRadius = (degree: number) => (12 + 5 * degree) / 2;
+// Grows with the square root of the links and stops at 22, so a hub that links to everything does not swallow its island.
+export const pointRadius = (degree: number) => Math.min(6 + 3 * Math.sqrt(degree), 22);
 
 
 /** An ellipse around each top-level folder's points, those of its subfolders included, every one of them inside it (RC-92). */
