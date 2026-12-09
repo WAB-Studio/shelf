@@ -572,30 +572,21 @@ export function MovementDetail({
           {/* Another member's movement is read here, never changed (RF-58). */}
           {!isAdjustment && !othersOwn && !movement.pocketCover && (
           <Flex gap="3">
-            <Flex asChild align="center" justify="center" gap="2" flexGrow="1">
-              <Button
-                type="button"
-                size="3"
-                variant={isUnreviewedGenerated ? "soft" : undefined}
-                color={isUnreviewedGenerated ? "gray" : undefined}
-                onClick={() => setEditOpen(true)}
-              >
-                <PencilIcon size={15} />
-                {t("edit")}
-              </Button>
-            </Flex>
-            <Flex asChild align="center" justify="center" gap="2" flexGrow="1">
-              <Button
-                type="button"
-                size="3"
-                variant="surface"
-                color="red"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2Icon size={15} />
-                {t("delete")}
-              </Button>
-            </Flex>
+            <Button
+              type="button"
+              size="3"
+              grow
+              variant={isUnreviewedGenerated ? "soft" : undefined}
+              color={isUnreviewedGenerated ? "gray" : undefined}
+              onClick={() => setEditOpen(true)}
+            >
+              <PencilIcon size={15} />
+              {t("edit")}
+            </Button>
+            <Button type="button" size="3" grow variant="surface" color="red" onClick={() => setDeleteOpen(true)}>
+              <Trash2Icon size={15} />
+              {t("delete")}
+            </Button>
           </Flex>
           )}
         </Flex>

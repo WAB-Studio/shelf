@@ -88,12 +88,12 @@ test("the labels screen renders a label with its usage counts", async ({
   await expect(
     shown
       .getByText(atCount(messages.labels.usageCount, 0), { exact: true })
-      .or(row.getByRole("cell").nth(2).getByText("0", { exact: true })),
+      .or(row.getByRole("cell").nth(1).getByText("0", { exact: true })),
   ).toBeVisible();
   await expect(
     shown
       .getByText(atCount(messages.labels.budgetCount, 0), { exact: true })
-      .or(row.getByRole("cell").nth(3).getByText("0", { exact: true })),
+      .or(row.getByRole("cell").nth(2).getByText("0", { exact: true })),
   ).toBeVisible();
 
   await fixtureSql`delete from labels where id = ${labelId}`;

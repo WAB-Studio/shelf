@@ -725,7 +725,7 @@ test.describe("paying a card", () => {
     await dialog.getByRole("button", { name: installments.paymentSaveCard, exact: true }).click();
     await expect(page.getByText(installments.paymentSaved, { exact: true })).toBeVisible();
 
-    await expect(page.getByText(/^Mínimo de .+ pagado$/).first()).toBeVisible();
+    await expect(page.getByText(debts.minimumPaidMonth, { exact: true }).first()).toBeVisible();
     const [paid] = await fixtureSql<{ cents: string }[]>`
       select amount_cents::text as cents from transactions where to_account_id = ${cardPayId}`;
     expect(Number(paid.cents)).toBe(PAY_MINIMUM_CENTS);
@@ -1660,6 +1660,12 @@ test.describe("a card in credit with a dollar purchase, and the next payment", (
         await seedFund([card]);
         await page.goto("/es/planning/debts");
         await expect(rowOf(page, card.name, card.id)).toBeVisible();
+
+        if (!laptop) {
+          // The phone's header draws the next payment as a line only when there is one (RF-342).
+          await expect(band(page).getByText(debts.tileNextPayment)).toHaveCount(0);
+          return;
+        }
 
         const label = band(page).getByText(debts.tileNextPayment, { exact: true }).first();
         await expect(label).toBeVisible();

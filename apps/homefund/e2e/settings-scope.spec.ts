@@ -126,12 +126,12 @@ test.describe("labels", () => {
     await expect(
       shown
         .getByText(atCount(messages.labels.usageCount, 1), { exact: true })
-        .or(personalRow.getByRole("cell").nth(2).getByText("1", { exact: true })),
+        .or(personalRow.getByRole("cell").nth(1).getByText("1", { exact: true })),
     ).toBeVisible();
     await expect(
       shown
         .getByText(atCount(messages.labels.usageCount, 0), { exact: true })
-        .or(groupRow.getByRole("cell").nth(2).getByText("0", { exact: true })),
+        .or(groupRow.getByRole("cell").nth(1).getByText("0", { exact: true })),
     ).toBeVisible();
   });
 });

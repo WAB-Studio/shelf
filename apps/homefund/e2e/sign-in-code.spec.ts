@@ -188,7 +188,8 @@ test.describe("the code step", () => {
     const { context, page } = await fresh(browser, baseURL!);
     try {
       await page.goto("/es/login");
-      await expect(page.getByText(ES.hint, { exact: true })).toBeVisible();
+      // The hint shares the gray note's line with «Por ahora se entra por invitación.» (RF-365).
+      await expect(page.getByText(ES.hint)).toBeVisible();
       await expect(page.getByRole("button", { name: ES.send, exact: true })).toBeVisible();
     } finally {
       await context.close();

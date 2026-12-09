@@ -226,7 +226,8 @@ test.describe("a loan with a plan of payments and a payer", () => {
     });
     try {
       await page.goto(`/es/planning/debts/${cardId}`);
-      await expect(page.getByRole("main").getByRole("heading", { name: messages.debts.settlement.title })).toBeVisible();
+      // «Compras en otra moneda» waits for the card's first purchase to settle (RF-346), so the card's own block is its statements.
+      await expect(page.getByRole("main").getByRole("heading", { name: messages.installments.statementsTitle })).toBeVisible();
       await expect(page.getByRole("main").getByRole("button", { name: messages.thirdPartyCredit.setUp })).toHaveCount(0);
     } finally {
       await asHarnessUser(async (tx) => {
