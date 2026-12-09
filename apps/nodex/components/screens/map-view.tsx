@@ -5,7 +5,6 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { saveLayout } from "@/app/actions/save-layout";
 import {
-  Brand,
   ButtonLink,
   CardLead,
   CardTitle,
@@ -110,7 +109,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         onSelect={setSelectedId}
         onDrop={drop}
       />
-      <MapTop brand={<Brand name={t("brand")} label={t("mark")} href="/" />}>
+      <MapTop>
         <MapSearch
           label={t("search")}
           value={query}

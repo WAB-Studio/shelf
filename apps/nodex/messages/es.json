@@ -102,8 +102,6 @@
     "empty": "Tu Nodex está vacío. Crea una nota o conecta a Claude para que empiece a recordar.",
     "createNote": "Crear una nota",
     "connectClaude": "Conectar a Claude",
-    "brand": "Nodex",
-    "mark": "Marca de Nodex",
     "canvas": "Mapa de notas. Arrastra un punto para moverlo; busca arriba para elegir una nota con el teclado.",
     "search": "Buscar o saltar a una nota",
     "searchNothing": "Nada con «{query}». Busca otra palabra o crea la nota.",

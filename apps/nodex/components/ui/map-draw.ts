@@ -1,5 +1,5 @@
 import type { MapEdge, MapNode } from "@/lib/map/graph";
-import { type Blob, blobs, type Positions } from "@/lib/map/layout";
+import { type Blob, blobs, pointRadius, type Positions } from "@/lib/map/layout";
 import { isDiaryFolder } from "@/lib/notes/diary";
 import { folderColour } from "./theme";
 
@@ -47,7 +47,7 @@ const rgba = (hex: string, alpha: number) => {
 export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
 
 /** A point's diameter: 12 plus 5 per connection (4 and 10 on the phone). */
-export const radiusOf = (node: MapNode, compact: boolean) => (compact ? 10 + 4 * node.degree : 12 + 5 * node.degree) / 2;
+export const radiusOf = (node: MapNode, compact: boolean) => (compact ? (10 + 4 * node.degree) / 2 : pointRadius(node.degree));
 
 /** A point's radius on screen, never under 3 px. */
 export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact">) => Math.max(radiusOf(node, scene.compact) * scene.view.k, 3);

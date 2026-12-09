@@ -11,13 +11,8 @@ export function MapStage({ children }: { children: ReactNode }) {
   return <div className={styles.stage}>{children}</div>;
 }
 
-export function MapTop({ brand, children }: { brand: ReactNode; children: ReactNode }) {
-  return (
-    <div className={styles.top}>
-      <div className={styles.brandSlot}>{brand}</div>
-      {children}
-    </div>
-  );
+export function MapTop({ children }: { children: ReactNode }) {
+  return <div className={styles.top}>{children}</div>;
 }
 
 type SearchProps = {

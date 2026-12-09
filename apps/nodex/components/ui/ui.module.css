@@ -196,11 +196,16 @@ a.brand:hover {
   overflow-wrap: anywhere;
 }
 
-/* A form that rides the bottom of the viewport, above the phone's bar. */
+/* A form that rides the bottom of the viewport, above the phone's bar; opaque, so the lines it passes over do not show through. */
 .docked {
   position: sticky;
   bottom: 96px;
   z-index: 5;
+}
+
+.docked .composer {
+  background: var(--cb-raised);
+  box-shadow: 0 -12px 24px rgba(11, 14, 19, 0.9);
 }
 
 .composer {
