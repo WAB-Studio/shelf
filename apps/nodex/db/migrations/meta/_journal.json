@@ -36,6 +36,20 @@
       "when": 1796822041969,
       "tag": "0004_unaccent_in_extensions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796822140542,
+      "tag": "0005_secret_reveals",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796822318124,
+      "tag": "0006_vault",
+      "breakpoints": true
     }
   ]
 }
