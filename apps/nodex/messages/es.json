@@ -8,9 +8,9 @@
     "today": "Hoy",
     "notes": "Notas",
     "map": "Mapa",
-    "claude": "Claude",
-    "export": "Exportar",
-    "nexus": "Nexus: todas las apps"
+    "nexus": "Nexus: todas las apps",
+    "changes": "Cambios",
+    "connections": "Conexiones"
   },
   "signIn": {
     "title": "Entrar",
@@ -62,7 +62,7 @@
     "web": "desde la web",
     "claude": "por Claude ({via})",
     "revoked": "llave revocada por exceso de lecturas ({via})",
-    "back": "Volver a Claude"
+    "back": "Volver a Conexiones"
   },
   "consent": {
     "title": "Conectar Claude",
@@ -89,10 +89,7 @@
     "invalid": "Esta solicitud de conexión no sirve. Vuelve a Claude e inténtalo de nuevo."
   },
   "export": {
-    "title": "Exportar",
-    "counts": "{notes, plural, one {# nota} other {# notas}}{folders, plural, =0 {} one { en # carpeta} other { en # carpetas}}",
-    "download": "Descargar .zip",
-    "empty": "No hay notas que exportar. Crea una nota y vuelve."
+    "download": "Descargar .zip"
   },
   "map": {
     "title": "Mapa",
@@ -252,13 +249,13 @@
       "subject": "Claude leyó el secreto «{label}» de tu Nodex",
       "body": "Claude leyó el secreto «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá).",
       "log": "Mira todas las lecturas aquí: {url}",
-      "footer": "Si no fuiste tú, revoca esa conexión en la página de Claude.",
+      "footer": "Si no fuiste tú, revoca esa conexión en Conexiones.",
       "summarySubject": "{count, plural, one {Claude leyó un secreto más de tu Nodex} other {Claude leyó # secretos más de tu Nodex}}",
       "summaryBody": "{count, plural, one {Se leyó un secreto más:} other {Se leyeron # secretos más:}}",
       "summaryLine": "• «{label}» de la nota «{note}» con «{via}», el {when} (hora de Bogotá)",
       "revokedSubject": "Revoqué la llave «{via}» de tu Nodex",
       "revokedBody": "Revoqué la llave «{via}»: intentó leer {count} secretos en {period}.",
-      "revokedFooter": "Esa llave ya no abre Nodex. Si era tuya, conecta Claude otra vez desde la página de Claude.",
+      "revokedFooter": "Esa llave ya no abre Nodex. Si era tuya, conecta Claude otra vez desde Conexiones.",
       "period": {
         "hour": "una hora",
         "day": "un día"

@@ -26,6 +26,7 @@ import {
   Toggle,
 } from "@/components/ui";
 import { folderCounts, type Graph } from "@/lib/map/graph";
+import { NEXUS_URL } from "@/lib/nexus";
 import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
@@ -117,7 +118,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         onSelect={setSelectedId}
         onDrop={drop}
       />
-      <MapTop brand={<Brand name={t("brand")} label={t("mark")} />}>
+      <MapTop brand={<Brand name={t("brand")} label={t("mark")} href={NEXUS_URL} />}>
         <MapSearch
           label={t("search")}
           hint={t("searchHint")}

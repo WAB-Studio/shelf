@@ -33,9 +33,10 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const filter = parseNoteFilter(params);
   const moved = Array.isArray(params.movida) ? params.movida[0] : params.movida;
-  const [nav, t, format, facets, notes, trashedTitle] = await Promise.all([
+  const [nav, t, tExport, format, facets, notes, trashedTitle] = await Promise.all([
     getTranslations("nav"),
     getTranslations("notes"),
+    getTranslations("export"),
     getFormatter(),
     readFacets(),
     filter.q ? searchNotes(filter) : readIndex(filter),
@@ -96,6 +97,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
         meta={t("count", { count: notes.length })}
         actions={
           <>
+            <ButtonLink download href="/exportar/descargar">{tExport("download")}</ButtonLink>
             <ButtonLink href="/papelera">{t("trash")}</ButtonLink>
             <ButtonLink solid href="/notas/nueva">{t("newNote")}</ButtonLink>
           </>

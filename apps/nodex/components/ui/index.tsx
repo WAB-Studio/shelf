@@ -55,13 +55,15 @@ export function Mark({ label, size = 28 }: { label: string; size?: number }) {
   );
 }
 
-export function Brand({ name, label }: { name: string; label: string }) {
-  return (
-    <div className={styles.brand}>
+// The mark and the name; with `href` they are a link out of the app.
+export function Brand({ name, label, href }: { name: string; label: string; href?: string }) {
+  const content = (
+    <>
       <Mark label={label} />
       {name}
-    </div>
+    </>
   );
+  return href ? <a href={href} className={styles.brand}>{content}</a> : <div className={styles.brand}>{content}</div>;
 }
 
 // A reading screen's column: Hoy, Notas, Claude.
@@ -235,18 +237,26 @@ export function Dock({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-// An icon button, 44 square, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app.
-export function DockLink({ href, label, icon, current, desktopOnly, external }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean }) {
+// An icon over its 11px label, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app and
+// `hideLabel` keeps the name for a screen reader alone.
+export function DockLink({ href, label, icon, current, desktopOnly, external, hideLabel }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean; hideLabel?: boolean }) {
+  const className = join(styles.dockLink, desktopOnly && styles.notOnPhone);
+  const content = (
+    <>
+      {icon}
+      {hideLabel ? null : <span className={styles.dockLabel}>{label}</span>}
+    </>
+  );
   if (external) {
     return (
-      <a href={href} aria-label={label} title={label} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
-        {icon}
+      <a href={href} aria-label={hideLabel ? label : undefined} title={label} className={className}>
+        {content}
       </a>
     );
   }
   return (
-    <Link href={href} aria-label={label} title={label} aria-current={current ? "page" : undefined} className={join(styles.dockLink, desktopOnly && styles.notOnPhone)}>
-      {icon}
+    <Link href={href} aria-label={hideLabel ? label : undefined} aria-current={current ? "page" : undefined} className={className}>
+      {content}
     </Link>
   );
 }

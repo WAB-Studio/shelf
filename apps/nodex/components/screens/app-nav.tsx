@@ -2,28 +2,28 @@
 
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarDays, Download, FileText, LayoutGrid, Network, Sparkles } from "lucide-react";
+import { CalendarDays, FileText, History, Network, Plug } from "lucide-react";
 
-import { Dock, DockLink } from "@/components/ui";
+import { Dock, DockLink, Mark } from "@/components/ui";
 import { NEXUS_URL } from "@/lib/nexus";
 
-// Hoy, Notas, Mapa, Claude, Exportar, then Nexus: the dock from 700, the bottom bar under it without «Exportar».
+// Hoy, Notas, Cambios, Mapa, Conexiones, each with its label; the mark above them leaves for Nexus (desktop only).
 export function AppNav() {
   const t = useTranslations("nav");
   const path = usePathname();
   const links = [
     { href: "/hoy", label: t("today"), icon: <CalendarDays size={20} /> },
     { href: "/notas", label: t("notes"), icon: <FileText size={20} /> },
+    { href: "/cambios", label: t("changes"), icon: <History size={20} /> },
     { href: "/", label: t("map"), icon: <Network size={20} /> },
-    { href: "/claude", label: t("claude"), icon: <Sparkles size={20} /> },
-    { href: "/exportar", label: t("export"), icon: <Download size={20} />, desktopOnly: true },
+    { href: "/claude", label: t("connections"), icon: <Plug size={20} /> },
   ];
   return (
     <Dock label={t("label")}>
+      <DockLink href={NEXUS_URL} label={t("nexus")} icon={<Mark label={t("nexus")} size={26} />} external desktopOnly hideLabel />
       {links.map((link) => (
         <DockLink key={link.href} {...link} current={link.href === "/" ? path === "/" : path === link.href || path.startsWith(`${link.href}/`)} />
       ))}
-      <DockLink href={NEXUS_URL} label={t("nexus")} icon={<LayoutGrid size={20} />} external />
     </Dock>
   );
 }

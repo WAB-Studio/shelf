@@ -10,7 +10,7 @@ import { agoUnit } from "@/lib/notes/ago";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
-  return { title: t("claude") };
+  return { title: t("connections") };
 }
 
 // RC-17: the connections Claude reads and writes through, the connector address for claude.ai, and a key by hand.
@@ -22,7 +22,7 @@ export default async function ClaudePage() {
 
   return (
     <Stack>
-      <Title>{nav("claude")}</Title>
+      <Title>{nav("connections")}</Title>
       <Text>{t("intro")}</Text>
       {keys.length === 0 ? <Text>{t("none")}</Text> : null}
       {keys.map((key) => (
