@@ -248,7 +248,7 @@ Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
 - `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-07) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27). No API role executes them.
 
 Accent folding: `unaccent` is not `immutable`, so the generated `search` column calls an immutable wrapper
-pinned to `public.unaccent('public.unaccent', …)`; prove it with a probe that searches «cucuta».
+pinned to `extensions.unaccent('extensions.unaccent', …)`; prove it with a probe that searches «cucuta».
 
 ---
 
