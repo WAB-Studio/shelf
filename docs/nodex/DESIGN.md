@@ -58,8 +58,9 @@ ui»), B on its own (light, pills) and C (editorial).
     «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
-- **Lines.** Soft curves (a quadratic with a slight bend), 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to
-  a pending link dashed amber.
+- **Lines** (RC-96). Inside an island: soft curves (a quadratic with a slight bend), 1 px `#3A4A60`. Between two top-level islands:
+  one bundle from centre to centre, `#3A4A60` at 35 % (15 % while a note is chosen), 1.5 px plus 1.6 per doubling of its links, 9 px
+  at most. The selected note's lines, across islands too, 2 px teal; a line to a pending link dashed amber.
 - **Islands** (always drawn; nested by folder, see **Levels**): a rounded blob behind each top-level folder's points, its subfolders' included, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
   in capitals, only the folder's last segment and no count («EDNET»), sits just above the blob's top, never outside the free area

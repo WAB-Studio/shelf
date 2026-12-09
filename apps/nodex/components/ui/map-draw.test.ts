@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { buildGraph } from "@/lib/map/graph";
 import { blobs, layout } from "@/lib/map/layout";
-import { clipTitle, depthAlpha, fitView, folderLevels, islandName, mapInsets, placeLabels, pointAlpha, type Scene, titleLimit } from "./map-draw";
+import { bundleWidth, clipTitle, depthAlpha, islandBundles, fitView, folderLevels, islandName, mapInsets, placeLabels, pointAlpha, type Scene, titleLimit } from "./map-draw";
 
 // A person's real map: twelve notes in seven folders, one pending link.
 const NOTES = [
@@ -121,4 +121,24 @@ test("at the fit no subfolder is labelled", () => {
   const s = scene(1200, 800);
   const { groups } = placeLabels(ctx, { ...s, fitK: s.view.k }, new Set());
   assert.ok(groups.every((g) => !g.folder.includes("/")));
+});
+
+test("links between two islands become one bundle that counts them; links inside an island and pending ones make none", () => {
+  const bundles = islandBundles(graph.nodes, graph.edges, positions);
+  const key = (b: { from: string; to: string }) => [b.from, b.to].sort().join("|");
+  const keys = bundles.map(key);
+  assert.equal(new Set(keys).size, keys.length, "one bundle per pair of islands");
+  assert.ok(bundles.every((bundle) => bundle.from !== bundle.to));
+  const crossing = graph.edges.filter((edge) => !edge.pending).filter((edge) => {
+    const island = (id: string) => (graph.nodes.find((node) => node.id === id)?.folder ?? "").split("/")[0];
+    return island(edge.from) !== island(edge.to);
+  });
+  assert.equal(bundles.reduce((sum, bundle) => sum + bundle.count, 0), crossing.length);
+  const equipos = bundles.find((bundle) => key(bundle) === "|Equipos");
+  assert.ok(equipos && equipos.count >= 2, "the root and Equipos share several links");
+});
+
+test("a bundle widens with its links and stops at 9", () => {
+  assert.ok(bundleWidth(1) < bundleWidth(4));
+  assert.equal(bundleWidth(10_000), 9);
 });

@@ -246,6 +246,11 @@ model does not stop a second.
   further down at 1.9 times the one before; the titles grow with the square of the zoom. The selected note always has its title and
   its folder chain is named and drawn at any zoom. The phone has the same levels. Asked by the user 2026-12-09: «cuando estamos
   viendo el general no se vea tanta data».
+- [x] **RC-96** Links between two top-level islands are drawn as one bundle from island to island, wider the more links it
+  carries (log scale, 9 px at most); inside an island each link keeps its own line. The chosen note's links are all drawn, across
+  islands too, and the bundles dim while a note is chosen. A pending link keeps its own dashed line. A point grows with the square
+  root of its links and stops at 22 (17 on the phone). Chosen by the user 2026-12-09 among five drawn options («3»), after «la forma
+  de enlazar todo» on a map where «Inicio» links to every note.
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.
