@@ -31,3 +31,7 @@ test("the page drops a folder no note can have and the tools refuse it, both fro
   assert.deepEqual(parseNoteFilterStrict({ q: "x".repeat(201) }), { invalid: "q" });
   assert.deepEqual(parseNoteFilterStrict({ folder: "Compras / Teclado" }), { q: "", folder: "Compras/Teclado", tag: "" });
 });
+
+test("a tag that does not start with a letter is no tag (RC-52)", () => {
+  assert.deepEqual(parseNoteFilter({ tag: "#1044" }), { q: "", folder: "", tag: "" });
+});

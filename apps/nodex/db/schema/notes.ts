@@ -11,7 +11,7 @@ const forbiddenInTitle = sql.raw(String.raw`'\/:*?"<>|#^[]'`);
 const forbiddenInFolder = sql.raw(String.raw`'\:*?"<>|#^[]'`);
 
 // A person's note (RC-01). Written only by the definer functions of 0000; the three derived columns are
-// computed by the database from `title` and `body` and nobody writes them (RC-03, RC-05, RC-51).
+// computed by the database from `title` and `body` and nobody writes them (RC-03, RC-52, RC-51).
 export const notes = nodex.table(
   "notes",
   {

@@ -273,10 +273,10 @@ test("a title is unique ignoring case but not accents, and a rename onto a live 
   assert.equal((await rowOf(ana, cafe.id)).title, "Cafe", "the refused rename left the note as it was");
 });
 
-test("links and tags are derived from the body and nobody writes them (RC-03, RC-05)", async () => {
+test("links and tags are derived from the body and nobody writes them (RC-03, RC-52)", async () => {
   const body = [
     "# Perfil",
-    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción.",
+    "Hola #Equipo y #equipo, también #proyecto/alfa-1 y [[Otra#Sección]], [[otra]] y [[Café|con leche]] y [[ Espacios ]]. Y #canción. PR #1044, color #141414, #2ea7ff y #278-.",
     "`#enCodigo` y `[[EnCodigo]]` y texto#pegado y http://x.com/#ancla",
     "```",
     "#enBloque [[EnBloque]]",

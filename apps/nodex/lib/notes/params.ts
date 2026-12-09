@@ -7,7 +7,7 @@ const tagSchema = z
   .string()
   .trim()
   .transform((tag) => tag.replace(/^#/, "").toLowerCase())
-  .pipe(z.string().regex(/^[\p{L}\p{N}_/-]*$/u).max(100_000));
+  .pipe(z.string().regex(/^(?:\p{L}[\p{L}\p{N}_/-]*)?$/u).max(100_000));
 
 const querySchema = z.string().trim().max(200);
 
