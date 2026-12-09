@@ -456,6 +456,7 @@
 
 .listRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
@@ -464,6 +465,6 @@
 }
 
 .grow {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
 }

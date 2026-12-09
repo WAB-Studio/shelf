@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { Minus, Plus, Scan } from "lucide-react";
 
 import type { MapEdge, MapNode } from "@/lib/map/graph";
-import { layout, type Point, type Positions } from "@/lib/map/layout";
+import type { Point, Positions } from "@/lib/map/layout";
 import { drawScene, fitView, hitTest, mapInsets, type Scene, type View } from "./map-draw";
 import styles from "./map.module.css";
 
@@ -186,19 +186,4 @@ export function MapCanvas(props: MapCanvasProps) {
       </div>
     </div>
   );
-}
-
-/** A note and its neighbours, their islands behind (RC-35). A still picture: the screen around it opens the note. */
-export function LocalMap({ label, nodes, edges, selectedId, rootName }: { label: string; nodes: MapNode[]; edges: MapEdge[]; selectedId: string; rootName: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const positions = useMemo(() => layout({ nodes, edges }), [nodes, edges]);
-  const redraw = () => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const { width, height } = canvas.getBoundingClientRect();
-    paint(canvas, { nodes, edges, positions, selectedId, groups: true, rootName, view: fitView(nodes, positions, width, height, 40) });
-  };
-  useSized(ref, redraw);
-  useEffect(redraw);
-  return <canvas ref={ref} className={styles.local} role="img" aria-label={label} />;
 }

@@ -138,14 +138,8 @@
     "noneYet": "Todavía no hay notas.",
     "noMatch": "Nada con \"{query}\". Busca otra palabra o crea la nota.",
     "noneHere": "Ninguna nota con esos filtros.",
-    "connections": "{count, plural, one {# conexión} other {# conexiones}}",
-    "listMeta": "{connections} · {when}",
     "trash": "Papelera",
     "count": "{count, plural, one {# nota} other {# notas}}",
-    "related": "{count, plural, =0 {Conectadas} other {Conectadas · #}}",
-    "noRelated": "Esta nota no enlaza a otra ni otra la enlaza todavía.",
-    "sameFolder": "Más en {folder}",
-    "allNotes": "Ver todas las notas",
     "seeAll": "Ver las {count} de {folder}"
   },
   "today": {
@@ -181,11 +175,6 @@
     "rename": "Renombrar",
     "move": "Mover",
     "trash": "Mover a la papelera",
-    "localMap": "Mapa local",
-    "openInMap": "Abrir en el mapa",
-    "localMapLabel": "Mapa local de la nota",
-    "backlinks": "Enlazan aquí · {count}",
-    "noBacklinks": "Ninguna nota enlaza aquí todavía.",
     "conflict": "Esta nota cambió mientras la editabas — desde {from}, {when}.",
     "mine": "Tu versión",
     "theirs": "La de ahora",
@@ -213,7 +202,18 @@
     "moveDo": "Mover",
     "done": "Listo",
     "root": "Raíz",
-    "folderDiffers": "La de ahora está en la carpeta «{folder}» y la tuya en «{mine}». Si te quedas con la tuya, la nota sigue en «{folder}»."
+    "folderDiffers": "La de ahora está en la carpeta «{folder}» y la tuya en «{mine}». Si te quedas con la tuya, la nota sigue en «{folder}».",
+    "neighbours": "{count, plural, =0 {Vecinos} other {Vecinos · #}}",
+    "noNeighbours": "Esta nota no enlaza a otra ni otra la enlaza todavía.",
+    "direction": {
+      "out": "Esta nota enlaza a ella",
+      "in": "Ella enlaza a esta nota",
+      "both": "Se enlazan entre sí"
+    },
+    "tags": "Etiquetas de la nota",
+    "trashed": "«{title}» · Movida a la papelera",
+    "undo": "Deshacer",
+    "undoFailed": "No se pudo deshacer. Búscala en la papelera."
   },
   "newNote": {
     "title": "Nueva nota",
@@ -314,7 +314,9 @@
       "openFailed": "No se pudo abrir el secreto con esta bóveda.",
       "vaultExists": "Ya tienes una bóveda. Recarga la página y desbloquéala.",
       "failed": "No se pudo. Prueba otra vez."
-    }
+    },
+    "more": "Más acciones de «{label}»",
+    "add": "Agregar secreto"
   },
   "problems": {
     "titleEmpty": "Escribe un título.",

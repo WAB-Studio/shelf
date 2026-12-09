@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { TrashedNotice } from "@/components/screens/trashed-notice";
 import { ButtonLink, Chip, Chips, EmptyState, folderColour, NoteGroup, NoteRow, Page, PageHeader, SearchBar, Stack, Text } from "@/components/ui";
 import { agoUnit } from "@/lib/notes/ago";
 import { excerpt } from "@/lib/notes/excerpt";
+import { readTrashedTitle } from "@/lib/notes/note-queries";
 import { parseNoteFilter, type NoteFilter } from "@/lib/notes/params";
 import { readFacets, readIndex, searchNotes, type IndexEntry } from "@/lib/notes/queries";
 
@@ -28,13 +30,16 @@ function href(filter: NoteFilter, change: Partial<NoteFilter>): string {
 
 // RC-28: search, the filters, then the notes by folder, newest first inside each.
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const filter = parseNoteFilter(await searchParams);
-  const [nav, t, format, facets, notes] = await Promise.all([
+  const params = await searchParams;
+  const filter = parseNoteFilter(params);
+  const moved = Array.isArray(params.movida) ? params.movida[0] : params.movida;
+  const [nav, t, format, facets, notes, trashedTitle] = await Promise.all([
     getTranslations("nav"),
     getTranslations("notes"),
     getFormatter(),
     readFacets(),
     filter.q ? searchNotes(filter) : readIndex(filter),
+    moved ? readTrashedTitle(moved) : Promise.resolve(null),
   ]);
 
   const searching = filter.q !== "";
@@ -96,6 +101,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
           </>
         }
       />
+      {moved && trashedTitle !== null ? <TrashedNotice id={moved} title={trashedTitle} /> : null}
       <SearchBar action="/notas" label={t("search")} defaultValue={filter.q} keep={{ folder: filter.folder, tag: filter.tag }} />
       {facets.folders.length > 0 ? (
         <Chips label={t("folders")}>

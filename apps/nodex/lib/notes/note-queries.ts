@@ -110,3 +110,10 @@ export function readTrash(): Promise<TrashedNote[]> {
       .then((rows) => rows.map((row) => ({ id: row.id, title: row.title, folder: row.folder, deletedAt: new Date(row.deleted_at) }))),
   );
 }
+
+// RC-59: the title of one note in Papelera, for the notice that offers to undo moving it there; null when it is not there.
+export async function readTrashedTitle(id: string): Promise<string | null> {
+  if (!idSchema.safeParse(id).success) return null;
+  const [row] = await withNodexDb((tx) => tx.execute<{ title: string }>(sql`select k.title from nodex.notes k where k.id = ${id} and k.deleted_at is not null`));
+  return row?.title ?? null;
+}

@@ -137,9 +137,9 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
-export { BacklinkRow, Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
+export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, TagLinks, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
-export { LocalMap, MapCanvas } from "./map-canvas";
+export { MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, Figure, Figures, FolderChip, LegendChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapStats, MapTop, Toggle } from "./map-parts";
 
 // A link that looks like a button: `solid` is the teal primary, otherwise the quiet one; `pending` is the amber of a
