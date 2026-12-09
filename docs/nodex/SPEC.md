@@ -224,8 +224,9 @@ model does not stop a second.
 
 #### Map
 
-- [x] **RC-33** «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
-  the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
+- [x] **RC-69** *(successor of RC-33)* The map always draws each folder as an island behind its points, named and in its
+  colour; the layout pulls a folder's points together, so no two islands overlap. There is no toggle, no folder legend and
+  no count bar. Asked by the user 2026-12-09: «aca nada me sirve».
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
   enters next to the notes it links to.
@@ -309,6 +310,8 @@ model does not stop a second.
 
 ### Retired
 
+- [x] **RC-33** (retired 2026-12-09, successor RC-69) «Ver grupos», on by default, draws each folder as an island behind its points, named and in its colour;
+  the layout pulls a folder's points together, so no two islands overlap. «Solo vecinas» keeps the selected note and its neighbours.
 - [x] **RC-47** (retired 2026-12-09, successor RC-58) Every tool has a Spanish title and an annotation class: `read_index`,
   `search_notes`, `read_note`, `list_backlinks` and `read_secret` are read-only; `write_note`, `edit_note`,
   `rename_note` and `save_secret` overwrite (`destructiveHint: true`); `write_note` and `edit_note` answer the body

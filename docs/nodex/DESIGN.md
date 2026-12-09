@@ -50,19 +50,18 @@ ui»), B on its own (light, pills) and C (editorial).
   - right the **note card**, 340 wide: the folder chip in its colour, the title (Space Grotesk 26), the first lines,
     two figures («enlaza a», «la enlazan»), each linked note as a chip that selects it, «Guardada hace… · desde…»,
     «Abrir nota». A pending link's card says it has no note and offers «Crear "Título"» in amber;
-  - bottom left «Ver grupos» and «Solo vecinas» (toggles, teal ring when on), then one chip per folder with its colour
-    and count; bottom right «7 notas · 11 conexiones · 1 pendiente».
+  - no bar at the bottom: no toggles, no legend, no counts. The islands name the folders. Asked by the user 2026-12-09:
+    «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
 - **Lines.** Soft curves (a quadratic with a slight bend), 1 px `#3A4A60`; the selected note's lines 2 px teal; a line to
   a pending link dashed amber.
-- **Islands** («Ver grupos», on by default): a rounded blob behind each folder's points, the smoothed hull of the points
+- **Islands** (always drawn): a rounded blob behind each folder's points, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
   in capitals and the folder's count («DIARIO 2») sit on the blob near its top, at the first spot that hides no point
-  and no other label. Off, the points keep their colours. A note's title goes to the right of its point, else to the
+  and no other label. A note's title goes to the right of its point, else to the
   left, below, above or diagonally, and is left out when none is free; the most linked notes' titles are bold.
   (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
-- **«Solo vecinas»** keeps the selected note and its neighbours.
 - **Layout.** Points are placed by a force layout run in the browser, folder by folder, with air as in Obsidian: long
   links, points pushing each other well apart, and the islands packed with clear empty space between them so none
   meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
@@ -96,7 +95,7 @@ ui»), B on its own (light, pills) and C (editorial).
 
 ## Teléfono (under 700)
 
-- «Mapa» full screen with its islands, a «Grupos» toggle and search at the top.
+- «Mapa» full screen with its islands and search at the top.
 - Touching a point raises a sheet over the map: folder, title, counts, «Abrir nota».
 - A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the mark for Nexus is on the desktop's dock alone).
 - «Notas» and a note are one screen each; the margin sits under the body.

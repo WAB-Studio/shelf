@@ -261,7 +261,6 @@
 
 .linkChip:focus-visible,
 .linkChipPending:focus-visible,
-.toggle:focus-visible,
 .zoomButton:focus-visible {
   outline: 2px solid var(--cb-accent);
   outline-offset: 2px;
@@ -284,62 +283,15 @@
   pointer-events: auto;
 }
 
-.toggle {
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--cb-panel-edge);
-  border-radius: 18px;
-  background: rgba(23, 29, 38, 0.85);
-  color: var(--cb-ink);
-  font: inherit;
-  cursor: pointer;
-}
 
-.toggle[aria-pressed="true"] {
-  border-color: var(--cb-accent);
-  background: rgba(94, 234, 212, 0.14);
-}
 
-.legend {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--cb-panel-edge);
-  border-radius: 18px;
-  background: rgba(23, 29, 38, 0.85);
-  font-size: 13px;
-}
 
-.legendDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
 
-.legendCount {
-  color: var(--cb-muted);
-}
 
-.stats {
-  display: none;
-  color: var(--cb-muted);
-  font-size: 13px;
-}
 
-.notOnPhone {
-  display: none;
-}
 
 @media (min-width: 700px) {
-  .onPhone {
-    display: none;
-  }
 
-  .notOnPhone {
-    display: inline;
-  }
 
   .top {
     left: 104px;
@@ -401,14 +353,5 @@
     left: 104px;
     right: 32px;
     bottom: 28px;
-  }
-
-  .legend {
-    display: flex;
-  }
-
-  .stats {
-    display: block;
-    margin-left: auto;
   }
 }

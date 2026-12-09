@@ -114,27 +114,3 @@ export function MapBottom({ children }: { children: ReactNode }) {
 }
 
 // `short` is the phone's wording, where the bar is narrow.
-export function Toggle({ pressed, short, onClick, children }: { pressed: boolean; short?: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className={styles.toggle} aria-pressed={pressed} onClick={onClick}>
-      {short && <span className={styles.onPhone}>{short}</span>}
-      <span className={short ? styles.notOnPhone : undefined}>{children}</span>
-    </button>
-  );
-}
-
-// A folder of the legend: its colour and how many notes it holds.
-export function LegendChip({ folder, count, children }: { folder: string; count: number; children: ReactNode }) {
-  const colour = folderColour(folder);
-  return (
-    <span className={styles.legend}>
-      <span className={styles.legendDot} style={{ background: colour, boxShadow: `0 0 8px ${colour}` }} />
-      {children}
-      <span className={styles.legendCount}>{count}</span>
-    </span>
-  );
-}
-
-export function MapStats({ children }: { children: ReactNode }) {
-  return <span className={styles.stats}>{children}</span>;
-}
