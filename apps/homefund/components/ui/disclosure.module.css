@@ -1,0 +1,29 @@
+/* The summary meets the 44px floor and hides the browser's own marker for the chevron. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent-11);
+  font-size: 14px;
+  font-weight: 500;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  transition: transform 120ms ease;
+}
+
+.root[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.body {
+  padding-top: 4px;
+}

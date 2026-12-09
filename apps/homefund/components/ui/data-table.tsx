@@ -44,6 +44,7 @@ export function DataTable<Row>({
   footer,
   minWidth,
   columnGap,
+  asideInset,
 }: {
   label: string;
   // A head inside the frame, over the column headers: what this run of rows is
@@ -68,6 +69,9 @@ export function DataTable<Row>({
   // Space between two tracks, for a table whose end-aligned figure would
   // otherwise run into the column before it. Unset, the tracks abut.
   columnGap?: string;
+  // How far a band's `aside` stops short of the band's end, so a figure in it ends on the
+  // same edge as the column's figures when a trailing track (a row menu) sits after them.
+  asideInset?: string;
 }) {
   const groups: DataSection<Row>[] = sections ?? [
     { key: "rows", label: "", rows: rows ?? [] },
@@ -90,6 +94,7 @@ export function DataTable<Row>({
             "--data-table-columns": columns.map((c) => c.width).join(" "),
             ...(minWidth ? { "--data-table-min-width": minWidth } : {}),
             ...(columnGap ? { "--data-table-column-gap": columnGap } : {}),
+            ...(asideInset ? { "--data-table-aside-inset": asideInset } : {}),
           } as CSSProperties
         }
       >

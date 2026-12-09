@@ -15,6 +15,7 @@ import {
   Button,
   Callout,
   Card,
+  Disclosure,
   FilterField,
   Flex,
   Heading,
@@ -91,6 +92,8 @@ export function DataScreen({
   if (from) exportQuery.set("from", from);
   if (to) exportQuery.set("to", to);
   const query = exportQuery.toString();
+  // The one button says «todo» until the person narrows what it takes.
+  const narrowed = picked.length < entities.length || Boolean(from) || Boolean(to);
 
   const exportHref = `/${locale}/settings/data/export${query ? `?${query}` : ""}`;
   const templateHref = `/${locale}/settings/data/template`;
@@ -182,64 +185,71 @@ export function DataScreen({
     <Flex direction="column" gap="4">
       <ScreenHeader title={t("screen.title")} />
 
-      <Card>
-        <Flex direction="column" gap="4">
+      <Card size="2">
+        <Flex direction="column" gap="3">
           <Heading as="h2" size="3">{t("screen.exportHeading")}</Heading>
 
-          <Flex direction="column" gap="1">
-            <Text size="2" weight="medium" color="gray">
-              {t("screen.entitiesLabel")}
-            </Text>
-            <Flex direction="column" gap="2" mt="1">
-              {entities.map((entity) => (
-                <Text key={entity} as="label" size="2">
-                  {/* The label is what a finger lands on, and a switch is shorter
-                      than the floor; the row carries it for the pair. */}
-                  <TapTarget align="center" gap="2">
-                    <Switch
-                      checked={selected.has(entity)}
-                      onCheckedChange={(checked) => toggle(entity, checked)}
-                    />
-                    {t(`sheets.${entity}`)}
-                  </TapTarget>
+          <Flex>
+            <Button asChild>
+              <a href={exportHref}>
+                <Download size={16} />
+                {t(narrowed ? "screen.downloadPicked" : "screen.download")}
+              </a>
+            </Button>
+          </Flex>
+
+          <Disclosure summary={t("screen.exportChoose")}>
+            <Flex direction="column" gap="4">
+              <Flex direction="column" gap="1">
+                <Text size="2" weight="medium" color="gray">
+                  {t("screen.entitiesLabel")}
                 </Text>
-              ))}
+                <Flex direction="column" gap="2" mt="1">
+                  {entities.map((entity) => (
+                    <Text key={entity} as="label" size="2">
+                      {/* The label is what a finger lands on, and a switch is shorter
+                          than the floor; the row carries it for the pair. */}
+                      <TapTarget align="center" gap="2">
+                        <Switch
+                          aria-label={t(`sheets.${entity}`)}
+                          checked={selected.has(entity)}
+                          onCheckedChange={(checked) => toggle(entity, checked)}
+                        />
+                        {t(`sheets.${entity}`)}
+                      </TapTarget>
+                    </Text>
+                  ))}
+                </Flex>
+              </Flex>
+
+              <Flex gap="3" wrap="wrap">
+                <FilterField label={t("screen.rangeFrom")}>
+                  {(id) => (
+                    <DateInput
+                      filter
+                      id={id}
+                      value={from}
+                      onChange={(event) => setFrom(event.target.value)}
+                    />
+                  )}
+                </FilterField>
+                <FilterField label={t("screen.rangeTo")}>
+                  {(id) => (
+                    <DateInput
+                      filter
+                      id={id}
+                      value={to}
+                      onChange={(event) => setTo(event.target.value)}
+                    />
+                  )}
+                </FilterField>
+              </Flex>
             </Flex>
-          </Flex>
-
-          <Flex gap="3" wrap="wrap">
-            <FilterField label={t("screen.rangeFrom")}>
-              {(id) => (
-                <DateInput
-                  filter
-                  id={id}
-                  value={from}
-                  onChange={(event) => setFrom(event.target.value)}
-                />
-              )}
-            </FilterField>
-            <FilterField label={t("screen.rangeTo")}>
-              {(id) => (
-                <DateInput
-                  filter
-                  id={id}
-                  value={to}
-                  onChange={(event) => setTo(event.target.value)}
-                />
-              )}
-            </FilterField>
-          </Flex>
-
-          <Button asChild>
-            <a href={exportHref}>
-              <Download size={16} />
-              {t("screen.download")}
-            </a>
-          </Button>
+          </Disclosure>
         </Flex>
       </Card>
 
-      <Card>
+      <Card size="2">
         <Flex direction="column" gap="3">
           <Heading as="h2" size="3">{t("screen.templateHeading")}</Heading>
           <Text size="2" color="gray">
@@ -254,7 +264,7 @@ export function DataScreen({
         </Flex>
       </Card>
 
-      <Card>
+      <Card size="2">
         <Flex direction="column" gap="4">
           <Heading as="h2" size="3">{t("screen.importHeading")}</Heading>
           <Text size="2" color="gray">

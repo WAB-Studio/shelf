@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -13,7 +14,6 @@ import {
   EmptyState,
   Field,
   FieldControl,
-  FieldDescription,
   FieldError,
   FieldLabel,
   Flex,
@@ -91,14 +91,14 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
   const onActionError = useActionErrorToast();
 
   const [typed, setTyped] = useState<Record<string, string>>({});
-  // A card with a stored limit opens the helper with it already written.
+  // A card with a stored limit has it already written when the helper opens.
   const [cupos, setCupos] = useState<Record<string, Cupo>>(() =>
     Object.fromEntries(
       rows
         .filter((row) => row.kind === "liability" && row.creditLimitCents !== null)
         .map((row) => [
           row.id,
-          { open: true, total: amountToInput(row.creditLimitCents!, row.currency, locale), available: "" },
+          { open: false, total: amountToInput(row.creditLimitCents!, row.currency, locale), available: "" },
         ]),
     ),
   );
@@ -132,11 +132,9 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
   if (rows.length === 0) {
     return (
       <Flex direction="column" gap="4">
-        <ScreenHeader
-          title={t("reconcileAllTitle")}
-          back={{ href: "/settings/accounts", label: t("reconcileAllBack") }}
-        />
+        <ScreenHeader title={t("reconcileAllTitle")} />
         <EmptyState
+          align="start"
           variant="filtered"
           title={t("reconcileAllEmptyTitle")}
           description={t("reconcileAllEmptyDescription")}
@@ -155,6 +153,8 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
   const ready = rows.filter((row) => checks.get(row.id)?.ok);
   const invalid = rows.some((row) => checks.get(row.id)?.ok === false);
   const pending = reconcile.isPending;
+  // Said once above the list instead of on every card.
+  const allNever = rows.every((row) => row.never);
 
   function setFigure(id: string, value: string) {
     setRefusal(null);
@@ -191,10 +191,18 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
     <Flex direction="column" gap="4">
       <ScreenHeader
         title={t("reconcileAllTitle")}
-        meta={t("reconcileAllIntro")}
-        metaWraps
-        back={{ href: "/settings/accounts", label: t("reconcileAllBack") }}
+        actions={
+          <Button type="button" size="3" tap disabled={pending || invalid || ready.length === 0} onClick={submit}>
+            {pending && <Spinner />}
+            {pending ? t("reconcilePending") : t("reconcileAllSubmit", { count: ready.length })}
+          </Button>
+        }
       />
+
+      <Text size="2" color="gray">
+        {t(allNever ? "reconcileAllIntroNever" : "reconcileAllIntro")}
+        {rows.some((row) => row.kind === "liability") && ` ${t("reconcileAllLiabilityNote")}`}
+      </Text>
 
       <Flex direction="column" gap="3">
         {rows.map((row) => {
@@ -220,33 +228,35 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
           const refused = refusal?.accountId === row.id ? refusal.text : undefined;
 
           return (
-            <Card key={row.id}>
+            <Card key={row.id} size="2">
               <Flex direction="column" gap="3">
-                <Flex justify="between" align="start" gap="3">
+                <Flex direction={{ initial: "column", sm: "row" }} justify="between" align="start" gap="3">
                   <Flex direction="column" gap="1" minWidth="0">
-                    <Text size="3" weight="bold" truncate>
+                    <Text size="3" weight="bold">
                       {row.name}
                     </Text>
                     {parts.length > 0 && (
-                      <Text size="2" color="gray" truncate>
+                      <Text size="2" color="gray">
                         {parts.join(" · ")}
                       </Text>
                     )}
-                    <Text size="2" color="gray">
-                      {row.never
-                        ? t("reconcileAgeNever")
-                        : row.ageDays === 0
-                          ? t("reconcileAgeToday")
-                          : t("reconcileAgeDays", { days: row.ageDays })}
-                    </Text>
+                    {!allNever && (
+                      <Text size="2" color="gray">
+                        {row.never
+                          ? t("reconcileAgeNever")
+                          : row.ageDays === 0
+                            ? t("reconcileAgeToday")
+                            : t("reconcileAgeDays", { days: row.ageDays })}
+                      </Text>
+                    )}
                   </Flex>
-                  <Flex direction="column" align="end" gap="1">
+                  <Flex direction="column" align={{ initial: "start", sm: "end" }} gap="1">
                     <Text size="2" color="gray">
                       {t("reconcileDerived")}
                     </Text>
-                    {/* In the field's frame: a debt in what is owed, a card's credit below zero. */}
+                    {/* The ledger's own sign, as Cuentas draws it: a debt is negative. */}
                     <Money
-                      minor={liability ? -row.derivedCents : row.derivedCents}
+                      minor={row.derivedCents}
                       currency={row.currency}
                       tone="plain"
                       signed
@@ -277,9 +287,6 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
                       onChange={(event) => setFigure(row.id, event.target.value)}
                     />
                   </FieldControl>
-                  {liability && (
-                    <FieldDescription>{t(loan ? "reconcileAllHintLoan" : "reconcileAllHintLiability")}</FieldDescription>
-                  )}
                   <FieldError
                     errors={
                       check?.ok === false ? [{ message: tKey(check.messageKey as MessageKey) }] : undefined
@@ -300,6 +307,7 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
                       onClick={() => setCupos((current) => ({ ...current, [row.id]: { ...cupo, open: !cupo.open } }))}
                     >
                       {t("reconcileAllCupoToggle")}
+                      {cupo.open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
                     </Button>
                     {cupo.open && (
                       <Flex gap="3" wrap="wrap" width="100%">
@@ -376,17 +384,6 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
         })}
       </Flex>
 
-      {ready.length === 0 && !invalid && (
-        <Text size="2" color="gray">
-          {t("reconcileAllNeedOne")}
-        </Text>
-      )}
-      <Flex justify="end">
-        <Button type="button" size="3" tap disabled={pending || invalid || ready.length === 0} onClick={submit}>
-          {pending && <Spinner />}
-          {pending ? t("reconcilePending") : t("reconcileAllSubmit", { count: ready.length })}
-        </Button>
-      </Flex>
     </Flex>
   );
 }

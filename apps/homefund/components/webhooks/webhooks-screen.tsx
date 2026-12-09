@@ -253,7 +253,7 @@ export function WebhooksScreen({
               {visible.map((row) => {
                 const lines = defaultLines(row);
                 return (
-                  <Card key={row.id}>
+                  <Card key={row.id} size="2">
                     <Flex justify="between" align="start" gap="3">
                       <Flex direction="column" minWidth="0">
                         <Flex align="center" gap="2" wrap="wrap">
@@ -331,7 +331,7 @@ export function WebhooksScreen({
 
       {/* Shown even with no credential: a person reads what a delivery looks
           like before deciding to issue one. */}
-      <Card>
+      <Card size="2">
         <Flex direction="column" gap="4">
           <CopyField
             id="webhook-endpoint-url"
@@ -366,7 +366,7 @@ export function WebhooksScreen({
       <ScreenHeader title={t("title")} />
 
       {/* RF-251: the alerts are a check, not a connection; they speak only when something is wrong. */}
-      {(silentCount > 0 || neverCount > 0) && (
+      {(silentCount > 0 || (neverCount > 0 && cards.some((card) => stateOf(card.badge).connected))) && (
         <Callout.Root color="orange" id="alert-channels">
           <Callout.Icon>
             <Bell size={16} />
@@ -391,7 +391,7 @@ export function WebhooksScreen({
               name={card.name}
               description={t(`connections.about.${card.id}`)}
               connected={connected}
-              stateLabel={t(connected ? "connections.on" : "connections.notSet")}
+              stateLabel={t("connections.on")}
               detail={detail}
               action={t(connected ? "connections.open" : "connections.setup")}
               onAction={() => setSetup(card.id)}
@@ -400,7 +400,7 @@ export function WebhooksScreen({
         })}
       </Grid>
 
-      <Flex id="credentials" align="center" justify="between" gap="3" wrap="wrap">
+      <Flex id="credentials" align="center" gap="3" wrap="wrap">
         <Flex align="center" gap="2">
           <KeyRound size={16} />
           <Text size="2" color="gray">

@@ -1,7 +1,7 @@
 "use client";
 
 import { EllipsisVertical, Plus } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -22,7 +22,7 @@ import {
 import { OwedToMeSection } from "@/components/accounts/owed-to-me-section";
 import { CardLimitDialog } from "@/components/planning/card-limit-dialog";
 import { ReconcileDialog } from "@/components/accounts/reconcile-dialog";
-import { AccountDetail, AccountsTable, FreePartWarning, isCupoMissing, MissingCupoLine, PaidByLine, PocketShortfall, StaleCountLine } from "@/components/accounts/accounts-table";
+import { AccountDetail, AccountName, AccountsTable, FreePartWarning, isCupoMissing, MissingCupoLine, PaidByLine, PocketShortfall, StaleCountLine } from "@/components/accounts/accounts-table";
 import {
   Box,
   Button,
@@ -39,7 +39,6 @@ import {
   ScreenHeader,
   SegmentedControl,
   Separator,
-  StatTiles,
   Text,
 } from "@/components/ui";
 import type { AccountRow } from "@/db/queries/accounts";
@@ -47,7 +46,6 @@ import type { AccountPendingSettlement } from "@/db/queries/debt-statements";
 import type { OwedCurrency } from "@/lib/owed-to-me";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { freePartToShow } from "@/lib/account-detail";
-import { civilDateToDate } from "@/lib/dates";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { BASE_CURRENCY, type CurrencyCode } from "@/lib/currency";
 import type { ACCOUNT_SUBTYPES } from "@/lib/validation/account";
@@ -90,24 +88,12 @@ function sumByCurrency(rows: AccountRow[]): Figure[] {
     .sort((a, b) => a.currency.localeCompare(b.currency));
 }
 
-function mergeFigures(parts: { figures: Figure[]; sign: 1 | -1 }[]): Figure[] {
-  const totals = new Map<CurrencyCode, number>();
-  for (const { figures, sign } of parts) {
-    for (const { currency, cents } of figures) {
-      totals.set(currency, (totals.get(currency) ?? 0) + sign * cents);
-    }
-  }
-  return [...totals]
-    .map(([currency, cents]) => ({ currency, cents }))
-    .sort((a, b) => a.currency.localeCompare(b.currency));
-}
-
 // A debt reads with its minus, in a band as in its rows, and a card in the person's favour without one (RF-114, RF-318).
 function Figures({ figures }: { figures: Figure[] }) {
   // A kind with nothing in it still reads as zero, never a blank tile.
   const shown = figures.length > 0 ? figures : [{ currency: BASE_CURRENCY, cents: 0 }];
   return (
-    <Flex direction="column" gap="1" align="start">
+    <Flex direction="column" gap="1" align="end">
       {shown.map(({ currency, cents }) => (
         <Money key={currency} minor={cents} currency={currency} tone="plain" size="inherit" />
       ))}
@@ -120,6 +106,7 @@ export function AccountsScreen({
   groupName,
   pendingSettlements,
   archived,
+  canViewArchived,
   newSubtype,
   members,
   owed,
@@ -130,6 +117,8 @@ export function AccountsScreen({
   // Foreign estimates still unbilled on the asset accounts, every account's together.
   pendingSettlements: AccountPendingSettlement[];
   archived: boolean;
+  // Whether an archived account exists to look at: without one the Activas/Archivadas choice is not drawn.
+  canViewArchived: boolean;
   // The class a caller arrived asking to open, already validated by the page.
   newSubtype?: (typeof ACCOUNT_SUBTYPES)[number] | null;
   // The fund members a fund account can be held by (RF-181).
@@ -287,56 +276,9 @@ export function AccountsScreen({
     ];
   }
 
-  // «Lo que tengo» is the sum of the asset rows on screen, nothing hidden. What other people owe the person is the
-  // «Te deben» section below (a payer's credit and a friend «se le cobra» alike, RF-293): its own tile, so the net
-  // reads what is had, less what is owed, plus what is owed to the person, as the screen shows each.
-  function totalsOf(list: Section[]) {
-    const owedToMe = owed.map((group) => ({ currency: group.currency as CurrencyCode, cents: group.totalCents }));
-    const have = list.filter((x) => !x.owes).map((x) => ({ figures: x.figures, sign: 1 as const }));
-    // The sections carry a debt with its minus; the «Lo que debo» tile states what is owed, so it reads the magnitude.
-    const owe = list.filter((x) => x.owes).map((x) => ({ figures: x.figures, sign: -1 as const }));
-    return (
-      <StatTiles
-        tiles={[
-          { key: "have", label: t("kindAsset"), value: <Figures figures={mergeFigures(have)} /> },
-          { key: "owe", label: t("kindLiability"), value: <Figures figures={mergeFigures(owe)} /> },
-          ...(owedToMe.length === 0
-            ? []
-            : [{ key: "owed", label: tKey("owedToMe.title"), value: <Figures figures={owedToMe} /> }]),
-          {
-            key: "net",
-            label: t("netLabel"),
-            value: (
-              <Figures
-                figures={mergeFigures([
-                  ...have,
-                  { figures: owedToMe, sign: 1 as const },
-                  ...owe.map((x) => ({ ...x, sign: 1 as const })),
-                ])}
-              />
-            ),
-          },
-        ]}
-      />
-    );
-  }
-
   const deskSections = sectionsOf(filteredAccounts);
   const phoneSections = sectionsOf(accounts);
   const names = new Map(accounts.map((account) => [account.id, account.name]));
-
-  // The opening date is said on the first card that has it; a later card of the same date says only its figure.
-  const openingDated = new Set<string>();
-  const seenOn = new Set<string>();
-  for (const section of phoneSections) {
-    for (const part of splitByPlacement(section)) {
-      for (const account of part.rows) {
-        if (seenOn.has(account.initialBalanceOn)) continue;
-        seenOn.add(account.initialBalanceOn);
-        openingDated.add(account.id);
-      }
-    }
-  }
 
   const pendingFor = (account: AccountRow) =>
     pendingSettlements.filter((movement) => movement.accountId === account.id);
@@ -378,7 +320,6 @@ export function AccountsScreen({
         <Flex direction="column" gap="4">
           <ScreenHeader
             title={t("title")}
-            meta={t("listMeta", { count: filteredAccounts.length })}
             actions={
               !archived && (
                 <>
@@ -398,16 +339,18 @@ export function AccountsScreen({
           />
 
           <FilterBar>
-            <FilterSelect
-              label={t("statusLabel")}
-              value={archived ? "archived" : "active"}
-              onValueChange={onTabChange}
-              items={[
-                { value: "active", label: t("activeTab") },
-                { value: "archived", label: t("archivedTab") },
-              ]}
-              width={140}
-            />
+            {canViewArchived && (
+              <FilterSelect
+                label={t("statusLabel")}
+                value={archived ? "archived" : "active"}
+                onValueChange={onTabChange}
+                items={[
+                  { value: "active", label: t("activeTab") },
+                  { value: "archived", label: t("archivedTab") },
+                ]}
+                width={140}
+              />
+            )}
             {hasBothPlacements && (
               <FilterSelect
                 label={t("ownerLabel")}
@@ -450,8 +393,6 @@ export function AccountsScreen({
               />
             )}
           </FilterBar>
-
-          {!archived && deskSections.length > 0 && totalsOf(deskSections)}
 
           <AccountsTable
             stale={stale}
@@ -508,7 +449,7 @@ export function AccountsScreen({
           {/* The table has no room for a purchase list, so each account that has
               one gets the card's own section beneath it. */}
           {withPending.map((account) => (
-            <Card key={account.id}>
+            <Card key={account.id} size="2">
               <Flex direction="column" gap="3">
                 <Text weight="medium">{account.name}</Text>
                 <ForeignEstimates
@@ -535,23 +476,24 @@ export function AccountsScreen({
               ) : undefined
             }
           />
-          <SegmentedControl.Root
-            value={archived ? "archived" : "active"}
-            onValueChange={onTabChange}
-          >
-            <SegmentedControl.Item value="active">
-              {t("activeTab")}
-            </SegmentedControl.Item>
-            <SegmentedControl.Item value="archived">
-              {t("archivedTab")}
-            </SegmentedControl.Item>
-          </SegmentedControl.Root>
+          {canViewArchived && (
+            <SegmentedControl.Root
+              value={archived ? "archived" : "active"}
+              onValueChange={onTabChange}
+            >
+              <SegmentedControl.Item value="active">
+                {t("activeTab")}
+              </SegmentedControl.Item>
+              <SegmentedControl.Item value="archived">
+                {t("archivedTab")}
+              </SegmentedControl.Item>
+            </SegmentedControl.Root>
+          )}
 
           {accounts.length === 0 ? (
             emptyState
           ) : (
             <>
-              {!archived && totalsOf(phoneSections)}
               <Flex direction="column" gap="5">
                 {phoneSections.map((section) => (
                   <Flex key={section.key} direction="column" gap="3">
@@ -575,7 +517,6 @@ export function AccountsScreen({
                             account={account}
                             stale={stale.has(account.id)}
                             names={names}
-                            showOpeningDate={openingDated.has(account.id)}
                             archived={archived}
                             pending={pendingFor(account)}
                             onConfirm={setBilledTarget}
@@ -724,7 +665,6 @@ function AccountCard({
   account,
   stale,
   names,
-  showOpeningDate,
   archived,
   pending,
   onConfirm,
@@ -739,8 +679,6 @@ function AccountCard({
   account: AccountRow;
   stale: boolean;
   names: ReadonlyMap<string, string>;
-  // Whether the opening line carries its date: it does not repeat on every card.
-  showOpeningDate: boolean;
   archived: boolean;
   pending: AccountPendingSettlement[];
   onConfirm: (target: BilledTarget) => void;
@@ -754,7 +692,6 @@ function AccountCard({
 }) {
   const t = useTranslations("accounts");
   const tKey = useTranslations();
-  const format = useFormatter();
 
   // The query orders the settlement currency first (RF-121), so the lead figure
   // is the first entry and every other currency the account holds follows it.
@@ -763,13 +700,11 @@ function AccountCard({
   const freePart = freePartToShow(account.balances, account.totalBalances);
 
   return (
-    <Card>
+    <Card size="2">
       <Flex direction="column" gap="3">
       <Flex justify="between" align="start" gap="3">
         <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
-          <Text weight="medium">
-            {account.name}
-          </Text>
+          <AccountName account={account} />
           <AccountDetail account={account} />
           <PaidByLine account={account} />
           <FreePartWarning account={account} />
@@ -792,16 +727,11 @@ function AccountCard({
               and drawn as a magnitude it reads as money there is. */}
           <Flex direction="column" gap="1">
             {settlement && (
-              <Flex align="center" gap="1" wrap="wrap">
-                <Text size="2" color="gray">
-                  {t("balanceLabel")}
-                </Text>
-                <Money
-                  minor={settlement.balanceCents}
-                  currency={settlement.currency}
-                  tone="plain"
-                />
-              </Flex>
+              <Money
+                minor={settlement.balanceCents}
+                currency={settlement.currency}
+                tone="plain"
+              />
             )}
             {freePart && (
               <Flex align="center" gap="1" wrap="wrap">
@@ -826,25 +756,6 @@ function AccountCard({
                 })}
               </Text>
             ))}
-          </Flex>
-          <Flex align="center" gap="1" wrap="wrap">
-            <Text size="2" color="gray">
-              {t("openingBalanceLabel")}
-            </Text>
-            <Text size="2" color="gray">
-              {t.rich(showOpeningDate ? "openingBalanceRow" : "openingBalanceBare", {
-                amount: () => (
-                  <Money
-                    minor={account.initialBalanceCents}
-                    currency={account.settlementCurrency}
-                    tone="plain"
-                    size="inherit"
-                    signed={false}
-                  />
-                ),
-                date: format.dateTime(civilDateToDate(account.initialBalanceOn)),
-              })}
-            </Text>
           </Flex>
         </Flex>
         {/* Nothing here acts on another member's personal account. */}

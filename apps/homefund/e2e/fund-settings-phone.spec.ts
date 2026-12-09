@@ -2,8 +2,8 @@
  * «Ajustes del fondo» on the phone (RF-55, RF-154; board `AjustesFondoMiembroMovil` and
  * `AjustesSinFondoMovil`). Below `md`, every member of a
  * fund, leader or not, finds «Ajustes del fondo» as the FIRST row of the «Ajustes» list, on the
- * `/settings` screen and in the bottom bar's sheet, and it leads to `/es/settings/group`. A person with
- * no fund sees no such row. From `md` up no list offers it: the chevron beside the fund name owns it.
+ * bottom bar's sheet, after the rows that lead it (Planeación's four and Reportes), and it leads to
+ * `/es/settings/group`. A person with no fund sees no such row. From `md` up no list offers it: the chevron beside the fund name owns it.
  *
  * Rows are found by role and accessible name. The words are the product's own (`nav.fundSettings`),
  * the same ones the desktop chevron already carries. The first row is judged by order among the links
@@ -34,19 +34,12 @@ function isPhone(viewport: { width: number } | null | undefined): boolean {
   return viewport?.width === 360;
 }
 
-async function openScreen(page: Page): Promise<Locator> {
-  await page.goto("/es/settings");
-  const screen = page.getByRole("main");
-  await expect(screen.getByRole("link", { name: nav.planning, exact: true })).toBeVisible();
-  return screen;
-}
-
 async function openSheet(page: Page): Promise<Locator> {
   await page.goto("/es");
   await page.getByRole("button", { name: nav.settings, exact: true }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("link", { name: nav.planning, exact: true })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: nav.budgets, exact: true })).toBeVisible();
   return sheet;
 }
 
@@ -61,17 +54,23 @@ async function rows(surface: Locator): Promise<{ href: string | null; name: stri
   );
 }
 
-// The row that follows it is Planeación, on the screen and in the sheet alike.
-async function expectFirstRow(surface: Locator, second: string) {
+// Planeación's four and Reportes lead the sheet; «Ajustes del fondo» opens the list that follows them.
+async function expectFundRowAfterTheLead(surface: Locator) {
   const row = surface.getByRole("link", { name: nav.fundSettings, exact: true });
   await expect(row).toHaveCount(1);
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("href", GROUP_HREF);
 
   const list = await rows(surface);
-  expect(list[0]?.name).toBe(nav.fundSettings);
-  // The old first row is now second, so the new one is not merely somewhere in the list.
-  expect(list[1]?.name).toBe(second);
+  expect(list.slice(0, 6).map((one) => one.name)).toEqual([
+    nav.budgets,
+    nav.goals,
+    nav.upcoming,
+    nav.debts,
+    nav.reports,
+    nav.fundSettings,
+  ]);
+  expect(list[6]?.name).toBe(nav.accounts);
 }
 
 async function expectNoRow(surface: Locator) {
@@ -86,24 +85,11 @@ test.describe("at 360, a member of a fund", () => {
     await seedGroup();
   });
 
-  test("a plain member finds «Ajustes del fondo» first on the Ajustes screen and lands on the fund's settings @mobile", async ({
-    page,
-  }) => {
-    const screen = await openScreen(page);
-    await expectFirstRow(screen, nav.planning);
-
-    await screen.getByRole("link", { name: nav.fundSettings, exact: true }).click();
-    await expect(page).toHaveURL(GROUP_HREF);
-    await expect(
-      page.getByRole("heading", { name: messages.group.title }).first(),
-    ).toBeVisible();
-  });
-
-  test("a plain member finds it first in the bottom bar's sheet, which closes behind the tap @mobile", async ({
+  test("a plain member finds it in the bottom bar's sheet, which closes behind the tap @mobile", async ({
     page,
   }) => {
     const sheet = await openSheet(page);
-    await expectFirstRow(sheet, nav.planning);
+    await expectFundRowAfterTheLead(sheet);
 
     await sheet.getByRole("link", { name: nav.fundSettings, exact: true }).click();
     await expect(page).toHaveURL(GROUP_HREF);
@@ -117,16 +103,11 @@ test.describe("at 360, a person with no fund", () => {
     await clearGroup();
   });
 
-  test("sees no «Ajustes del fondo» and no «Miembros» on the screen or in the sheet @mobile", async ({
-    page,
-  }) => {
-    // The screen's list leads on Bandeja, the sheet's on Planeación.
-    for (const [open, first] of [[openScreen, nav.planning], [openSheet, nav.planning]] as const) {
-      const surface = await open(page);
-      await expectNoRow(surface);
-      await expect(surface.getByRole("link", { name: nav.members, exact: true })).toHaveCount(0);
-      // The list is still there: the first row is the one it always had.
-      expect((await rows(surface))[0]?.name).toBe(first);
-    }
+  test("sees no «Ajustes del fondo» and no «Miembros» in the sheet @mobile", async ({ page }) => {
+    const surface = await openSheet(page);
+    await expectNoRow(surface);
+    await expect(surface.getByRole("link", { name: nav.members, exact: true })).toHaveCount(0);
+    // The list is still there: Planeación's first screen still leads it.
+    expect((await rows(surface))[0]?.name).toBe(nav.budgets);
   });
 });

@@ -5,7 +5,6 @@ import { CircleAlertIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { LoginForm } from "@/components/auth/login-form";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { AppMark, Box, Callout, Card, Flex, Heading, Highlight, Text } from "@/components/ui";
 import { routing } from "@/i18n/routing";
 
@@ -51,10 +50,6 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
   return (
     <Flex asChild direction="column" flexGrow="1" p="4">
       <main>
-        {/* The theme works signed out (FLOWS §10). */}
-        <Flex justify="end" align="center" gap="2" py="2">
-          <ThemeSwitcher width="9.5rem" showText />
-        </Flex>
         <Flex direction="column" flexGrow="1" align="center" justify="center">
           <Box width="100%" maxWidth={{ initial: "24rem", md: "28rem" }}>
             <Flex direction="column" gap="4">
@@ -80,14 +75,9 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
               <Card>
                 <LoginForm next={firstValue(searchParams.next)} />
               </Card>
-              <Flex direction="column" gap="1">
-                <Text size="2" weight="medium" align="center">
-                  {t("auth.invitationOnly")}
-                </Text>
-                <Text size="2" color="gray" align="center">
-                  {t("auth.passwordlessHint")}
-                </Text>
-              </Flex>
+              <Text size="2" color="gray">
+                {t("auth.invitationOnly")} {t("auth.passwordlessHint")}
+              </Text>
             </Flex>
           </Box>
         </Flex>

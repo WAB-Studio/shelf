@@ -3,7 +3,7 @@
 import { EllipsisVertical, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { deleteLabelAction } from "@/app/actions/labels";
@@ -108,17 +108,16 @@ export function LabelsScreen({
   const personalRows: ManagedLabelRow[] = personal.map((row) => ({
     ...row,
     placement: "personal",
-    scopeLabel: t("placementPersonal"),
     canManage: true,
   }));
   const groupRows: ManagedLabelRow[] = group.map((row) => ({
     ...row,
     placement: "group",
-    scopeLabel: groupName ?? "",
     canManage: canManageGroup,
   }));
   const sections: DataSection<ManagedLabelRow>[] = [
-    { key: "personal", label: t("personalSection"), rows: personalRows },
+    // Alone, the caller's own set needs no band to say whose it is.
+    { key: "personal", label: hasGroup ? t("personalSection") : "", rows: personalRows },
     ...(groupName !== null
       ? [{ key: "group", label: groupName, rows: groupRows }]
       : []),
@@ -134,7 +133,9 @@ export function LabelsScreen({
 
   return (
     <Flex direction="column" gap="4">
-      <ScreenHeader title={t("title")} />
+      {/* One entry point for both scopes: the dialog itself offers the placement
+          choice a leader has and locks it for anyone else. */}
+      <ScreenHeader title={t("title")} actions={addButton("personal")} />
 
       {/* The laptop's dense table and the phone's cards: exactly one of the
           two is displayed at any width. */}
@@ -143,13 +144,12 @@ export function LabelsScreen({
             leader with no label anywhere still reaches the group's create path. */}
         <Flex direction="column" gap="5">
           <LabelSection
-            title={t("personalSection")}
+            title={hasGroup ? t("personalSection") : undefined}
             rows={personal}
             // A member who does not lead their group still governs their own
             // set, and their personal movements carry only personal labels.
             manageable
             note={personal.length === 0 ? t("emptyDescription") : undefined}
-            addButton={addButton("personal")}
             onEdit={(label) => setFormTarget({ placement: "personal", kind: label.kind, label })}
             onDelete={setDeleteTarget}
           />
@@ -159,7 +159,6 @@ export function LabelsScreen({
               rows={group}
               manageable={canManageGroup}
               note={canManageGroup ? undefined : t("leaderOnly")}
-              addButton={addButton("group")}
               onEdit={(label) => setFormTarget({ placement: "group", kind: label.kind, label })}
               onDelete={setDeleteTarget}
             />
@@ -169,9 +168,6 @@ export function LabelsScreen({
 
       <Box display={{ initial: "none", lg: "block" }}>
         <Flex direction="column" gap="3">
-          {/* One entry point for both scopes: the dialog itself offers the
-              placement choice a leader has and locks it for anyone else. */}
-          <Flex justify="end">{addButton("personal")}</Flex>
           <LabelsTable
             sections={sections}
             empty={
@@ -234,26 +230,23 @@ function LabelSection({
   rows,
   manageable,
   note,
-  addButton,
   onEdit,
   onDelete,
 }: {
-  title: string;
+  title?: string;
   rows: LabelManagementRow[];
   manageable: boolean;
   note?: string;
-  addButton: ReactNode;
   onEdit: (label: EditableLabel) => void;
   onDelete: (target: DeleteTarget) => void;
 }) {
   return (
     <Flex direction="column" gap="3">
-      <Flex justify="between" align="center" gap="3" wrap="wrap">
+      {title && (
         <Text size="2" weight="bold" color="gray">
           {title}
         </Text>
-        {manageable && addButton}
-      </Flex>
+      )}
       {note && (
         <Text size="2" color="gray">
           {note}
@@ -291,7 +284,7 @@ function LabelCard({
   const tKey = useTranslations();
 
   return (
-    <Card>
+    <Card size="2">
       <Flex justify="between" align="center" gap="3">
         <Flex align="center" gap="2" minWidth="0">
           {/* `color` is a nullable column; a row stored without one keeps its

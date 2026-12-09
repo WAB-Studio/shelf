@@ -259,8 +259,8 @@ Frequently skipped, and responsible for half the perceived quality:
 ## 10. Appearance
 
 The theme is light, dark, or whatever the system asks for (RF-54). It is chosen
-from the same header strip as the language, and it is remembered per device: the
-same person may read dark on their phone and light on their laptop.
+from the Ajustes sheet (the sidebar's row, the person's row and the phone's tab), never from
+the signed-out login, and it is remembered per device: the same person may read dark on their phone and light on their laptop.
 
 Unlike the language, it does not follow the user between devices, because
 "follow the system" is a property of the device.

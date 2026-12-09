@@ -1041,3 +1041,23 @@ Se construye con estas palabras, sin tablero previo.
 - Under the grid, one gray line with a key icon, «Credenciales y envío por API: N activas», and a ghost button «Ver
   credenciales» that reveals the credentials table or cards, «Crear credencial» and «Cómo enviar un movimiento».
 - Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.
+
+## Decisions of 2026-12-09: Ajustes and the frame, by the user («tanta basura suelta»)
+
+- Ajustes is one sheet, not a page. The sidebar's «Ajustes» row and the person's row at its foot open the same sheet, and
+  the phone's Ajustes tab opens it. `/settings` redirects to Cuentas. No entry point is listed in two places.
+- The sidebar under its rule holds Cuentas, Categorías, Etiquetas and «Ajustes». «Crear un fondo», Miembros, Conexiones,
+  Destinatarios and Datos live in the sheet. Every settings page marks one row; a page the three rows do not name marks
+  «Ajustes». At a height of 720 to 820 the column spends less on air and the rows tighten for a mouse, so the list and
+  «Registrar» both fit; a list that still outruns the column shows a shadow on its cut edge.
+- The phone's sheet leads with Presupuestos, Metas, Lo que viene, Deudas and Reportes, then a rule and the lists.
+- The person's row reads a name or the email before the «@», with «Ajustes y sesión» under it; it is never cut mid-word.
+- Auditoría is gone from the screens; its rows stay in the database.
+- A settings page's action sits in the title row. Cards share one inner padding. An empty state sits on the title's left
+  edge (`EmptyState align="start"`) with the button that fills it.
+- Cuentas: no tiles, no counter, no opening line on the card; «Estado» only when something is archived; a band's
+  subtotal ends on the balance column's edge (`DataTable asideInset`); a name opens its movements.
+- Categorías: name and menu only. Etiquetas: no «Ámbito» column. Both name a band only with a fund.
+- Datos: one «Exportar todo»; the switches and dates fold into `Disclosure`.
+- Conexiones: a badge only when connected; «Correos del banco» says it needs Windows and TimeLog.
+- Login: no theme selector, one left edge, one gray note.
