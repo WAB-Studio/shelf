@@ -61,13 +61,15 @@ export async function getWord(tx: Transaction, word: string) {
   ]);
   const forms = [...new Set([key, ...searches.map((search) => normaliseHeadword(search.text))])];
   const seen = new Set<string>();
-  const carrying = phrases.filter((phrase) => {
+  const carrying: { text: string; translation: string | null }[] = [];
+  for (const phrase of phrases) {
+    if (carrying.length === PHRASES_SHOWN) break;
     const id = phrase.text.trim().toLowerCase();
-    if (seen.has(id) || !splitAroundWord(phrase.text, forms).some((piece) => piece.hit)) return false;
+    if (seen.has(id) || !splitAroundWord(phrase.text, forms).some((piece) => piece.hit)) continue;
     seen.add(id);
-    return true;
-  });
-  return { word: key, found: searches.length > 0, searches: [...searches], phrases: carrying.slice(0, PHRASES_SHOWN) };
+    carrying.push(phrase);
+  }
+  return { word: key, found: searches.length > 0, searches, phrases: carrying };
 }
 
 export type Saved = { status: "ok"; word: string; sentence: boolean } | { status: "quota" | "retired" };
@@ -79,8 +81,10 @@ export type Saved = { status: "ok"; word: string; sentence: boolean } | { status
  * held it committed; a retired Claude device is left retired and the next save starts a new one.
  */
 export async function saveWord(tx: Transaction, userId: string, input: SaveWordInput): Promise<Saved> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}::text || ':sync-quota', 0))`);
-  const [slot] = await tx.execute<{ device_id: string; next_id: number }>(sql`
+  // Sent together, run in order on the one connection: the slot's snapshot is still taken after the lock.
+  const [, [slot]] = await Promise.all([
+    tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}::text || ':sync-quota', 0))`),
+    tx.execute<{ device_id: string; next_id: number }>(sql`
     with device as (
       select coalesce(
         (select device_id from reading.devices
@@ -92,7 +96,8 @@ export async function saveWord(tx: Transaction, userId: string, input: SaveWordI
       (select coalesce(max(local_id), 0) from reading.lookups l where l.user_id = ${userId} and l.device_id = device.device_id),
       (select coalesce(max(local_id), 0) from reading.lookup_tombstones t where t.user_id = ${userId} and t.device_id = device.device_id)
     )::int as next_id
-    from device`);
+    from device`),
+  ]);
   const rows = savedRows(input, slot.device_id, slot.next_id, Date.now());
   const upload = await writeUpload(tx, userId, slot.device_id, MCP_DEVICE_LABEL, rows);
   if (upload.status !== "ok") return upload;

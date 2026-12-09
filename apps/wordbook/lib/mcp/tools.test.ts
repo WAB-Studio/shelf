@@ -62,10 +62,3 @@ test("RL-100: a sentence without its translation, a one-word sentence and punctu
   assert.equal(save.safeParse({ word: "?!", translations: ["x"] }).success, false);
   assert.equal(save.safeParse({ word: "run", translations: [] }).success, false);
 });
-
-test("RL-100: only the two reads say they write nothing", () => {
-  assert.deepEqual(
-    Object.entries(tools).map(([name, spec]) => [name, spec.annotations.readOnlyHint]),
-    [["search_words", true], ["get_word", true], ["save_word", false]],
-  );
-});

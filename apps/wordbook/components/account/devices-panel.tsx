@@ -80,8 +80,9 @@ function DeviceRowItem({
   // The server formats in its own zone (UTC in production); the reader reads their own day.
   const timeZone = deviceZone();
   const { browser, platform } = parseLabel(row.label);
+  const isClaude = row.label === MCP_DEVICE_LABEL;
   const name =
-    row.label === MCP_DEVICE_LABEL
+    isClaude
       ? t("labelClaude")
       : browser && platform
         ? t("label", { browser: t(`browser.${browser}`), platform: t(`platform.${platform}`) })
@@ -138,7 +139,7 @@ function DeviceRowItem({
           <Text size="2">{t("confirmBody")}</Text>
           {isThisDevice && <Text size="2">{t("confirmBodyOwn")}</Text>}
           {/* Claude's saves live only in the copy: no record stays «here» when its device goes. */}
-          {isOnlyDevice && row.label !== MCP_DEVICE_LABEL && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
+          {isOnlyDevice && !isClaude && <Text size="2">{t("confirmBodyLastDevice")}</Text>}
           <Flex gap="2">
             <Button size="2" variant="soft" color="gray" onClick={onCancel}>
               {t("cancel")}

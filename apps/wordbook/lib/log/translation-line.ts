@@ -25,6 +25,11 @@ export function formatSenseTranslations(senses: readonly Sense[]): string {
   return cutTranslation([...unique].join(SEPARATOR));
 }
 
+/** Translations as the record stores them, one line cut to what it admits. */
+export function joinTranslations(items: readonly string[]): string {
+  return cutTranslation(items.join(SEPARATOR));
+}
+
 // A stored line back into its translations: the senses joined them with the same separator.
 export function splitTranslations(text: string): string[] {
   return text.split(SEPARATOR).filter((part) => part !== "");

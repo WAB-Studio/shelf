@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { normaliseHeadword } from "@/lib/dictionary/format";
 import { clampForRecord } from "@/lib/log/record-text";
-import { cutTranslation } from "@/lib/log/translation-line";
+import { cutTranslation, joinTranslations } from "@/lib/log/translation-line";
 import { LOOKUP_SCHEMA } from "@/lib/log/types";
 import { PHRASE_MAX_TOKENS, PHRASE_MIN_TOKENS } from "@/lib/query/classify";
 import type { SyncRow } from "@/lib/sync/protocol";
@@ -66,16 +66,17 @@ export type SaveWordInput = z.infer<typeof saveWordInput>;
 export function savedRows(input: SaveWordInput, deviceId: string, firstLocalId: number, at: number): SyncRow[] {
   const shared = { deviceId, at, rule: null, senses: 0, dictionaryReady: false, recordSchema: LOOKUP_SCHEMA, exampleEn: null, exampleEs: null };
   const word = collapsed(input.word);
+  const normalised = normaliseHeadword(word);
   const rows: SyncRow[] = [
     {
       ...shared,
       localId: firstLocalId,
       text: word,
-      normalised: normaliseHeadword(word),
+      normalised,
       kind: "word",
       outcome: "unlisted",
-      headword: normaliseHeadword(word),
-      translation: cutTranslation(input.translations.map(collapsed).join(", ")),
+      headword: normalised,
+      translation: joinTranslations(input.translations.map(collapsed)),
       origin: null,
       definition: input.definition === undefined ? null : clampForRecord(input.definition),
     },
