@@ -44,7 +44,7 @@ export function KeepSignedInSelect({ saved, width }: { saved: string; width?: Re
       disabled={isPending}
       label={t("label")}
       icon={isPending ? <Spinner /> : <TimerIcon size={16} />}
-      text={text(choice)}
+      text={t("shown", { choice: text(choice) })}
       width={width}
       showText
     >

@@ -1,6 +1,5 @@
 import type { PlannedPaymentRow } from "@/db/queries/planned-payments";
 import type { RecurringRuleRow } from "@/db/queries/recurring-rules";
-import type { RecurringCharge } from "@/db/queries/spending-patterns";
 import { addCivilDays, shiftMonth } from "@/lib/dates";
 import { scopedCategoryName, type ScopeMark } from "@/lib/fund/category-names";
 import type { CategoryScope } from "@/lib/fund/category-scope";
@@ -14,6 +13,8 @@ export type UpcomingCardDebt = {
   currency: string;
   totalCents: number | null;
   minimumCents: number | null;
+  // The period's minimum is already paid: the total still falls due on the day.
+  minimumPaid: boolean;
 };
 
 // A loan's next cuota (RF-308): the first one its schedule has not paid in full, or what its terms say, and what of it
@@ -32,7 +33,6 @@ export type UpcomingLoanDebt = {
 export type UpcomingItem =
   | { kind: "payment" | "income"; date: string; payment: PlannedPaymentRow }
   | { kind: "rule"; date: string; rule: RecurringRuleRow }
-  | { kind: "subscription"; date: string; charge: RecurringCharge }
   | { kind: "card"; date: string; debt: UpcomingCardDebt }
   | { kind: "loan"; date: string; debt: UpcomingLoanDebt };
 
@@ -43,40 +43,22 @@ const KIND_ORDER: Record<UpcomingItem["kind"], number> = {
   loan: 2,
   income: 3,
   rule: 4,
-  subscription: 5,
 };
 
-// A name read the way the subscription finder reads it: without case, accents, digits or punctuation.
-export function plainName(name: string | null): string {
-  return (name ?? "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
- * Every pending payment, every rule and every running subscription as one list, soonest first. A found
- * subscription that a rule already generates is the rule, so it is listed once; a stopped one is not coming.
+ * Every pending payment, every rule and each card's and loan's next payment as one list, soonest first. Only what
+ * the person scheduled or owes is listed: nothing HomeFund guessed from past charges.
  */
 export function upcomingItems({
   payments,
   rules,
-  charges,
   debts = [],
 }: {
   payments: PlannedPaymentRow[];
   rules: RecurringRuleRow[];
-  charges: RecurringCharge[];
   // Each card's and each loan's next payment, which no planned payment stands for (RF-308).
   debts?: ({ kind: "card"; date: string; debt: UpcomingCardDebt } | { kind: "loan"; date: string; debt: UpcomingLoanDebt })[];
 }): UpcomingItem[] {
-  const ruled = new Set(
-    rules.map((rule) => `${rule.fromAccountId ?? ""}|${plainName(rule.description)}`),
-  );
-
   const items: UpcomingItem[] = [
     ...payments.map((payment): UpcomingItem => ({
       kind: isExpectedIncome(payment) ? "income" : "payment",
@@ -85,9 +67,6 @@ export function upcomingItems({
     })),
     ...debts,
     ...rules.map((rule): UpcomingItem => ({ kind: "rule", date: rule.nextRunOn, rule })),
-    ...charges
-      .filter((charge) => charge.active && !ruled.has(`${charge.accountId}|${plainName(charge.name)}`))
-      .map((charge): UpcomingItem => ({ kind: "subscription", date: charge.nextExpected, charge })),
   ];
 
   return items.sort(
@@ -112,10 +91,6 @@ export function previewOf(item: UpcomingItem): {
   if (item.kind === "loan") {
     const { debt } = item;
     return { key: debt.accountId, name: debt.name, amountCents: debt.amountCents, currency: debt.currency };
-  }
-  if (item.kind === "subscription") {
-    const { charge } = item;
-    return { key: `${charge.accountId}:${charge.currency}:${charge.name}`, name: charge.name, amountCents: charge.typicalCents, currency: charge.currency };
   }
   const { payment } = item;
   return { key: payment.id, name: payment.description, amountCents: payment.amountCents, currency: payment.currency };

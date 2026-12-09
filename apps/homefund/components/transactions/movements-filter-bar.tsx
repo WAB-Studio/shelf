@@ -223,14 +223,21 @@ export function MovementsFilterBar({
   }
 
   return (
-    <FilterBar>
+    <FilterBar
+      grid
+      chips={
+        chips.length > 0 &&
+        chips.map((chip) => (
+          <FilterChip key={chip.key} label={chip.label} active onRemove={() => set(chip.clear)} />
+        ))
+      }
+    >
       <FilterSearch
         label={t("searchLabel")}
         placeholder={t("searchPlaceholder")}
         value={filters.q ?? ""}
         onValueChange={(value) => set({ q: value || null })}
         maxLength={MOVEMENT_SEARCH_MAX}
-        width={240}
       />
 
       <FilterSelect
@@ -238,7 +245,6 @@ export function MovementsFilterBar({
         value={filters.type}
         onValueChange={(value) => set({ type: value as MovementType })}
         items={types}
-        width={150}
       />
 
       <FilterSelect
@@ -254,7 +260,6 @@ export function MovementsFilterBar({
             label: accountNames.get(account.id) ?? account.name,
           })),
         ]}
-        width={200}
       />
 
       <FilterSelect
@@ -272,7 +277,6 @@ export function MovementsFilterBar({
           fundHeading: tc("selectFundHeading"),
           personalHeading: tc("selectPersonalHeading"),
         }}
-        width={200}
       />
 
       {/* The ledger spans both scopes, so the read filter offers every label —
@@ -291,7 +295,6 @@ export function MovementsFilterBar({
               label: label.name,
             })),
           ]}
-          width={180}
         />
       )}
 
@@ -305,7 +308,6 @@ export function MovementsFilterBar({
             { value: NO_PERSON, label: t("forPersonNone") },
             ...persons.map((person) => ({ value: person.id, label: person.name })),
           ]}
-          width={180}
         />
       )}
 
@@ -323,7 +325,6 @@ export function MovementsFilterBar({
               label: member.name,
             })),
           ]}
-          width={180}
         />
       )}
 
@@ -340,7 +341,6 @@ export function MovementsFilterBar({
               label: member.name,
             })),
           ]}
-          width={180}
         />
       )}
 
@@ -356,14 +356,6 @@ export function MovementsFilterBar({
         onValueChange={(value) => set({ to: value || null })}
       />
 
-      {chips.map((chip) => (
-        <FilterChip
-          key={chip.key}
-          label={chip.label}
-          active
-          onRemove={() => set(chip.clear)}
-        />
-      ))}
     </FilterBar>
   );
 }

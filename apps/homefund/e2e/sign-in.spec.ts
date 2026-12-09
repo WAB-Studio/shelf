@@ -181,7 +181,9 @@ test.describe("sign-out", () => {
     await requestLink(opened.page, email);
     await opened.page.goto(await confirmPath(email));
     await expect(opened.page).toHaveURL(/\/es$/);
-    await opened.page.goto("/es/settings");
+    // The sign-out button lives in the Ajustes sheet (RF-356).
+    await opened.page.goto("/es/settings/accounts");
+    await opened.page.getByRole("button", { name: "Ajustes", exact: true }).filter({ visible: true }).click();
     return opened;
   }
 

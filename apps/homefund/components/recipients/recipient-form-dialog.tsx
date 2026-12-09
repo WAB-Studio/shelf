@@ -95,6 +95,9 @@ function RecipientForm({
     },
   });
   const kind = useWatch({ control: form.control, name: "kind" });
+  // A person's account is their «Me debe»: only a receivable one can be that, so no other account is offered.
+  const accountChoices =
+    kind === "person" ? options.accounts.filter((account) => account.subtype === "receivable") : options.accounts;
 
   const onActionError = useActionErrorToast();
   const save = useAction(saveRecipientAction, {
@@ -174,7 +177,7 @@ function RecipientForm({
             </Field>
           )}
         />
-        {kind !== "payee" && (
+        {kind !== "payee" && accountChoices.length > 0 && (
           <Controller
             name="accountId"
             control={form.control}
@@ -193,7 +196,7 @@ function RecipientForm({
                   </FieldControl>
                   <Select.Content position="popper">
                     {kind === "person" && <Select.Item value={NONE}>{t("none")}</Select.Item>}
-                    {options.accounts.map((account) => (
+                    {accountChoices.map((account) => (
                       <Select.Item key={account.id} value={account.id}>
                         {account.name}
                       </Select.Item>

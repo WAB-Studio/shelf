@@ -22,11 +22,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { test as base } from "@playwright/test";
+import { test as base, type Locator, type Page } from "@playwright/test";
 import { closeRun, openRun } from "@repo/harness-registry";
 import type { TransactionSql } from "postgres";
 
 import { TIME_ZONE } from "@/lib/locales";
+import messages from "@/messages/es.json";
 
 import { fixtureSql } from "../scripts/harness/fixtures";
 import {
@@ -496,4 +497,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       await fixtureSql.end();
     }
   };
+}
+
+// The one way into the movement form on any screen: the sidebar's «Registrar» on a laptop, the bar's «+» on a phone.
+export function registerButton(page: Page): Locator {
+  return page
+    .getByRole("button", { name: new RegExp(`^(${messages.nav.record}|${messages.nav.quickEntry})$`) })
+    .filter({ visible: true });
 }

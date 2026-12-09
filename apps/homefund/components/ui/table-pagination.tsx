@@ -17,12 +17,15 @@ export function TablePagination({
   onNext,
   prevLabel,
   nextLabel,
+  touch,
 }: {
   caption: string;
   onPrev?: () => void;
   onNext?: () => void;
   prevLabel: string;
   nextLabel: string;
+  // Draws each step at the 44px floor instead of the design's 30px square.
+  touch?: boolean;
 }) {
   return (
     <Flex align="center" justify="between" gap="3" className={styles.pagination}>
@@ -32,7 +35,7 @@ export function TablePagination({
           type="button"
           variant="surface"
           color="gray"
-          className={styles.step}
+          className={touch ? `${styles.step} ${styles.touch}` : styles.step}
           aria-label={prevLabel}
           disabled={!onPrev}
           onClick={onPrev}
@@ -43,7 +46,7 @@ export function TablePagination({
           type="button"
           variant="surface"
           color="gray"
-          className={styles.step}
+          className={touch ? `${styles.step} ${styles.touch}` : styles.step}
           aria-label={nextLabel}
           disabled={!onNext}
           onClick={onNext}

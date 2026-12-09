@@ -12,7 +12,6 @@ import {
   countUnreviewedGenerated,
   listRecurringRules,
 } from "@/db/queries/recurring-rules";
-import { listRecurringCharges } from "@/db/queries/spending-patterns";
 import { getTransactionFormOptions } from "@/db/queries/transaction-form";
 import { routing } from "@/i18n/routing";
 
@@ -33,10 +32,9 @@ export default async function UpcomingPage(
   const { locale } = await props.params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
-  const [payments, rules, charges, unreviewedCount, options, debts, debtsData] = await Promise.all([
+  const [payments, rules, unreviewedCount, options, debts, debtsData] = await Promise.all([
     listPlannedPayments({ status: "pending" }),
     listRecurringRules(),
-    listRecurringCharges(),
     countUnreviewedGenerated(),
     getTransactionFormOptions(),
     getUpcomingDebts(),
@@ -48,7 +46,6 @@ export default async function UpcomingPage(
       <UpcomingScreen
         payments={payments}
         rules={rules}
-        charges={charges}
         debts={debts}
         payment={{ withTerms: debtsData.withTerms, withoutTerms: debtsData.withoutTerms, payFrom: debtsData.payFrom }}
         unreviewedCount={unreviewedCount}

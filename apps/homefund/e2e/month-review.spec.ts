@@ -1,7 +1,7 @@
 /**
- * «Revisar el mes» (RF-155): a closed month's items by the fixed rules, each
- * marked «Está bien» or corrected. The month seeded here sits thirty months
- * back, where no other spec writes, so its items are only this spec's.
+ * «Lo que sobresale» in Reportes (RF-155, RF-327): a month's items by the fixed rules, each
+ * marked «Está bien» or corrected, and the old address that redirects here. The month seeded
+ * here sits thirty months back, where no other spec writes, so its items are only this spec's.
  */
 import { randomUUID } from "node:crypto";
 
@@ -74,8 +74,8 @@ const okButtons = (page: Page) => page.getByRole("button", { name: "Está bien" 
 for (const width of [360, 1280]) {
   test(`at ${width} the month lists one item per rule, a twin once, each «Corregir» into its movement`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/es/reports/review?month=${month}`);
-    await expect(page.getByRole("heading", { level: 1, name: /^Revisar / })).toBeVisible();
+    await page.goto(`/es/reports?month=${month}`);
+    await expect(page.getByRole("heading", { level: 2, name: /^Lo que sobresale en / })).toBeVisible();
     await expect(page.getByText("¿Es correcto este monto?")).toBeVisible();
     await expect(
       page.getByText(/Tus gastos en «Revisión [0-9a-f]{8}» suelen ser de \$\s100\.000, según 4 veces en los últimos 6 meses\./),
@@ -108,8 +108,8 @@ for (const width of [360, 1280]) {
   });
 }
 
-test("«Está bien» moves the item under «Revisados», a reload keeps it, and the last one reads «Revisaste»", async ({ page }) => {
-  await page.goto(`/es/reports/review?month=${month}`);
+test("«Está bien» moves the item under «Revisados» and a reload keeps it", async ({ page }) => {
+  await page.goto(`/es/reports?month=${month}`);
   await expect(okButtons(page)).toHaveCount(4);
   await okButtons(page).first().click();
   await expect(okButtons(page)).toHaveCount(3);
@@ -122,32 +122,19 @@ test("«Está bien» moves the item under «Revisados», a reload keeps it, and 
     await okButtons(page).first().click();
     await expect(okButtons(page)).toHaveCount(left);
   }
-  await expect(page.getByText(/^Revisaste /)).toBeVisible();
   await expect(page.getByRole("button", { name: "Revisados (4)" })).toBeVisible();
 });
 
-test("‹ › step between the seeded month and its neighbours, and «Reportes» leads to the review", async ({ page }) => {
+test("the old «Revisar el mes» address lands on Reportes, on the month it named", async ({ page }) => {
   await page.goto(`/es/reports/review?month=${month}`);
-  await expect(page.getByRole("link", { name: "‹ mes anterior" })).toHaveAttribute(
-    "href",
-    `/es/reports/review?month=${before(1)}`,
-  );
-  await expect(page.getByRole("link", { name: "mes siguiente ›" })).toHaveAttribute(
-    "href",
-    `/es/reports/review?month=${addCivilMonths(`${month}-01`, 1).slice(0, 7)}`,
-  );
-  // The current month is the newest one: no step past it.
+  await expect(page).toHaveURL(new RegExp(`/es/reports\\?month=${month}$`));
   await page.goto("/es/reports/review");
-  await expect(page.getByRole("link", { name: "mes siguiente ›" })).toHaveCount(0);
-  await page.goto("/es/reports");
-  await expect(page.getByRole("link", { name: "Revisar el mes" }).locator("visible=true")).toHaveAttribute(
-    "href",
-    "/es/reports/review",
-  );
+  await expect(page).toHaveURL(/\/es\/reports$/);
+  await expect(page.getByRole("link", { name: "Revisar el mes" })).toHaveCount(0);
 });
 
 test("«Deshacer» under «Revisados» drops the mark: the item waits again, after a reload too (RF-163)", async ({ page }) => {
-  await page.goto(`/es/reports/review?month=${month}`);
+  await page.goto(`/es/reports?month=${month}`);
   await okButtons(page).first().click();
   await expect(okButtons(page)).toHaveCount(3);
   await page.getByRole("button", { name: "Revisados (1)" }).click();
@@ -158,7 +145,7 @@ test("«Deshacer» under «Revisados» drops the mark: the item waits again, aft
   await expect(okButtons(page)).toHaveCount(4);
 });
 
-test("the review opens the current month and lists what is odd now, «Nada sobresale» only when nothing is", async ({ page }) => {
+test("the current month lists what is odd now beside the flagged movements", async ({ page }) => {
   const pocketId = randomUUID();
   const parentId = randomUUID();
   await asHarnessUser(async (tx) => {
@@ -174,11 +161,9 @@ test("the review opens the current month and lists what is odd now, «Nada sobre
     await tx`insert into transaction_splits (transaction_id, category_id, amount_cents) values (${spent.id}, ${scope.categoryId}, 15_000_000)`;
   });
   try {
-    await page.goto("/es/reports/review");
-    await expect(page.getByRole("heading", { level: 1, name: /^Revisar / })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Por arreglar" })).toBeVisible();
+    await page.goto("/es/reports");
+    await expect(page.getByRole("heading", { level: 2, name: /^Lo que sobresale en / })).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(`^Bolsillo ${stamp} gastó \\$\\s150\\.000 más de lo que tenía$`) })).toBeVisible();
-    await expect(page.getByText(/^Nada sobresale/)).toHaveCount(0);
   } finally {
     await fixtureSql`delete from transactions where from_account_id in (${pocketId}, ${parentId})`;
     await fixtureSql`delete from accounts where id = ${pocketId}`;

@@ -3,7 +3,7 @@
 import { Plus, TriangleAlert } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import {
@@ -22,46 +22,76 @@ import { DebtPaymentDialog, paymentDebtOf, type PaymentDebt } from "@/components
 import { UpcomingFormDialog } from "@/components/planning/upcoming-form-dialog";
 import { UpcomingSettleDialog } from "@/components/planning/upcoming-settle-dialog";
 import {
+  Box,
   Button,
   Callout,
   Card,
   ConfirmDialog,
-  DateTile,
+  DataTable,
   EmptyState,
   Flex,
   FundChip,
-  MovementRow,
   PlainLink,
   RowMenu,
   ScreenHeader,
+  Separator,
   Text,
+  type DataColumn,
 } from "@/components/ui";
 import type { UpcomingDebts } from "@/db/queries/home-lines";
 import type { DebtsScreenData } from "@/db/queries/debts-screen";
 import type { PlannedPaymentRow } from "@/db/queries/planned-payments";
 import type { RecurringRuleRow } from "@/db/queries/recurring-rules";
-import type { RecurringCharge } from "@/db/queries/spending-patterns";
 import type { TransactionFormOptions } from "@/db/queries/transaction-form";
 import { useRouter } from "@/i18n/navigation";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate, todayInBogota } from "@/lib/dates";
-import { monthlyByCurrency } from "@/lib/fund/subscriptions";
 import { dateAfterSkip, previewOf, upcomingItems, type UpcomingItem } from "@/lib/fund/upcoming";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { useMoneyText } from "@/lib/use-privacy";
 
 type Removal = { payment: PlannedPaymentRow } | { rule: RecurringRuleRow };
 
+// One line of the list, whatever it is: the table and the phone's list both read it.
+type Line = {
+  key: string;
+  date: string;
+  title: string;
+  kindWord: string;
+  late: boolean;
+  // What is wrong with the date, when it has passed and no other phrase of the row already says so.
+  lateWord: string | null;
+  // A card's or a loan's statement detail, a rule's pause.
+  detail: string | null;
+  account: string | undefined;
+  ofFund: boolean;
+  foreignOwner: boolean;
+  ownerName: string | null;
+  amount: string;
+  income: boolean;
+  action: { label: string; onPress: () => void } | null;
+  menu: { key: string; label: string; onSelect: () => void; tone?: "danger" }[];
+};
+
+// The amount's right edge is one for every row: each row reserves the same action and menu tracks.
+const WIDTHS = {
+  date: "96px",
+  name: "minmax(0, 1fr)",
+  account: "160px",
+  amount: "130px",
+  action: "150px",
+  menu: "44px",
+} as const;
+
 /**
- * «Lo que viene»: the payments that fall due, each card's and each loan's next payment (RF-308), the incomes that
- * are expected, the rules that repeat and the subscriptions HomeFund found, as one list ordered by date. Each row says
- * what it is, its amount and day, its account and offers one action; the rest sit in its menu. A kind with nothing in
- * it shows nothing.
+ * «Lo que viene»: what the person scheduled (the payments that fall due, the incomes that are expected, the rules
+ * that repeat) and each card's and loan's next payment (RF-308), as one list ordered by date. A desktop reads it as
+ * a table of one line per row, a phone as a compact list; each row offers one action and the rest sit in its menu.
+ * A kind with nothing in it shows nothing.
  */
 export function UpcomingScreen({
   payments,
   rules,
-  charges,
   debts,
   payment,
   unreviewedCount,
@@ -69,7 +99,6 @@ export function UpcomingScreen({
 }: {
   payments: PlannedPaymentRow[];
   rules: RecurringRuleRow[];
-  charges: RecurringCharge[];
   debts: UpcomingDebts;
   // The debts the cards and loans above are paid through, and the assets they are paid from: the same dialog Deudas opens.
   payment: Pick<DebtsScreenData, "withTerms" | "withoutTerms" | "payFrom">;
@@ -81,6 +110,8 @@ export function UpcomingScreen({
   const onActionError = useActionErrorToast();
   const moneyText = useMoneyText();
   const locale = useLocale();
+  const format = useFormatter();
+  const router = useRouter();
 
   // "new" and a row share one dialog instance; its own key resets the form.
   const [formTarget, setFormTarget] = useState<
@@ -89,33 +120,25 @@ export function UpcomingScreen({
   const [settleTarget, setSettleTarget] = useState<PlannedPaymentRow | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PlannedPaymentRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Removal | null>(null);
+  const [skipTarget, setSkipTarget] = useState<RecurringRuleRow | null>(null);
   const [payTarget, setPayTarget] = useState<{ debt: PaymentDebt; currency: CurrencyCode } | null>(null);
 
-  const [onlySubscriptions, setOnlySubscriptions] = useState(false);
-  const all = useMemo(
+  const items = useMemo(
     () =>
       upcomingItems({
         payments,
         rules,
-        charges,
         debts: [
           ...debts.cards.map((debt) => ({ kind: "card" as const, date: debt.dueDate, debt })),
           ...debts.loans.map((debt) => ({ kind: "loan" as const, date: debt.dueDate, debt })),
         ],
       }),
-    [payments, rules, charges, debts],
+    [payments, rules, debts],
   );
-  const subscriptions = useMemo(() => all.filter((item) => item.kind === "subscription"), [all]);
-  const items = onlySubscriptions ? subscriptions : all;
-  // What the listed subscriptions cost a month, one figure per currency, never summed across currencies.
-  const monthly = monthlyByCurrency(
-    subscriptions.flatMap((item) => (item.kind === "subscription" ? [item.charge] : [])),
-  )
-    .map(([currency, cents]) => moneyText(cents, currency, locale))
-    .join(" · ");
   const accountNames = new Map(options.accountDirectory.map((account) => [account.id, account.name]));
   // Only what moves a fund account wears the fund's mark.
   const fundAccountIds = new Set(options.accounts.filter((account) => account.groupId !== null).map((account) => account.id));
+  const today = todayInBogota();
 
   // The payment dialog's own debt, read as the debts screen reads it; a loan asks what is left of its next cuota.
   function payDebt(item: Extract<UpcomingItem, { kind: "card" | "loan" }>) {
@@ -152,6 +175,165 @@ export function UpcomingScreen({
     },
     onError: onActionError,
   });
+  const undoSkip = useAction(undoSkipRecurringRuleAction, { onError: onActionError });
+  // The skip waits for its confirm; «Deshacer» in the notice gives the run back after it.
+  const skip = useAction(skipRecurringRuleAction, {
+    onSuccess({ data }) {
+      const rule = skipTarget;
+      setSkipTarget(null);
+      if (!rule) return;
+      toast.success(
+        t("skipped", {
+          date: format.dateTime(civilDateToDate(dateAfterSkip(rule)), { day: "numeric", month: "long" }),
+        }),
+        data
+          ? {
+              action: {
+                label: tKey("transactions.undo"),
+                onClick: () => undoSkip.execute({ id: rule.id, nextRunOn: data.previousRunOn }),
+              },
+            }
+          : undefined,
+      );
+    },
+    onError: onActionError,
+  });
+  const pause = useAction(pauseRecurringRuleAction, {
+    onSuccess() {
+      toast.success(tKey("recurringRules.pausedToast"));
+    },
+    onError: onActionError,
+  });
+  const resume = useAction(resumeRecurringRuleAction, {
+    onSuccess() {
+      toast.success(tKey("recurringRules.resumedToast"));
+    },
+    onError: onActionError,
+  });
+
+  function dayLabel(date: string): string {
+    const day = civilDateToDate(date);
+    // A date in another year says so, or it reads as the next one of its month.
+    const otherYear = date.slice(0, 4) !== today.slice(0, 4);
+    return format.dateTime(day, { day: "numeric", month: "short", ...(otherYear ? { year: "numeric" } : {}) });
+  }
+
+  // What the row is, in words, where the money moves and what it offers.
+  function lineOf(item: UpcomingItem): Line {
+    const { name, amountCents, currency, key } = previewOf(item);
+    const late = item.date < today;
+    const line: Line = {
+      key: `${item.kind}:${key}`,
+      date: item.date,
+      late,
+      title: name ?? tKey("plannedPayments.noConcept"),
+      kindWord: "",
+      lateWord: null,
+      detail: null,
+      account: undefined,
+      ofFund: false,
+      foreignOwner: false,
+      ownerName: null,
+      amount: moneyText(amountCents, currency, locale),
+      income: false,
+      action: null,
+      menu: [],
+    };
+    let accountId: string | null = null;
+
+    switch (item.kind) {
+      case "payment":
+      case "income": {
+        const { payment: planned } = item;
+        line.income = item.kind === "income";
+        line.kindWord = t(line.income ? "kind.income" : "kind.payment");
+        accountId = planned.fromAccountId ?? planned.toAccountId;
+        ({ foreignOwner: line.foreignOwner, ownerName: line.ownerName } = planned);
+        if (late) line.lateWord = t(line.income ? "late.income" : "late.payment");
+        line.action = { label: t(line.income ? "act.arrived" : "act.pay"), onPress: () => setSettleTarget(planned) };
+        line.menu.push(
+          { key: "edit", label: tKey("common.edit"), onSelect: () => setFormTarget({ payment: planned }) },
+          {
+            key: "cancel",
+            label: t(line.income ? "menu.cancelIncome" : "menu.cancelPayment"),
+            onSelect: () => setCancelTarget(planned),
+          },
+          { key: "delete", label: t("menu.delete"), tone: "danger", onSelect: () => setDeleteTarget({ payment: planned }) },
+        );
+        break;
+      }
+      case "rule": {
+        const { rule } = item;
+        line.income = rule.toAccountId !== null;
+        line.kindWord = t(`kind.repeat.${rule.frequency}`, { n: rule.intervalN });
+        accountId = rule.fromAccountId ?? rule.toAccountId;
+        ({ foreignOwner: line.foreignOwner, ownerName: line.ownerName } = rule);
+        if (!rule.isActive) {
+          line.detail = rule.pausedReason === "failed" ? tKey("recurringRules.pausedFailed") : t("paused");
+        }
+        line.action = rule.isActive
+          ? { label: t(`act.skip.${rule.frequency}`), onPress: () => setSkipTarget(rule) }
+          : { label: t("act.edit"), onPress: () => setFormTarget({ rule }) };
+        if (rule.isActive) line.menu.push({ key: "edit", label: tKey("common.edit"), onSelect: () => setFormTarget({ rule }) });
+        line.menu.push(
+          rule.isActive
+            ? { key: "pause", label: t("menu.pause"), onSelect: () => pause.execute({ id: rule.id }) }
+            : { key: "resume", label: t("menu.resume"), onSelect: () => resume.execute({ id: rule.id }) },
+          {
+            key: "generated",
+            label: tKey("recurringRules.rowViewGenerated"),
+            onSelect: () => router.push(`/movements?rule=${rule.id}`),
+          },
+          { key: "delete", label: t("menu.delete"), tone: "danger", onSelect: () => setDeleteTarget({ rule }) },
+        );
+        break;
+      }
+      case "card": {
+        const { debt } = item;
+        line.kindWord = t("kind.card");
+        if (late) line.lateWord = t("late.debt");
+        line.detail = debt.totalCents === null
+          ? t("cardNoStatement")
+          : debt.minimumPaid
+            ? t("cardMinimumPaid")
+            : debt.minimumCents === null
+              ? null
+              : t("cardMinimum", { minimum: moneyText(debt.minimumCents, debt.currency, locale) });
+        if (debt.totalCents === null) line.amount = "—";
+        line.action = { label: t("act.pay"), onPress: () => payDebt(item) };
+        break;
+      }
+      case "loan": {
+        const { debt } = item;
+        line.kindWord = t("kind.loan");
+        // A cuota past its day says so in one sentence with its figure and day (RF-309).
+        if (late && debt.number !== null) {
+          line.detail = t("loanOverdue", {
+            number: debt.number,
+            amount: moneyText(debt.amountCents, debt.currency, locale),
+            date: dayLabel(item.date),
+          });
+        } else {
+          if (late) line.lateWord = t("late.debt");
+          line.detail = debt.number === null || debt.count === null ? null : t("loanNumber", { number: debt.number, count: debt.count });
+        }
+        line.action = { label: t("act.pay"), onPress: () => payDebt(item) };
+        break;
+      }
+    }
+
+    line.account = accountId ? accountNames.get(accountId) : undefined;
+    const movedId = item.kind === "card" || item.kind === "loan" ? item.debt.accountId : accountId;
+    line.ofFund = movedId !== null && fundAccountIds.has(movedId);
+    // Another member's personal plan can be read, never changed.
+    if (line.foreignOwner) {
+      line.action = null;
+      line.menu = [];
+    }
+    return line;
+  }
+
+  const lines = items.map(lineOf);
 
   const addButton = (
     <Button type="button" onClick={() => setFormTarget("new")}>
@@ -160,12 +342,124 @@ export function UpcomingScreen({
     </Button>
   );
 
+  const columns: DataColumn<Line>[] = [
+    {
+      key: "date",
+      header: t("columns.date"),
+      width: WIDTHS.date,
+      cell: (line) => (
+        <Text size="2" weight="medium" color={line.late ? "red" : undefined}>
+          {dayLabel(line.date)}
+        </Text>
+      ),
+    },
+    {
+      key: "name",
+      header: t("columns.name"),
+      width: WIDTHS.name,
+      cell: (line) => (
+        <Flex direction="column" minWidth="0">
+          <Flex align="center" gap="2" minWidth="0">
+            <Text size="2" weight="medium" truncate>
+              {line.title}
+            </Text>
+            <OwnerMark foreignOwner={line.foreignOwner} ownerName={line.ownerName} />
+          </Flex>
+          <Flex align="baseline" gap="2" minWidth="0">
+            <Text size="1" color={line.late ? "red" : "gray"} wrap="nowrap">
+              {[line.kindWord, line.lateWord].filter(Boolean).join(" · ")}
+            </Text>
+            {line.detail && (
+              <Text size="1" color="gray" truncate>
+                {line.detail}
+              </Text>
+            )}
+          </Flex>
+        </Flex>
+      ),
+    },
+    {
+      key: "account",
+      header: t("columns.account"),
+      width: WIDTHS.account,
+      cell: (line) => (
+        <Flex align="center" gap="2" minWidth="0">
+          <Text size="2" truncate>
+            {line.account}
+          </Text>
+          {line.ofFund && <FundChip label={tKey("fund.label")} />}
+        </Flex>
+      ),
+    },
+    {
+      key: "amount",
+      header: t("columns.amount"),
+      width: WIDTHS.amount,
+      align: "end",
+      numeric: true,
+      cell: (line) => (
+        <Text size="2" weight="medium" color={line.income ? "jade" : undefined}>
+          {line.amount}
+        </Text>
+      ),
+    },
+    {
+      key: "action",
+      header: "",
+      width: WIDTHS.action,
+      align: "end",
+      cell: (line) =>
+        line.action && (
+          <Button
+            type="button"
+            size="2"
+            variant="surface"
+            color={line.late ? "amber" : "gray"}
+            onClick={line.action.onPress}
+          >
+            {line.action.label}
+          </Button>
+        ),
+    },
+    {
+      key: "menu",
+      header: "",
+      width: WIDTHS.menu,
+      align: "end",
+      cell: (line) => line.menu.length > 0 && <RowMenu rowName={line.title} items={line.menu} />,
+    },
+  ];
+
+  // The phone has no room for a button per row: the row's own action leads its menu. Every row reserves the
+  // menu's track, so the amounts end on one edge.
+  function phoneRow(line: Line): ReactNode {
+    const menu = line.action
+      ? [{ key: "action", label: line.action.label, onSelect: line.action.onPress }, ...line.menu]
+      : line.menu;
+    return (
+      <Flex align="center" gap="1">
+        <Flex flexGrow="1" minWidth="0" direction="column" gap="1">
+          <Flex justify="between" align="baseline" gap="3">
+            <Text size="3" weight="medium">
+              {line.title}
+            </Text>
+            <Text size="3" weight="medium" wrap="nowrap" color={line.income ? "jade" : undefined}>
+              {line.amount}
+            </Text>
+          </Flex>
+          <Text size="2" color={line.late ? "red" : "gray"}>
+            {[dayLabel(line.date), line.kindWord, line.lateWord, line.account, line.detail].filter(Boolean).join(" · ")}
+          </Text>
+          <OwnerMark foreignOwner={line.foreignOwner} ownerName={line.ownerName} />
+        </Flex>
+        {menu.length > 0 ? <RowMenu rowName={line.title} items={menu} /> : <Box width="44px" flexShrink="0" />}
+      </Flex>
+    );
+  }
+
   return (
     <Flex direction="column" gap="4">
-      <ScreenHeader
-        title={t("title")}
-        actions={addButton}
-      />
+      <ScreenHeader title={t("title")} actions={addButton} />
 
       {/* Generated movements land marked automatic until confirmed (RF-31); the banner leads to the ledger to
           review them and stays hidden at zero. */}
@@ -180,38 +474,26 @@ export function UpcomingScreen({
         </PlainLink>
       )}
 
-      {/* What the subscriptions cost a month; pressing it keeps only them, pressing again brings the rest back. */}
-      {subscriptions.length > 0 && (
-        <Button
-          type="button"
-          variant={onlySubscriptions ? "solid" : "soft"}
-          color="gray"
-          aria-pressed={onlySubscriptions}
-          onClick={() => setOnlySubscriptions((on) => !on)}
-        >
-          {t("subscriptionsLine", { amount: monthly })}
-        </Button>
-      )}
-
-      {items.length === 0 ? (
+      {lines.length === 0 ? (
         <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} action={addButton} />
       ) : (
-        <Flex direction="column" gap="3">
-          {items.map((item) => (
-            <UpcomingCard
-              key={`${item.kind}:${previewOf(item).key}`}
-              item={item}
-              accountNames={accountNames}
-              fundAccountIds={fundAccountIds}
-              onSettle={setSettleTarget}
-              onEditPayment={(payment) => setFormTarget({ payment })}
-              onEditRule={(rule) => setFormTarget({ rule })}
-              onCancel={setCancelTarget}
-              onDelete={setDeleteTarget}
-              onPayDebt={payDebt}
-            />
-          ))}
-        </Flex>
+        <>
+          <Box display={{ initial: "none", lg: "block" }}>
+            <DataTable label={t("title")} columns={columns} rows={lines} rowKey={(line) => line.key} columnGap="16px" />
+          </Box>
+          <Box display={{ initial: "block", lg: "none" }}>
+            <Card>
+              <Flex direction="column" gap="2">
+                {lines.map((line, index) => (
+                  <Flex key={line.key} direction="column" gap="2">
+                    {index > 0 && <Separator size="4" />}
+                    {phoneRow(line)}
+                  </Flex>
+                ))}
+              </Flex>
+            </Card>
+          </Box>
+        </>
       )}
 
       <UpcomingFormDialog
@@ -242,6 +524,24 @@ export function UpcomingScreen({
           debt={payTarget.debt}
           currency={payTarget.currency}
           payFrom={payment.payFrom}
+        />
+      )}
+
+      {skipTarget && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setSkipTarget(null)}
+          title={t(`act.skip.${skipTarget.frequency}`)}
+          description={t("skipConfirm", {
+            name: skipTarget.description ?? tKey("plannedPayments.noConcept"),
+            from: dayLabel(skipTarget.nextRunOn),
+            to: dayLabel(dateAfterSkip(skipTarget)),
+          })}
+          confirmLabel={t(`act.skip.${skipTarget.frequency}`)}
+          cancelLabel={tKey("common.cancel")}
+          tone="neutral"
+          pending={skip.isPending}
+          onConfirm={() => skip.execute({ id: skipTarget.id })}
         />
       )}
 
@@ -276,245 +576,5 @@ export function UpcomingScreen({
         />
       )}
     </Flex>
-  );
-}
-
-function UpcomingCard({
-  item,
-  accountNames,
-  fundAccountIds,
-  onSettle,
-  onEditPayment,
-  onEditRule,
-  onCancel,
-  onDelete,
-  onPayDebt,
-}: {
-  item: UpcomingItem;
-  accountNames: Map<string, string>;
-  fundAccountIds: ReadonlySet<string>;
-  onSettle: (payment: PlannedPaymentRow) => void;
-  onEditPayment: (payment: PlannedPaymentRow) => void;
-  onEditRule: (rule: RecurringRuleRow) => void;
-  onCancel: (payment: PlannedPaymentRow) => void;
-  onDelete: (target: Removal) => void;
-  onPayDebt: (item: Extract<UpcomingItem, { kind: "card" | "loan" }>) => void;
-}) {
-  const moneyText = useMoneyText();
-  const t = useTranslations("upcoming");
-  const tKey = useTranslations();
-  const format = useFormatter();
-  const locale = useLocale();
-  const router = useRouter();
-  const onActionError = useActionErrorToast();
-
-  const undoSkip = useAction(undoSkipRecurringRuleAction, { onError: onActionError });
-  // The skip applies at once; «Deshacer» gives the run back.
-  const skip = useAction(skipRecurringRuleAction, {
-    onSuccess({ data }) {
-      if (item.kind === "rule") {
-        const ruleId = item.rule.id;
-        toast.success(
-          t("skipped", {
-            date: format.dateTime(civilDateToDate(dateAfterSkip(item.rule)), { day: "numeric", month: "long" }),
-          }),
-          data
-            ? {
-                action: {
-                  label: tKey("transactions.undo"),
-                  onClick: () => undoSkip.execute({ id: ruleId, nextRunOn: data.previousRunOn }),
-                },
-              }
-            : undefined,
-        );
-      }
-    },
-    onError: onActionError,
-  });
-  const pause = useAction(pauseRecurringRuleAction, {
-    onSuccess() {
-      toast.success(tKey("recurringRules.pausedToast"));
-    },
-    onError: onActionError,
-  });
-  const resume = useAction(resumeRecurringRuleAction, {
-    onSuccess() {
-      toast.success(tKey("recurringRules.resumedToast"));
-    },
-    onError: onActionError,
-  });
-
-  const { name, amountCents, currency } = previewOf(item);
-  const title = name ?? tKey("plannedPayments.noConcept");
-  const due = civilDateToDate(item.date);
-  const late = item.date < todayInBogota();
-
-  // What the row is, in words, and where the money moves.
-  let kindWord: string;
-  let accountId: string | null;
-  let foreignOwner = false;
-  let ownerName: string | null = null;
-  let note: string | null = null;
-  let income = false;
-  let action: { label: string; pending: boolean; onPress: () => void } | null = null;
-  const menu: { key: string; label: string; onSelect: () => void; tone?: "danger" }[] = [];
-
-  switch (item.kind) {
-    case "payment":
-    case "income": {
-      const { payment } = item;
-      income = item.kind === "income";
-      kindWord = t(income ? "kind.income" : "kind.payment");
-      accountId = payment.fromAccountId ?? payment.toAccountId;
-      ({ foreignOwner, ownerName } = payment);
-      if (late) note = t(income ? "late.income" : "late.payment");
-      action = {
-        label: t(income ? "act.arrived" : "act.pay"),
-        pending: false,
-        onPress: () => onSettle(payment),
-      };
-      menu.push(
-        { key: "edit", label: tKey("common.edit"), onSelect: () => onEditPayment(payment) },
-        {
-          key: "cancel",
-          label: t(income ? "menu.cancelIncome" : "menu.cancelPayment"),
-          onSelect: () => onCancel(payment),
-        },
-        { key: "delete", label: t("menu.delete"), tone: "danger", onSelect: () => onDelete({ payment }) },
-      );
-      break;
-    }
-    case "rule": {
-      const { rule } = item;
-      income = rule.toAccountId !== null;
-      kindWord = t(`kind.repeat.${rule.frequency}`, { n: rule.intervalN });
-      accountId = rule.fromAccountId ?? rule.toAccountId;
-      ({ foreignOwner, ownerName } = rule);
-      if (!rule.isActive) {
-        note = rule.pausedReason === "failed" ? tKey("recurringRules.pausedFailed") : t("paused");
-      }
-      action = rule.isActive
-        ? {
-            label: t(`act.skip.${rule.frequency}`),
-            pending: skip.isPending,
-            onPress: () => skip.execute({ id: rule.id }),
-          }
-        : { label: t("act.edit"), pending: false, onPress: () => onEditRule(rule) };
-      if (rule.isActive) menu.push({ key: "edit", label: tKey("common.edit"), onSelect: () => onEditRule(rule) });
-      menu.push(
-        rule.isActive
-          ? { key: "pause", label: t("menu.pause"), onSelect: () => pause.execute({ id: rule.id }) }
-          : { key: "resume", label: t("menu.resume"), onSelect: () => resume.execute({ id: rule.id }) },
-        {
-          key: "generated",
-          label: tKey("recurringRules.rowViewGenerated"),
-          onSelect: () => router.push(`/movements?rule=${rule.id}`),
-        },
-        { key: "delete", label: t("menu.delete"), tone: "danger", onSelect: () => onDelete({ rule }) },
-      );
-      break;
-    }
-    case "card": {
-      const { debt } = item;
-      kindWord = t("kind.card");
-      // The title already names the card.
-      accountId = null;
-      note = [
-        late ? t("late.debt") : null,
-        debt.totalCents === null
-          ? t("cardNoStatement")
-          : debt.minimumCents === null
-            ? t("cardTotalOnly")
-            : t("cardMinimum", { minimum: moneyText(debt.minimumCents, debt.currency, locale) }),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      action = { label: t("act.pay"), pending: false, onPress: () => onPayDebt(item) };
-      break;
-    }
-    case "loan": {
-      const { debt } = item;
-      kindWord = t("kind.loan");
-      accountId = null;
-      note =
-        late && debt.number !== null
-          ? t("loanOverdue", {
-              number: debt.number,
-              amount: moneyText(debt.amountCents, debt.currency, locale),
-              date: format.dateTime(civilDateToDate(item.date), { day: "numeric", month: "short" }),
-            })
-          : [late ? t("late.debt") : null, debt.number === null || debt.count === null ? null : t("loanNumber", { number: debt.number, count: debt.count })]
-              .filter(Boolean)
-              .join(" · ");
-      action = { label: t("act.pay"), pending: false, onPress: () => onPayDebt(item) };
-      break;
-    }
-    case "subscription": {
-      const { charge } = item;
-      kindWord = t("kind.subscription");
-      accountId = charge.accountId;
-      note = [
-        late ? t("late.subscription") : null,
-        t(`cadence.${charge.cadence}`),
-        t("estimate", { count: charge.occurrences }),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      action = {
-        label: t("act.seeMovements"),
-        pending: false,
-        onPress: () => router.push(`/movements?q=${encodeURIComponent(charge.name)}`),
-      };
-      break;
-    }
-  }
-
-  const account = accountId ? accountNames.get(accountId) : undefined;
-  const movedId = item.kind === "card" || item.kind === "loan" ? item.debt.accountId : accountId;
-  const ofFund = movedId !== null && fundAccountIds.has(movedId);
-  // Another member's personal plan can be read, never changed.
-  const mayAct = !foreignOwner;
-
-  return (
-    <Card>
-      <Flex direction="column" gap="2">
-        <Flex align="start" gap="2">
-          <Flex flexGrow="1" minWidth="0">
-            <MovementRow
-              tile={
-                <DateTile
-                  day={format.dateTime(due, { day: "numeric" })}
-                  month={format.dateTime(due, { month: "short" })}
-                />
-              }
-              title={title}
-              subtitle={[kindWord, account].filter(Boolean).join(" · ")}
-              amount={item.kind === "card" && item.debt.totalCents === null ? "—" : moneyText(amountCents, currency, locale)}
-              tone={income ? "income" : "transfer"}
-              wrap
-            />
-          </Flex>
-          {mayAct && menu.length > 0 && <RowMenu rowName={title} items={menu} />}
-        </Flex>
-        {note && (
-          <Text size="2" color={late && item.kind !== "rule" ? "red" : "gray"}>
-            {note}
-          </Text>
-        )}
-        <OwnerMark foreignOwner={foreignOwner} ownerName={ownerName} />
-        {ofFund && <FundChip label={tKey("fund.label")} />}
-        {mayAct && action && (
-          <Button
-            type="button"
-            variant="surface"
-            color={late && item.kind !== "rule" ? "amber" : "gray"}
-            disabled={action.pending}
-            onClick={action.onPress}
-          >
-            {action.label}
-          </Button>
-        )}
-      </Flex>
-    </Card>
   );
 }

@@ -32,15 +32,18 @@ export function ConnectionCard({
   onAction: () => void;
 }) {
   return (
-    <Card id={id} size="3">
+    <Card id={id} size="2">
       <Flex direction="column" gap="3" height="100%">
         <Flex align="center" justify="between" gap="3">
           <Disc size={40} radius={3} surface="var(--accent-a3)" ink="var(--accent-11)">
             {icon}
           </Disc>
-          <Badge color={connected ? "green" : "gray"} variant="soft" radius="full">
-            {stateLabel}
-          </Badge>
+          {/* Only a connection that is on says so: «Sin conectar» would repeat the button. */}
+          {connected && (
+            <Badge color="green" variant="soft" radius="full">
+              {stateLabel}
+            </Badge>
+          )}
         </Flex>
         <Flex direction="column" gap="1" flexGrow="1">
           <Text size="4" weight="medium">

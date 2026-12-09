@@ -109,3 +109,25 @@ button.chip {
     padding: 0 var(--band-gutter, 32px) 16px;
   }
 }
+
+/* One grid of equal tracks: both rows end on the same edges and the controls fill their tracks. */
+.bar[data-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.bar[data-grid] .field > :not(label),
+.bar[data-grid] .trigger,
+.bar[data-grid] .search,
+.bar[data-grid] .date {
+  width: 100%;
+}
+
+.chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

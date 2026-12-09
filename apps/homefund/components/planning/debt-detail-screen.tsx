@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 
 import { CardDeferrals } from "@/components/planning/card-deferrals";
 import { DeferredPurchases } from "@/components/planning/deferral-control";
+import { CardLimitDialog } from "@/components/planning/card-limit-dialog";
 import { AccountStatementDialog, type StatementAccount } from "@/components/planning/account-statement-dialog";
 import { OwnerMark } from "@/components/fund/owner-mark";
 import { DebtPaymentDialog } from "@/components/planning/debt-payment-dialog";
@@ -22,7 +22,6 @@ import { SetUpThirdPartyDialog } from "@/components/planning/third-party-credit-
 import { ThirdPartyCreditSection } from "@/components/planning/third-party-credit-section";
 import {
   Button,
-  EmptyState,
   Flex,
   Heading,
   Money,
@@ -84,7 +83,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
   // all read in it, and it is the one a statement is cut in (RF-121).
   const currency = account.settlementCurrency;
 
-  const [dialog, setDialog] = useState<"pay" | "thirdParty" | "statement" | null>(null);
+  const [dialog, setDialog] = useState<"pay" | "thirdParty" | "statement" | "limit" | null>(null);
   // The pocket it bills in, read by its sign off the balance the view derives
   // from movements: below zero it owes, above zero it holds a credit that owes
   // nothing and reads «A favor» (RF-80).
@@ -136,7 +135,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
         {statements.length === 0 ? t("statementNoneToMinimum") : t("statementMinimumMissing")}
       </Text>
       {statements.length === 0 && canWrite && (
-        <Button type="button" variant="ghost" size="1" onClick={() => setDialog("statement")}>
+        <Button type="button" variant="surface" size="2" onClick={() => setDialog("statement")}>
           {t("statementRecord")}
         </Button>
       )}
@@ -154,10 +153,6 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
     cutOffDay: terms?.statementCutOffDay ?? null,
     dueDay: terms?.paymentDueDay ?? null,
   };
-
-  function monthName(date: string): string {
-    return format.dateTime(civilDateToDate(date), { month: "long" });
-  }
 
   function shortDate(date: string): string {
     return format.dateTime(civilDateToDate(date), {
@@ -233,77 +228,84 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
                 }),
         };
 
-  const cardTiles = [
-    {
-      key: "balance",
-      label: tDebts("tableBalance"),
-      value: balanceLine,
-    },
-    {
-      key: "nextPayment",
-      label: tDebts("tileNextPayment"),
-      // The open period's own minimum, derived by the server on the live
-      // balance; a debt with no due day names no next payment.
-      value:
-        nextPayment !== null && currentStatement?.minimumPaid ? (
-          tDebts("minimumPaidMonth", { month: monthName(nextPayment.date) })
-        ) : nextPayment === null || nextPayment.amountCents === null ? (
-          NO_VALUE
-        ) : (
-          <Money
-            minor={nextPayment.amountCents}
-            currency={currency}
-            signed={false}
-            size="inherit"
-          />
-        ),
-      note:
-        nextPayment === null ? (
-          tDebts("tileNoNextPayment")
-        ) : nextPayment.amountCents === null && !currentStatement?.minimumPaid ? (
-          <>
-            {shortDate(nextPayment.date)}
-            {!isLoan && minimumMissing}
-          </>
-        ) : (
-          shortDate(nextPayment.date)
-        ),
-    },
-    {
-      key: "availableCredit",
-      label: tDebts("tileAvailableCredit"),
-      value:
-        availableCreditCents === null ? (
-          NO_VALUE
-        ) : (
-          <Money
-            minor={Math.min(availableCreditCents, terms?.creditLimitCents ?? availableCreditCents)}
-            currency={currency}
-            signed={false}
-            size="inherit"
-          />
-        ),
-      note:
-        terms?.creditLimitCents == null
-          ? undefined
-          : tDebts(
-              availableCreditCents !== null && availableCreditCents > terms.creditLimitCents
-                ? "tileAvailableCreditFavourNote"
-                : "tileAvailableCreditNote",
-              {
-                // JSX cannot travel through `t()`, so the one path from a stored
-                // integer to a figure is called straight (RF-121).
-                amount: moneyText(terms.creditLimitCents, currency, locale),
-                favour: moneyText(
-                  Math.max(0, (availableCreditCents ?? 0) - terms.creditLimitCents),
-                  currency,
-                  locale,
-                ),
-              },
+  // The card's next payment: its minimum, or the word that it is paid, the day it is due and the cut-off. A card
+  // that owes with no statement says what is missing and offers it; one that owes nothing names no payment.
+  const paymentTile =
+    nextPayment !== null
+      ? {
+          key: "nextPayment",
+          label: tDebts("tileNextPayment"),
+          value: currentStatement?.minimumPaid ? (
+            tDebts("minimumPaidMonth")
+          ) : nextPayment.amountCents === null ? (
+            NO_VALUE
+          ) : (
+            <Money minor={nextPayment.amountCents} currency={currency} signed={false} size="inherit" />
+          ),
+          note:
+            nextPayment.amountCents === null && !currentStatement?.minimumPaid ? (
+              <>
+                {tDebts("tileDue", { date: shortDate(nextPayment.date) })}
+                {minimumMissing}
+              </>
+            ) : currentStatement?.nextCutOffDate ? (
+              tDebts("tileDueCutOff", { date: shortDate(nextPayment.date), cutOff: shortDate(currentStatement.nextCutOffDate) })
+            ) : (
+              tDebts("tileDue", { date: shortDate(nextPayment.date) })
             ),
-    },
-  ];
-  const tiles = isLoan ? (loanNextTile === null ? [cardTiles[1]] : [loanNextTile]) : cardTiles;
+        }
+      : owedCents > 0 && statements.length === 0
+        ? { key: "nextPayment", label: tDebts("tileNextPayment"), value: NO_VALUE, note: minimumMissing }
+        : null;
+
+  const limitTile =
+    terms?.creditLimitCents == null
+      ? {
+          key: "availableCredit",
+          label: tDebts("tileAvailableCredit"),
+          value: NO_VALUE,
+          note: (
+            <Flex direction="column" align="start" gap="1">
+              <Text size="2" color="gray">
+                {tDebts("cupoMissing")}
+              </Text>
+              {canWrite && (
+                <Button type="button" variant="surface" size="2" onClick={() => setDialog("limit")}>
+                  {tDebts("cupoAdd")}
+                </Button>
+              )}
+            </Flex>
+          ),
+        }
+      : {
+          key: "availableCredit",
+          label: tDebts("tileAvailableCredit"),
+          value: (
+            <Money
+              minor={Math.min(availableCreditCents ?? terms.creditLimitCents, terms.creditLimitCents)}
+              currency={currency}
+              signed={false}
+              size="inherit"
+            />
+          ),
+          note: tDebts(
+            availableCreditCents !== null && availableCreditCents > terms.creditLimitCents
+              ? "tileAvailableCreditFavourNote"
+              : "tileAvailableCreditNote",
+            {
+              // JSX cannot travel through `t()`, so the one path from a stored
+              // integer to a figure is called straight (RF-121).
+              amount: moneyText(terms.creditLimitCents, currency, locale),
+              favour: moneyText(
+                Math.max(0, (availableCreditCents ?? 0) - terms.creditLimitCents),
+                currency,
+                locale,
+              ),
+            },
+          ),
+        };
+  const cardTiles = [paymentTile, limitTile].filter((tile) => tile !== null);
+  const tiles = isLoan ? (loanNextTile === null ? (paymentTile === null ? [] : [paymentTile]) : [loanNextTile]) : cardTiles;
 
   return (
     <Flex direction="column" gap="4">
@@ -334,12 +336,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
           // and no row menu below offers the delete.
           canWrite && (
             <Flex gap="2" wrap="wrap">
-              <Button
-                type="button"
-                variant="surface"
-                color="gray"
-                onClick={() => setDialog("pay")}
-              >
+              <Button type="button" onClick={() => setDialog("pay")}>
                 {tDebts(account.subtype === "loan" ? "rowPayLoan" : "rowPayCard")}
               </Button>
               {/* A credit somebody else pays (RF-211) is set up once; its section carries the rest. */}
@@ -358,7 +355,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
         }
       />
 
-      <StatTiles tiles={tiles} />
+      {tiles.length > 0 && <StatTiles tiles={tiles} />}
 
       {thirdParty !== null && <ThirdPartyCreditSection credit={thirdParty} banks={payFrom} />}
 
@@ -398,75 +395,6 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
         />
       )}
 
-      {/* The period nobody has cut yet: live figures, and never one of the
-          snapshots below (RF-129). */}
-      {!isLoan && currentStatement !== null && (
-        <Flex direction="column" px={{ initial: "0", md: "6" }}>
-          <Panel title={t("currentPeriod")}>
-            <Flex direction="column" px="4" py="1">
-              <Fact
-                label={t("periodStart")}
-                value={shortDate(currentStatement.periodStart)}
-              />
-              <Separator size="4" />
-              <Fact
-                label={t("statementBalance")}
-                value={
-                  <PocketFigure
-                    owedCents={Math.max(0, -currentStatement.balanceCents)}
-                    creditCents={Math.max(0, currentStatement.balanceCents)}
-                    currency={currency}
-                    inherit
-                  />
-                }
-              />
-              {currentStatement.balanceCents < 0 && (
-                <>
-                  <Separator size="4" />
-                  <Fact
-                    label={t("statementMinimum")}
-                    value={
-                      currentStatement.minimumPaid ? (
-                        tDebts("minimumPaidMonth", {
-                          month: monthName(currentStatement.nextDueDate ?? currentStatement.periodStart),
-                        })
-                      ) : currentStatement.minimumPaymentCents === null ? (
-                        minimumMissing
-                      ) : (
-                        <Money
-                          minor={currentStatement.minimumPaymentCents}
-                          currency={currency}
-                          signed={false}
-                          size="inherit"
-                        />
-                      )
-                    }
-                  />
-                </>
-              )}
-              {currentStatement.nextCutOffDate !== null && (
-                <>
-                  <Separator size="4" />
-                  <Fact
-                    label={t("statementCutOff")}
-                    value={shortDate(currentStatement.nextCutOffDate)}
-                  />
-                </>
-              )}
-              {currentStatement.nextDueDate !== null && (
-                <>
-                  <Separator size="4" />
-                  <Fact
-                    label={t("statementDueDate")}
-                    value={shortDate(currentStatement.nextDueDate)}
-                  />
-                </>
-              )}
-            </Flex>
-          </Panel>
-        </Flex>
-      )}
-
       {!isLoan && (
         <StatementsSection
           account={statementAccount}
@@ -484,6 +412,16 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
           }}
           account={statementAccount}
           currency={currency}
+        />
+      )}
+
+      {dialog === "limit" && (
+        <CardLimitDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDialog(null);
+          }}
+          card={{ accountId: account.id, name: account.name, currency, creditLimitCents: null }}
         />
       )}
 
@@ -532,20 +470,6 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
   );
 }
 
-// One line of the open period: what it is on the left, what it says on the right.
-function Fact({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <Flex align="center" justify="between" gap="4" py="3">
-      <Text size="2" color="gray">
-        {label}
-      </Text>
-      <Text size="2" weight="medium" align="right">
-        {value}
-      </Text>
-    </Flex>
-  );
-}
-
 /**
  * The purchases the issuer has not billed yet (RF-123): what was spent, in the
  * currency it was spent in, beside what a person expects it to cost, marked an
@@ -566,6 +490,9 @@ function SettlementSection({
 }) {
   const t = useTranslations("debts.settlement");
 
+  // Nothing to settle says nothing: the section appears with the first purchase in another currency.
+  if (pending.length === 0) return null;
+
   return (
     <>
       <Flex direction="column" px={{ initial: "0", md: "6" }}>
@@ -574,10 +501,7 @@ function SettlementSection({
         </Heading>
       </Flex>
 
-      {pending.length === 0 ? (
-        <EmptyState variant="filtered" title={t("empty")} />
-      ) : (
-        <Flex direction="column" px={{ initial: "0", md: "6" }}>
+      <Flex direction="column" px={{ initial: "0", md: "6" }}>
           <Panel title={t("pending")}>
             <Flex direction="column" px="4" py="1">
               {pending.map((movement, index) => (
@@ -593,8 +517,7 @@ function SettlementSection({
               ))}
             </Flex>
           </Panel>
-        </Flex>
-      )}
+      </Flex>
     </>
   );
 }

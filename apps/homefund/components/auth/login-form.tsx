@@ -127,6 +127,7 @@ export function LoginForm({ next }: { next?: string }) {
         />
         <Field>
           <Button
+            tap
             type="submit"
             size={{ initial: "2", md: "4" }}
             disabled={isPending}

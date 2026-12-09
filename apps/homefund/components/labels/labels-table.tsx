@@ -19,20 +19,17 @@ import type { LabelManagementRow } from "@/db/queries/labels";
 // The tracks of the Etiquetas artboard, in order.
 const WIDTHS = {
   label: "minmax(0, 1fr)",
-  scope: "168px",
   movements: "128px",
   budgets: "128px",
   menu: "36px",
 } as const;
 
 /**
- * A managed label plus what the screen already resolved: `scopeLabel` names
- * the section it came from ("Personal" or the group's own name) and
- * `canManage` closes the row menu on a group row for anyone but the leader
- * (RF-57), exactly as the mobile cards close it today.
+ * A managed label plus what the screen already resolved: `canManage` closes the
+ * row menu on a group row for anyone but the leader (RF-57), exactly as the
+ * mobile cards close it today. The section it sits in says whose it is.
  */
 export type LabelTableRow = LabelManagementRow & {
-  scopeLabel: string;
   canManage: boolean;
 };
 
@@ -81,16 +78,6 @@ export function LabelsTable<Row extends LabelTableRow>({
             </Badge>
           )}
         </Flex>
-      ),
-    },
-    {
-      key: "scope",
-      header: t("tableScope"),
-      width: WIDTHS.scope,
-      cell: (row) => (
-        <Text size="2" color="gray" truncate>
-          {row.scopeLabel}
-        </Text>
       ),
     },
     {

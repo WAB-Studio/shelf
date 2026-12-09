@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { forwardRef } from "react";
 import { Flex, Link } from "@radix-ui/themes";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -88,3 +89,28 @@ export function NavList({
   );
 }
 
+
+/**
+ * A sidebar row that opens something instead of going somewhere: the same pill as
+ * the link rows, as a button. It forwards the ref and props a trigger clones onto it.
+ */
+export const NavRowButton = forwardRef<
+  HTMLButtonElement,
+  { icon: ReactNode; label: ReactNode; current?: boolean } & Omit<
+    ComponentPropsWithoutRef<"button">,
+    "children"
+  >
+>(function NavRowButton({ icon, label, current, ...props }, ref) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={styles.row}
+      data-current={current || undefined}
+      {...props}
+    >
+      {icon}
+      <span className={styles.label}>{label}</span>
+    </button>
+  );
+});

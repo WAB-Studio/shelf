@@ -162,7 +162,8 @@ export function CategoriesScreen({
   const sections: DataSection<ManagedCategoryRow>[] = [
     {
       key: "personal",
-      label: t("personalSection"),
+      // Alone, the caller's own set needs no band to say whose it is.
+      label: hasFund ? t("personalSection") : "",
       rows: tableRows(personal, "personal", true),
     },
     ...(hasFund
@@ -263,7 +264,7 @@ export function CategoriesScreen({
     return (
       <Flex direction="column" gap="3">
         {nodes.map((category) => (
-          <Card key={category.id}>
+          <Card key={category.id} size="2">
             <Flex direction="column" gap="3">
               <Flex justify="between" align="center" gap="3">
                 <Flex align="center" gap="2" minWidth="0">
@@ -276,11 +277,6 @@ export function CategoriesScreen({
                   <Flex direction="column" minWidth="0">
                     <Text weight="medium" truncate>
                       {category.name}
-                    </Text>
-                    <Text size="2" color="gray">
-                      {t("subcategoryCount", {
-                        count: category.children.length,
-                      })}
                     </Text>
                   </Flex>
                 </Flex>

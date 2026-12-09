@@ -1041,3 +1041,80 @@ Se construye con estas palabras, sin tablero previo.
 - Under the grid, one gray line with a key icon, «Credenciales y envío por API: N activas», and a ghost button «Ver
   credenciales» that reveals the credentials table or cards, «Crear credencial» and «Cómo enviar un movimiento».
 - Every description is one line of what a person acts on; «Crear credencial» from a setup closes its dialog first.
+
+## Decisión del 2026-12-09: pulido de Inicio, Movimientos, detalle, Bandeja, Reportes y Registrar, por el usuario («tanta basura suelta»)
+
+Cada cifra una vez, cada borde alineado, ninguna página larga para nada. Sustituye lo de «Inicio en líneas cortas» (2026-11-17) que
+aquí se contradice: «En <mes> gastaste», «Viene», «Por pagar» y la tarjeta de tres cifras del mes ya no existen.
+- **Inicio.** La tarjeta oscura dice «Tienes en tus cuentas» (una cifra por moneda, el patrimonio debajo a la izquierda) sin
+  «Totales por moneda», sin ojo propio (queda el de la barra lateral y el de la cabecera del teléfono) y sin la insignia «sin revisar».
+  Debajo, «En <mes>»: una línea por moneda, «Entró $3.418.725 · salió $3.828.844 · −$410.119», las tres categorías más grandes en
+  gris (cada una abre sus gastos del mes) y «Ver reportes» en la cabecera. Sin «Ver reportes · Planeación» sueltos, sin «Anota un gasto…»
+  y sin «Retirar efectivo». «Este mes pagas» incluye tarjetas (o «falta su extracto»), cuotas, pagos planeados y corridas de planes;
+  lo vencido va en rojo, «venció el 3 dic». «Por arreglar» sale también en el teléfono y recoge cuenta bajo cero, Bandeja, cuotas cortas,
+  presupuesto superado o cerca, cobro repetido, movimientos automáticos por confirmar, meta atrasada, revisar el mes pasado y cuentas sin
+  cuadrar. Todas las tarjetas llevan el mismo relleno (16 px). A 1024 px o más: la tarjeta oscura, el mes y los movimientos a la
+  izquierda; «Este mes pagas» y «Por arreglar» a la derecha, pegajosos, sin una columna de 1400 px vacíos.
+- **Movimientos.** Un solo encabezado a todo ancho: título grande, la cifra neta con su periodo («Neto de diciembre de 2026», con
+  «, con los filtros» si hay filtros), sin contador. Los filtros en una rejilla de pistas iguales; en el teléfono las pestañas de tipo
+  saltan de línea. La etiqueta es una píldora bajo la descripción; filas de 44 px más un respiro; «Confirmar» en el menú de una fila
+  automática sin confirmar; los pasos de la paginación miden 44 px.
+- **Detalle.** El mismo a 390 y a 1280: monto sobre el icono, descripción (o categoría) como título, tarjeta con cuenta, categoría,
+  fecha, quién lo hizo y quién lo registró («Tú»); sin «Tipo», sin fecha en la cabecera, sin «Nota», sin «total» junto a una sola línea.
+  «Confirmar» es el botón sólido; «Editar» es gris junto a «Eliminar».
+- **Registrar.** Cierra con ✕ al final de la cabecera; la pestaña elegida va rellena a cualquier ancho; sin «−$ 0» antes de escribir;
+  sin «Opcional» en la entrada rápida; «Guardar movimiento» queda fijo al borde inferior de la hoja.
+- **Bandeja.** El vacío empieza en el borde izquierdo del título.
+- **Reportes.** Título a la izquierda y selector de mes debajo, también a la izquierda. «Lo que sobresale en <mes>» aparece sólo
+  cuando algo sobresale (RF-327). Cada gráfico lleva su moneda cuando hay dos; la leyenda sólo lista las series con barra y trae
+  «Promedio $X» (nunca encima de una barra); la nota de los meses vacíos va justo bajo su gráfico. «Gastos por categoría» ocupa el
+  ancho completo sin fondo; cada fila abre los gastos de esa categoría en el mes; un reparto menor a 1 % dice «<1 %» en una pista
+  fija. La barra lleva el color de su icono; una categoría sin color usa uno de la paleta.
+## Decisión del 2026-12-09: Planeación sin basura, por el usuario («tanta basura suelta»)
+La crítica por capturas halló cifras repetidas, bordes que no alinean y páginas largas sin razón. Se quita lo que no responde a
+una tarea; cada cifra se dice una vez.
+- **Se va el mosaico de Planeación.** `/planning` lleva a «Lo que viene». Ninguna página enlaza a `/planning`; el panel de
+  Ajustes lista las cuatro páginas.
+- **«Lo que viene» sin suscripciones detectadas.** Ni filas «Suscripción» ni el botón «Suscripciones: $X al mes». Solo lo que la
+  persona programó (pagos, ingresos esperados, reglas) y el pago de cada tarjeta y crédito, también la tarjeta cuyo mínimo ya
+  está pagado (su total sigue vencido).
+- **A 1280, una tabla de una línea por fila:** Fecha · Nombre (con «lo que es» y lo que pasa, debajo) · Cuenta · Monto, a la
+  derecha, en una columna · una acción de contorno (ámbar si venció) · menú. Cada fila reserva las mismas pistas, así el borde
+  derecho de los montos es uno solo. En el celular, una lista compacta dentro de una sola `Card`: nombre y monto en la
+  primera línea, «fecha · qué es · cuenta» debajo, y un menú cuyo primer renglón es la acción.
+- **«Saltar» pregunta antes:** «Mercado semanal pasa del 30 dic al 6 ene 2027. Después puedes deshacerlo.», con el botón que se
+  llama como la acción.
+- **Deudas:** una sola fila de cuatro fichas. La deuda en otra moneda va en la nota de «Deuda total»; no hay contadores
+  («2 deudas», «2 obligaciones»), ni «Totales por moneda», ni «en COP». «Próximo pago» cuenta la tarjeta con el mínimo pagado
+  por su total. El ícono «Personal» solo existe dentro de un fondo. Los botones del celular son de superficie, sin márgenes
+  negativos, y no se pisan.
+- **El detalle de una deuda** dice el saldo una vez (arriba), el próximo pago con su vencimiento y su corte en una ficha, y no
+  tiene «Periodo abierto». Una tarjeta sin extracto ni cupo lo dice y ofrece «Registrar extracto» o «Agregar cupo»;
+  «Compras en otra moneda» solo aparece con compras por liquidar, y la tasa lleva su unidad.
+- **Presupuestos:** sin columna «Estado» ni fila TOTAL; el color y el signo de «Quedan» llevan el estado. Lo semanal y lo anual
+  tienen su propia línea en el titular, nombrada. Sin «en COP» con una sola moneda. Archivados no tiene selector de mes.
+- **Metas:** el titular dice «Apartado $X de $Y» una vez; columna «Objetivo», sin «Faltan» ni TOTAL. Una meta vencida dice
+  «Atrasada · venció el 9 oct 2026», sin «/mes». La cuenta de una meta solo ofrece cuentas de activo.
+- **«Pagar tarjeta»:** «Pagar desde» ofrece cuentas de la misma moneda; no escribe un monto que sobregire la cuenta; sus
+  opciones bajan de línea en el celular y el botón dice «Pagar tarjeta» (o «Pagar cuota»).
+- **Botones y bordes:** el botón principal de cada pantalla hermana es el sólido; los menús ⋮ quedan dentro del borde de su tabla;
+  en el celular la cifra del titular va debajo del título y las acciones después. El formulario de una tarjeta o un crédito
+  junta en dos columnas, desde el escritorio, lo que va de a dos.
+## Decisions of 2026-12-09: Ajustes and the frame, by the user («tanta basura suelta»)
+- Ajustes is one sheet, not a page. The sidebar's «Ajustes» row and the person's row at its foot open the same sheet, and
+  the phone's Ajustes tab opens it. `/settings` redirects to Cuentas. No entry point is listed in two places.
+- The sidebar under its rule holds Cuentas, Categorías, Etiquetas and «Ajustes». «Crear un fondo», Miembros, Conexiones,
+  Destinatarios and Datos live in the sheet. Every settings page marks one row; a page the three rows do not name marks
+  «Ajustes». At a height of 720 to 820 the column spends less on air and the rows tighten for a mouse, so the list and
+  «Registrar» both fit; a list that still outruns the column shows a shadow on its cut edge.
+- The phone's sheet leads with Presupuestos, Metas, Lo que viene, Deudas and Reportes, then a rule and the lists.
+- The person's row reads a name or the email before the «@», with «Ajustes y sesión» under it; it is never cut mid-word.
+- Auditoría is gone from the screens; its rows stay in the database.
+- A settings page's action sits in the title row. Cards share one inner padding. An empty state sits on the title's left
+  edge (`EmptyState align="start"`) with the button that fills it.
+- Cuentas: no tiles, no counter, no opening line on the card; «Estado» only when something is archived; a band's
+  subtotal ends on the balance column's edge (`DataTable asideInset`); a name opens its movements.
+- Categorías: name and menu only. Etiquetas: no «Ámbito» column. Both name a band only with a fund.
+- Datos: one «Exportar todo»; the switches and dates fold into `Disclosure`.
+- Conexiones: a badge only when connected; «Correos del banco» says it needs Windows and TimeLog.
+- Login: no theme selector, one left edge, one gray note.

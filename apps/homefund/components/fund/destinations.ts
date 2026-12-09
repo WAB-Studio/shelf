@@ -9,7 +9,6 @@ import {
   House,
   Contact,
   Inbox,
-  ScrollText,
   Settings,
   Tag,
   Tags,
@@ -31,7 +30,6 @@ import {
 const CATALOGUE = {
   home: { href: "/", icon: House },
   movements: { href: "/movements", icon: ArrowRightLeft },
-  planning: { href: "/planning", icon: Target },
   budgets: { href: "/planning/budgets", icon: ChartColumnBig },
   goals: { href: "/planning/goals", icon: Target },
   upcoming: { href: "/planning/upcoming", icon: CalendarDays },
@@ -46,7 +44,6 @@ const CATALOGUE = {
   webhooks: { href: "/settings/webhooks", icon: Webhook },
   recipients: { href: "/settings/recipients", icon: Contact },
   data: { href: "/settings/data", icon: Database },
-  audit: { href: "/settings/audit", icon: ScrollText },
 } as const satisfies Record<string, { href: string; icon: LucideIcon }>;
 
 export type DestinationKey = keyof typeof CATALOGUE;
@@ -58,13 +55,11 @@ export type Destination = {
 };
 
 // The phone's bottom bar: the frequent three, around the raised action. Bandeja is
-// daily, so it holds a tab and its count; Planeación is reached from Inicio and
-// from the settings list.
+// daily, so it holds a tab and its count; Planeación and Reportes lead the settings sheet.
 export const TAB_KEYS = ["home", "movements", "inbox"] as const;
 
 // The sidebar's own list, in the order the desktop design fixes.
-// Planeación opens in place: a laptop has the height to offer its screens
-// directly, so the hub behind the phone's tab is not a stop on the way here.
+// Planeación opens in place: a laptop has the height to offer its screens directly.
 export const PRIMARY_KEYS = [
   "home",
   "movements",
@@ -77,8 +72,7 @@ export const PRIMARY_KEYS = [
 ] as const;
 
 // Planeación's own four, in the order the sidebar and `PlanningSubNav`'s chips
-// both keep. The hub reads this list only for each area's `href` and `icon`;
-// it orders its own cards separately.
+// both keep.
 export const PLANNING_KEYS = [
   "budgets",
   "goals",
@@ -86,35 +80,28 @@ export const PLANNING_KEYS = [
   "debts",
 ] as const;
 
-// What the sidebar keeps below its separator, beside the settings panel's trigger.
-// Auditoría and Webhooks stay out of it: both are rare and stay in the panel.
-export const SIDEBAR_SECONDARY_KEYS = [
-  "accounts",
-  "members",
-  "createFund",
-  "categories",
-  "labels",
-  "data",
-] as const;
+// What the sidebar keeps under its rule, above the Ajustes row: the three lists a
+// person keeps up. The rest lives in the Ajustes sheet.
+export const SIDEBAR_SECONDARY_KEYS = ["accounts", "categories", "labels"] as const;
 
-// The settings panel, the only surface that reaches the rest of the app.
-export const SETTINGS_KEYS = [
-  "planning",
-  "members",
-  "createFund",
-  "accounts",
-  "categories",
-  "labels",
-  "webhooks",
-  "recipients",
-  "data",
-  "audit",
-] as const;
+// The Ajustes sheet. The phone has no rail, so its sheet leads with Planeación's
+// four and Reportes, then the lists; the sidebar's sheet holds only what the rail
+// leaves out.
+export const SHEET_KEYS = {
+  phone: {
+    lead: ["budgets", "goals", "upcoming", "debts", "reports"],
+    rest: ["accounts", "categories", "labels", "members", "createFund", "webhooks", "recipients", "data"],
+  },
+  sidebar: {
+    lead: [],
+    rest: ["members", "createFund", "webhooks", "recipients", "data"],
+  },
+} as const satisfies Record<string, { lead: readonly DestinationKey[]; rest: readonly DestinationKey[] }>;
 
 /**
  * The fund's own settings sit outside the catalogue: on a laptop the chevron beside
- * the fund name reaches them, and the settings list holds every other destination.
- * Only the phone, which has no rail, leads its list with this row (`FUND_SETTINGS`).
+ * the fund name reaches them. Only the phone, which has no rail, leads its sheet with
+ * this row (`FUND_SETTINGS`).
  */
 export const GROUP_SETTINGS_HREF = "/settings/group";
 
@@ -123,6 +110,11 @@ export const FUND_SETTINGS = {
   href: GROUP_SETTINGS_HREF,
   icon: Settings,
 } as const;
+
+// Every path under /settings the sidebar names itself; any other one lights Ajustes.
+export function isSidebarSettingsPath(pathname: string): boolean {
+  return SIDEBAR_SECONDARY_KEYS.some((key) => isCurrent(pathname, CATALOGUE[key].href));
+}
 
 // One group per user with no switching (RF-55), so every destination is a fixed
 // path. Members only exist inside a group, so that entry drops without one; «Crear un fondo»

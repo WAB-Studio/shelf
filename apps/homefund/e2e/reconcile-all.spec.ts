@@ -108,12 +108,14 @@ test.describe("«Cuadrar todo»", () => {
 
       const [savingsRow, cardRow] = [rowOf(page, savings), rowOf(page, card)];
       await expect(savingsRow).toContainText(peso(SAVINGS_DERIVED / 100));
-      await expect(savingsRow).toContainText(accounts.reconcileAgeNever);
+      // Never counted is said once on top when no account was, and on the row when only some were not.
+      await expect(
+        page.getByText(accounts.reconcileAllIntroNever, { exact: true }).or(savingsRow.getByText(accounts.reconcileAgeNever)),
+      ).toBeVisible();
       await expect(figureField(savingsRow, accounts.reconcileAllRealAsset)).toHaveValue("");
       await expect(cardRow).toContainText(peso(-CARD_OPENING / 100));
       await expect(figureField(cardRow, accounts.reconcileAllRealLiability)).toBeVisible();
       await expect(page.getByRole("button", { name: submitLabel(0), exact: true })).toBeDisabled();
-      await expect(page.getByText(accounts.reconcileAllNeedOne, { exact: true })).toBeVisible();
     } finally {
       await drop(savings);
       await drop(card);

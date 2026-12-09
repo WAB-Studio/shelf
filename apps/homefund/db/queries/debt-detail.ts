@@ -138,7 +138,7 @@ async function readAccount(accountId: string): Promise<AccountRead> {
         // pockets are not what a payment comes from (RF-16).
         payFrom: sql<DebtDetailData["payFrom"]>`coalesce((
           select jsonb_agg(jsonb_build_object(
-            'id', x.id, 'name', x.name, 'balanceCents', xb.balance_cents,
+            'id', x.id, 'name', x.name, 'balanceCents', xb.balance_cents, 'currency', x.settlement_currency,
             -- The pockets a payment out of it may draw from (RF-249).
             'pockets', coalesce((
               select jsonb_agg(jsonb_build_object(
