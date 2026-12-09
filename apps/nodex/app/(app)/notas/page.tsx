@@ -7,6 +7,7 @@ import { ButtonLink, Chip, Chips, Details, EmptyState, folderColour, NoteGroup, 
 import { agoUnit } from "@/lib/notes/ago";
 import { isDiaryFolder } from "@/lib/notes/diary";
 import { excerpt } from "@/lib/notes/excerpt";
+import { childrenOf, groupOf, isUnder, relativeTo } from "@/lib/notes/groups";
 import { splitTags } from "@/lib/notes/facets";
 import { readTrashedTitle } from "@/lib/notes/note-queries";
 import { parseNoteFilter, type NoteFilter } from "@/lib/notes/params";
@@ -39,7 +40,7 @@ function newNoteHref(filter: NoteFilter): string {
   return query ? `/notas/nueva?${query}` : "/notas/nueva";
 }
 
-// RC-66, RC-71: search, the filters, then the notes by folder, newest first inside each; the diary is one door to «Hoy».
+// RC-95: search, the filters, then the notes grouped by folder level, newest first inside each; the diary is one door to «Hoy».
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const filter = parseNoteFilter(params);
@@ -58,17 +59,22 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   const tags = splitTags(facets.tags, filter.tag);
   const now = new Date();
   const saved = (note: IndexEntry) => format.relativeTime(note.savedAt, { now, unit: agoUnit(note.savedAt, now) });
-  const row = (note: IndexEntry | SearchHit, withFolder: boolean) => (
+  // `group` names the note's folder from inside the group it is shown in; none names its full folder (search).
+  const row = (note: IndexEntry | SearchHit, group?: string) => {
+    const place = group === undefined ? note.folder : note.folder === group ? "" : relativeTo(note.folder, group);
+    return (
     <NoteRow
       key={note.id}
       href={`/notas/${note.id}`}
       title={note.title}
-      meta={withFolder && note.folder ? `${note.folder} · ${saved(note)}` : saved(note)}
+      meta={place ? `${place} · ${saved(note)}` : saved(note)}
       snippet={"snippet" in note ? snippetParts(note.snippet, note.snippetMarked, note.snippetAt, note.size) : [{ text: excerpt(note.lead) }]}
     />
-  );
+    );
+  };
 
-  const folders = [...new Set(notes.map((note) => note.folder))].sort((a, b) => a.localeCompare(b));
+  const folders = [...new Set(notes.map((note) => note.folder))];
+  const groups = [...new Set(folders.map((folder) => groupOf(folder, filter.folder)))].sort((a, b) => a.localeCompare(b));
 
   const segments = filter.folder.split("/");
   const folderName = segments.at(-1) ?? "";
@@ -83,32 +89,43 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       </EmptyState>
     );
   } else if (searching) {
-    list = <Stack>{notes.map((note) => row(note, true))}</Stack>;
+    list = <Stack>{notes.map((note) => row(note))}</Stack>;
   } else {
     list = (
       <Stack>
-        {folders.map((folder) => {
-          if (isDiaryFolder(folder)) {
+        {groups.map((group) => {
+          if (isDiaryFolder(group)) {
             return (
-              <NoteGroup key={folder} label={folder} colour={folderColour(folder)} href="/hoy">
+              <NoteGroup key={group} label={group} colour={folderColour(group)} href="/hoy">
                 <Row>
                   <ButtonLink href="/hoy">{t("diaryOpen")}</ButtonLink>
                 </Row>
               </NoteGroup>
             );
           }
-          const inFolder = notes.filter((note) => note.folder === folder);
-          const shown = filter.folder ? inFolder : inFolder.slice(0, PREVIEW);
-          // A chosen folder with nothing under it already has its name for a title.
-          const named = filter.folder && folders.length === 1 ? undefined : folder || t("noFolder");
+          // The chosen folder's own notes, or the root's: they hold no child folder to roll up.
+          const own = group === filter.folder;
+          const inGroup = notes.filter((note) => (own ? note.folder === group : isUnder(note.folder, group)));
+          const open = own && filter.folder !== "";
+          const shown = open ? inGroup : inGroup.slice(0, PREVIEW);
+          const children = own ? [] : childrenOf(group, folders);
+          // The chosen folder's own notes need no label: the page is titled with it.
+          const label = open ? (groups.length === 1 ? undefined : t("here")) : relativeTo(group, filter.folder) || t("noFolder");
           return (
-            <Stack key={folder}>
-              <NoteGroup grid label={named} colour={folderColour(folder)} href={filter.folder || folder === "" ? undefined : href(filter, { folder })}>
-                {shown.map((note) => row(note, false))}
+            <Stack key={group}>
+              <NoteGroup grid label={label} colour={folderColour(group)} href={open || group === "" ? undefined : href(filter, { folder: group })}>
+                {shown.map((note) => row(note, group))}
               </NoteGroup>
-              {shown.length < inFolder.length ? (
+              {children.length > 0 ? (
+                <Chips label={t("subfolders", { folder: relativeTo(group, filter.folder) })}>
+                  {children.map((child) => (
+                    <Chip key={child} href={href(filter, { folder: child })}>{relativeTo(child, group)}</Chip>
+                  ))}
+                </Chips>
+              ) : null}
+              {shown.length < inGroup.length ? (
                 <Row>
-                  <ButtonLink href={href(filter, { folder })}>{t("seeAll", { folder: folder || t("noFolder") })}</ButtonLink>
+                  <ButtonLink href={href(filter, { folder: group })}>{t("seeAll", { folder: relativeTo(group, filter.folder) || t("noFolder") })}</ButtonLink>
                 </Row>
               ) : null}
             </Stack>
