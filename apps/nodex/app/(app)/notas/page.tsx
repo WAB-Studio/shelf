@@ -29,7 +29,7 @@ function href(filter: NoteFilter, change: Partial<NoteFilter>): string {
   return query ? `/notas?${query}` : "/notas";
 }
 
-// RC-28: search, the filters, then the notes by folder, newest first inside each.
+// RC-66: search, the filters, then the notes by folder, newest first inside each.
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const filter = parseNoteFilter(params);

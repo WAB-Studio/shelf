@@ -29,7 +29,7 @@ function lineRange(text: string, line: number): [number, number] {
   return [start, start + (lines[line - 1]?.length ?? 0)];
 }
 
-// RC-29, RC-09: the body as a mono field with a preview, saved under the version it was edited from.
+// RC-59, RC-09: the body as a mono field with a preview, saved under the version it was edited from.
 export function NoteEditor({ note, known, startEditing, chip, menu, intro, children }: Props) {
   const t = useTranslations("note");
   const format = useFormatter();

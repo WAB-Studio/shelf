@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-// Mapa is the screen Nodex opens on (RC-32); with no notes, the empty state.
+// Mapa is the screen Nodex opens on (RC-67); with no notes, the empty state.
 export default async function MapPage() {
   const [t, { rows, positions }] = await Promise.all([getTranslations("map"), readMap()]);
   if (rows.length === 0) {

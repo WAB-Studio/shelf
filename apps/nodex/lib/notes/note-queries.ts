@@ -34,7 +34,7 @@ export type NoteDetail = {
 
 type DetailRow = Omit<NoteDetail, "savedAt" | "savedFrom" | "backlinks" | "linkTargets" | "versions"> & { saved_at: string; saved_from: Source; link_targets: string[]; versions: { body: string; savedAt: string }[]; backlinks: { id: string; title: string; folder: string; line: string | null }[] };
 
-// RC-29, RC-04: one live note with the notes that link to it, newest first, each with the line that holds the link.
+// RC-59, RC-04: one live note with the notes that link to it, newest first, each with the line that holds the link.
 // A trashed note, an unknown id and a malformed one are all null. A caller that needs no backlinks or no body
 // says so and does not pay for the scan or the transfer. `versions` brings the last 200 versions kept (at most 1.5 million
 // characters of them) in the same statement, for the age of each line (RC-57).

@@ -147,7 +147,7 @@ export function ExternalLink({ href, children }: { href: string; children?: Reac
   );
 }
 
-// RC-03, RC-29: the folder colours a link to a note; the amber dotted pending link offers to create it.
+// RC-03, RC-59: the folder colours a link to a note; the amber dotted pending link offers to create it.
 export function WikiLink({ href, folderColour, pending, children }: { href: string; folderColour?: string; pending?: boolean; children?: ReactNode }) {
   return (
     <Link href={href} className={pending ? styles.pending : styles.wiki} style={folderColour ? ({ "--wiki": folderColour } as CSSProperties) : undefined}>
