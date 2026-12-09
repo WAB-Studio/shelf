@@ -255,7 +255,7 @@ export function buildHandler(): (request: Request) => Promise<Response> {
         if (owner === null) return Promise.resolve(text({ error: t("errors.unauthorized") }, true));
         return actAsCredentialOwner(owner, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
       },
-      refuse: (why) => text({ error: say(`errors.command.${why}`) }, true),
+      refuse: (why) => text({ error: say(`errors.command.${why}`), code: why }, true),
     });
     registerReadTools(server);
     registerStatementTools(server);

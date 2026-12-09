@@ -283,7 +283,7 @@ export function buildHandler(): (request: Request) => Promise<Response> {
           if (owner === null) return Promise.resolve(reply({ error: say("mcp.errors.unauthorized") }, true));
           return actAsKeyOwner(owner, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
         },
-        refuse: (why) => reply({ error: say(`mcp.errors.command.${why}`) }, true),
+        refuse: (why) => reply({ error: say(`mcp.errors.command.${why}`), code: why }, true),
         wrote: (result) => overAnswers.has(result),
       });
       for (const name of Object.keys(tools) as ToolName[]) {

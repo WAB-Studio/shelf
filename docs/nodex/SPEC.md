@@ -158,7 +158,8 @@ model does not stop a second.
   `_meta` carries `"nexus/commandId"` (a UUID) runs once for that person, and a later call with the same id, sequential or
   concurrent, answers the first call's exact `result` without running again; the command and its writes commit together,
   so an error answer wrote nothing and the id may be sent again. The same id on another tool and an id that is not a UUID
-  are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. An
+  are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. Each
+  refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId` or `failed`. An
   answer over the size limit after the write is kept, not undone. Without the id a tool behaves as before; a read tool
   ignores it. Kept at least 30 days per person, as HomeFund's RF-366. Asked by the user 2026-12-09 for Nexus Desktop's retries.
 

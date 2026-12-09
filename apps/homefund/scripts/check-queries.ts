@@ -23578,9 +23578,9 @@ async function mcpCommandSuite(): Promise<void> {
   const badId = await call("record_movement", expense("id malo"), "no-es-un-uuid");
   const labels = Number((await fixtureSql`select count(*)::int as n from labels where name = ${name("etiqueta")}`)[0].n);
   assert(
-    next("RF-366: a nexus/commandId already used by record_movement refuses create_label with otherTool, and an id that is no UUID refuses with badCommandId; neither writes"),
-    otherTool.isError && JSON.parse(otherTool.text).error === es.mcp.errors.command.otherTool && labels === 0 &&
-      badId.isError && JSON.parse(badId.text).error === es.mcp.errors.command.badCommandId && (await booked("id malo")) === 0,
+    next("RF-366: a nexus/commandId already used by record_movement refuses create_label with {error, code: otherTool}, and an id that is no UUID with {error, code: badCommandId}; neither writes"),
+    otherTool.isError && otherTool.text === JSON.stringify({ error: es.mcp.errors.command.otherTool, code: "otherTool" }) && labels === 0 &&
+      badId.isError && badId.text === JSON.stringify({ error: es.mcp.errors.command.badCommandId, code: "badCommandId" }) && (await booked("id malo")) === 0,
     JSON.stringify({ otherTool, badId }),
   );
 
