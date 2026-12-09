@@ -72,6 +72,7 @@ const held = heldTransactions<Transaction>();
 
 /** Runs `fn` in one transaction every `withReaderDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
 export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  const who = acting.getStore()?.claims.sub as string;
+  const who = acting.getStore()?.claims.sub;
+  if (typeof who !== "string") throw new Error("withHeldDb called outside actAsReader");
   return withReaderDb((tx) => held.hold(tx, who, () => fn(tx)));
 }

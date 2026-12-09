@@ -71,7 +71,7 @@ export function buildHandler(): (request: Request) => Promise<Response> {
           if (reader === null) return Promise.resolve(reply({ error: mcp.errors.unauthorized }, true));
           return actAsReader(reader, () => withHeldDb((tx) => fn((statement) => tx.execute(statement))));
         },
-        refuse: (why) => reply({ error: mcp.errors.command[why] }, true),
+        refuse: (why) => reply({ error: mcp.errors.command[why], code: why }, true),
       });
       for (const name of Object.keys(tools) as ToolName[]) {
         const spec = tools[name];

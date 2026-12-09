@@ -165,5 +165,6 @@ test("a save named by a nexus/commandId writes once: the repeat answers the firs
   const malformed = await command("not-a-uuid", "spite");
   assert.equal(malformed.body.result.isError, true);
   assert.match(malformed.body.result.content[0].text, /UUID/);
+  assert.equal(JSON.parse(malformed.body.result.content[0].text).code, "badCommandId");
   assert.deepEqual(saves, [{ reader: READER, word: "grudge" }]);
 });

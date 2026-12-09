@@ -297,15 +297,17 @@ this gets built, and no schema, table or column is "prepared for" it.
   reader's phrases that carry it; `save_word` adds one search, as a word the network answered (RL-90: its
   translations and its definition) and, when given, the sentence the reader read it in with its translation, as a
   phrase the reader translated, so the word draws it among its phrases (RL-97) and the review takes it (RL-78). It
-  records no example: the examples are the reader's own phrases (RL-42's retirement). The saves are recorded by one
+  records no example and takes no example field: the examples are the reader's own phrases alone (RL-42's principle). The saves are recorded by one
   device per reader, «Claude, desde otras apps» in the device list (RL-25), under the copy's daily cap; retiring it
   removes what it saved, and the next save starts a new one. The word is saved as the caller names it, its
   dictionary form asked of the caller, since the server holds no dictionary. A `save_word` whose request
   `_meta` carries `"nexus/commandId"` (a UUID) runs once for that reader: a later call with the same id, sequential or
   concurrent, answers the first call's exact result without saving again, and the save and its command commit
   together, so an error answer saved nothing and the id may be sent again; an id that is not a UUID, or one already
-  used by another tool, is refused in Spanish and saves nothing. Without the id a save behaves as before; a read
-  ignores it. Kept at least 30 days per reader in `reading.mcp_commands`, as HomeFund's RF-366 and Nodex's RC-97. RL-27's local server stays as it is. Asked by the user
+  used by another tool, is refused in Spanish and saves nothing, and a call that cannot confirm its command asks to
+  retry with the same id. Each refusal answers `{ error, code }`, `code` being `badCommandId`, `otherTool` or `failed`.
+  Without the id a save behaves as before; a read ignores it. Kept at least 30 days per reader in
+  `reading.mcp_commands`, as HomeFund's RF-367 and Nodex's RC-97. RL-27's local server stays as it is. Asked by the user
   2026-12-09 for Nexus Desktop (its RF-25 and RF-26).
   - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the door and the reader a tool runs as),
     `apps/wordbook/lib/mcp/tools.test.ts` (the rows a save adds) and `apps/wordbook/scripts/check-sync.ts` S59 (the
