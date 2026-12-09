@@ -158,7 +158,8 @@ model does not stop a second.
 
 - [x] **RC-26** A save from the web or from Claude is refused when the body or title pairs a secret with its value:
   a label such as «contraseña», «clave», «password», «pin», «cvv», «token», «api key» or «secret» followed by `:` or `=`
-  and a value on the same line («PIN: 1234», «contraseña = …»); a run of 13 to 19 digits (spaces or dashes allowed) that
+  and a value on the same line («PIN: 1234», «contraseña = …»), also with up to four words between when one word of four
+  characters or more closes the line («clave del wifi: hunter22»; a sentence after the colon is prose); a run of 13 to 19 digits (spaces or dashes allowed) that
   passes Luhn; a key-shaped token (`sk-…`, `ghp_…`, a JWT `eyJ….….…`, `-----BEGIN … KEY-----`); or a run of 9 to 20
   digits next to «cuenta», «ahorros» or «corriente». A word alone is never refused («nunca guardes contraseñas», «el PIN
   del teclado se cambia en VIA»). The refusal names the line and what it looked like, never echoes the value, and stores
@@ -168,7 +169,13 @@ model does not stop a second.
 
 #### Web
 
-- [x] **RC-31** «Nueva nota» asks for a title and a folder (the open folder by default, the existing ones offered, «Carpeta nueva» said when the name is none of them) and opens it in edit. «Mover» offers the same.
+- [x] **RC-31** (retired 2026-12-09, successor RC-80) «Nueva nota» asks for a title and a folder (the open folder by default, the existing ones offered, «Carpeta nueva» said when the name is none of them) and opens it in edit. «Mover» offers the same.
+- [x] **RC-80** *(successor of RC-31)* «Nueva nota» is the editor: a title, a folder (the open one by default, the existing ones offered, «Raíz» when empty, «Se creará la carpeta «X»» when new) and the text. Nothing is written until «Guardar», which stays off until there is a title; «Cancelar» leaves nothing. «Mover» offers the same folder field.
+- [x] **RC-81** «Guardar» stays off until the text differs, and `save_note` writes nothing, no version and no change of `saved_from`, when body and folder equal the saved ones.
+- [x] **RC-82** Ticking a task box on a note's page saves the note with that box flipped (`tick_note`). Ticks by the same source less than a minute after the current version rewrite that version instead of numbering another, so a run of ticks is one version.
+- [x] **RC-83** A body that starts with «# Título» shows without that line (render only, the text is unchanged); the MCP instructions and `write_note` tell Claude not to start a note with its title. A `#tag` in the text is a teal link to «Notas» filtered by it, and there is no row of tags. The page has one `h1`.
+- [x] **RC-84** A day of the diary (folder «Diario», titled by its date) never opens as a note: it redirects to «Hoy» on that day; «Editar» there (`?editar=1`) still opens the note in edit.
+- [x] **RC-85** Every reading screen sits in one 1040 column; a note is its text at 728, a gap of 32 and the margin at 280, and the editor, the preview, the banners and the buttons end where the text ends. «Historial» opens on the current version, with the versions as cards «3 dic, 08:07 · Claude» (then «Versión N · hace…») at 300 beside the chosen one, whose heading is the date with «Restaurar esta» at its right.
 
 - [x] **RC-56** A note that was replaced opens with «Esta nota fue reemplazada por [[X]]» at the top, and «Vigente: [[C]]»
   when the chain runs past it. A note with open hints (RC-55) shows «Posible contradicción con [[Y]]» for each, with
@@ -176,9 +183,9 @@ model does not stop a second.
   ver» (dismisses the pair). Both are server actions that validate with the same Zod schema as the form.
 - [x] **RC-59** *(successor of RC-29 and RC-35)* A note opens rendered: headings, lists, tables, code, links; `[[links]]` lead to
   their note, a pending link (RC-03) offers to create it, raw HTML in a body is shown as text, never run. It stands in one
-  column with a right margin of 280: «Vecinos · N», each note it links to (→), that links here (←, with the line that holds
+  column with a right margin of 280: «Vecinos» (absent when empty), each note it links to (→), that links here (←, with the line that holds
   the link) or both (↔), then «Secretos» (RC-68). There is no list of other notes and no local map. A tag is a link to «Notas»
-  filtered by it. The browser tab is the note's title («Historial · título» on its history). «Editar» turns the body into a
+  filtered by it (RC-83). The browser tab is the note's title («Historial · título» on its history). «Editar» turns the body into a
   plain text field that grows with its text, with a preview; «Guardar» saves under RC-09 and shows a conflict side by side
   with the current text; leaving with unsaved changes asks first. «desde Claude» in «Guardada hace… · desde Claude» opens its
   history at that version (RC-63). Moving a note to the trash returns to «Notas» with «Movida a la papelera · Deshacer», and

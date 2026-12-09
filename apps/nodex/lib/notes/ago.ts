@@ -14,3 +14,6 @@ export function agoUnit(from: Date, now: Date = new Date()): Intl.RelativeTimeFo
   const seconds = (now.getTime() - from.getTime()) / 1000;
   return UNITS.find(([, size]) => seconds >= size)?.[0] ?? "minute";
 }
+
+/** Under a minute ago: «ahora», never «hace 0 minutos». */
+export const isJustNow = (from: Date, now: Date = new Date()): boolean => now.getTime() - from.getTime() < 60_000;

@@ -42,6 +42,25 @@
   gap: 12px;
 }
 
+/* A form's fields sit apart; a label sits close above its input. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldHint {
+  margin: 0;
+  color: var(--cb-muted);
+  font-size: 13px;
+}
+
 a.brand:hover {
   color: var(--cb-accent);
 }
@@ -501,6 +520,23 @@ a.brand:hover {
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--cb-panel);
+}
+
+.listRowMargin {
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--cb-panel-edge);
+}
+
+.revealed {
+  margin: 0;
+  color: var(--cb-ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 .grow {

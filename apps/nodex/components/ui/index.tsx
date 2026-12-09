@@ -154,7 +154,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export { Button } from "@radix-ui/themes";
-export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, TagLinks, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
+export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFolderChip, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Segmented, SubTitle, TagLink, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
 export { DiffView, FeedCard, FeedExcerpt, FeedSection } from "./feed-parts";
 export { MapCanvas } from "./map-canvas";
@@ -173,7 +173,7 @@ export function ButtonLink({ href, solid, quiet, pending, download, children }: 
 
 // `docked` rides the bottom of the viewport while its screen is longer than it.
 export function Form({ docked, ...props }: Omit<ComponentProps<"form">, "className" | "style"> & { docked?: boolean }) {
-  return <form {...props} className={join(styles.stack, docked && styles.docked)} />;
+  return <form {...props} className={join(styles.form, docked && styles.docked)} />;
 }
 
 // The values a GET form carries along unseen; an empty one is left out of the address.
@@ -184,7 +184,7 @@ export function Hidden({ values }: { values: Record<string, string> }) {
 // An input with its label always visible above it.
 export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style"> & { label: string }) {
   return (
-    <label className={styles.stack}>
+    <label className={styles.field}>
       <span className={styles.meta}>{label}</span>
       <TextField.Root size="3" {...props} />
     </label>
@@ -195,14 +195,14 @@ export function Field({ label, ...props }: Omit<ComponentProps<typeof TextField.
 export function FolderField({ label, folders, isNew, newHint, ...props }: Omit<ComponentProps<typeof TextField.Root>, "className" | "style" | "list"> & { label: string; folders: string[]; isNew: boolean; newHint: string }) {
   const list = useId();
   return (
-    <div className={styles.stack}>
+    <div className={styles.field}>
       <Field label={label} list={list} autoComplete="off" {...props} />
       <datalist id={list}>
         {folders.map((folder) => (
           <option key={folder} value={folder} />
         ))}
       </datalist>
-      {isNew ? <Text>{newHint}</Text> : null}
+      {isNew ? <p className={styles.fieldHint}>{newHint}</p> : null}
     </div>
   );
 }
@@ -238,7 +238,7 @@ export function NoteGroup({ label, colour, grid, href, children }: { label?: str
 
 // One note of a list: the title links to it, then what is said about it and a snippet, the words a search hit is in set bold.
 // `current` rings the note that is open.
-export function NoteRow({ href, title, meta, snippet, current }: { href?: string; title: string; meta: string; snippet?: { text: string; match?: boolean }[]; current?: boolean; tags?: never[] }) {
+export function NoteRow({ href, title, meta, snippet, current }: { href?: string; title: string; meta: string; snippet?: { text: string; match?: boolean }[]; current?: boolean }) {
   return (
     <article className={join(styles.noteRow, current && styles.noteRowCurrent)} aria-current={current ? "page" : undefined}>
       {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
@@ -313,14 +313,15 @@ export function Command({ children }: { children: ReactNode }) {
 
 // A titled line with what is said about it and its action beside it: a key, a connection, a trashed note. `href` makes
 // the title a link. `lockLabel` draws a lock after the title, named for a screen reader: the row is kept under a key only
-// the person holds.
-export function ListRow({ title, meta, action, href, lockLabel }: { title: string; meta: string; action: ReactNode; href?: string; lockLabel?: string }) {
+// the person holds. `margin` draws it for a note's margin (a hairline, no ground); `revealed` shows `meta` as a value to
+// copy: mono, ink, selected whole by a click.
+export function ListRow({ title, meta, action, href, lockLabel, margin, revealed }: { title: string; meta: string; action: ReactNode; href?: string; lockLabel?: string; margin?: boolean; revealed?: boolean }) {
   return (
-    <article className={styles.listRow}>
+    <article className={join(styles.listRow, margin && styles.listRowMargin)}>
       <div className={styles.grow}>
         {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
         {lockLabel ? <Lock size={14} role="img" aria-label={lockLabel} className={styles.lockBadge} /> : null}
-        <p className={styles.meta}>{meta}</p>
+        <p className={revealed ? styles.revealed : styles.meta}>{meta}</p>
       </div>
       {action}
     </article>

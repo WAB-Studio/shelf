@@ -78,6 +78,13 @@
       "when": 1796835000000,
       "tag": "0010_vigencia",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796838000000,
+      "tag": "0011_save_quiet",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { type KnownNotes, remarkWikiLinks } from "./wikilinks";
+import { type KnownNotes, remarkTags, remarkWikiLinks } from "./wikilinks";
 
 const known: KnownNotes = new Map([
   ["teclado", { id: "id-teclado", folder: "Equipos" }],
@@ -49,4 +49,11 @@ test("raw HTML is shown as text, never run (RNC-08)", () => {
   const html = render('<script>alert(1)</script>\n\n<img src=x onerror="alert(1)">');
   assert.doesNotMatch(html, /<script|<img/);
   assert.match(html, /&lt;script&gt;/);
+});
+
+test("a #tag in running text is a link to the notes that carry it, and code and `#fff` stay text", () => {
+  const html = renderToStaticMarkup(createElement(Markdown, { remarkPlugins: [remarkGfm, [remarkWikiLinks, { known }], remarkTags] }, "#Equipos y #uso/diario, color `#fff`, PR #1044, a#b"));
+  assert.match(html, /<a href="\/notas\?tag=equipos" data-tag="true">#Equipos<\/a>/);
+  assert.match(html, /href="\/notas\?tag=uso%2Fdiario"/);
+  assert.doesNotMatch(html, /tag=fff|tag=1044|tag=b/);
 });

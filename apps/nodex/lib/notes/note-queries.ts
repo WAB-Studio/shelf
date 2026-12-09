@@ -10,8 +10,10 @@ import type { Vigencia } from "./vigencia";
 
 // `nodex.regex_escape` is not the person's to execute, so the same escape is written here.
 const ESCAPE = String.raw`regexp_replace(n.title, '([][{}()*+?.\\^$|])', '\\\1', 'g')`;
-// The code a link does not live in (RC-03): the pattern of `nodex.link_targets_of`, so a backlink's line is never a code line.
-const CODE_SPANS = "```[^`]*(?:`{1,2}[^`]+)*```|~~~[^~]*(?:~{1,2}[^~]+)*~~~|``(?:[^`\\n]|`(?!`))+``|`[^`\\n]+`";
+// The code a link does not live in (RC-03): the pattern of `nodex.link_targets_of`, in two parts. The fences go from the
+// whole body; the inline spans go from each line alone, to find the line that links, while the line shown keeps its code.
+const FENCES = "```[^`]*(?:`{1,2}[^`]+)*```|~~~[^~]*(?:~{1,2}[^~]+)*~~~";
+const INLINE_CODE = "``(?:[^`\\n]|`(?!`))+``|`[^`\\n]+`";
 const LINK_LINE =String.raw`'\[\[\s*' || ${ESCAPE} || '\s*([|#][^\]]*)?\]\]'`;
 
 export type Backlink = { id: string; title: string; folder: string; line: string };
@@ -49,7 +51,7 @@ export async function readNote(id: string, { backlinks: withBacklinks = true, bo
                             where v.total <= 1500000), '[]'::jsonb)` : sql`'[]'::jsonb`} as versions,
                  ${withBacklinks ? sql`coalesce((select jsonb_agg(b order by b.saved_at desc)
                              from (select k.id, k.title, k.folder, k.saved_at,
-                                          (select left(l, 240) from regexp_split_to_table(regexp_replace(k.body, ${CODE_SPANS}::text, ' ', 'g'), E'\n') l where l ~* (${sql.raw(LINK_LINE)}) limit 1) as line
+                                          (select left(l, 400) from regexp_split_to_table(regexp_replace(k.body, ${FENCES}::text, ' ', 'g'), E'\n') l where regexp_replace(l, ${INLINE_CODE}::text, ' ', 'g') ~* (${sql.raw(LINK_LINE)}) limit 1) as line
                                      from nodex.notes k
                                     where k.deleted_at is null and k.id <> n.id and nodex.lower_all(k.link_targets) @> array[lower(n.title)]) b),
                           '[]'::jsonb)` : sql`'[]'::jsonb`} as backlinks

@@ -56,6 +56,8 @@ const fields = { title: titleSchema, folder: folderSchema, body: bodySchema };
 export const newNoteSchema = z.object(fields).superRefine(refuseSecrets);
 /** A save names the version it was edited from (RC-09). */
 export const saveSchema = z.object({ id, baseVersion, ...fields }).superRefine(refuseSecrets);
+/** RC-83: one task box ticked or unticked, by its line in the text the person is reading. */
+export const tickSchema = z.object({ id, baseVersion, line: z.number().int().min(1).max(100_000), done: z.boolean() });
 export const renameSchema = z.object({ id, baseVersion, title: titleSchema }).superRefine(refuseSecrets);
 export const idSchema = id;
 /** RC-56: the note and the one its hint names. */

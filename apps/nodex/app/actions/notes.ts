@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { renameNote, restoreNote, purgeNote, restoreVersion, saveNote, trashNote, type NoteState, type Refusal } from "@/lib/notes/write";
-import { failureOf, idSchema, newNoteSchema, renameSchema, saveSchema, versionSchema, type NoteFailure } from "@/lib/notes/schema";
+import { renameNote, restoreNote, purgeNote, restoreVersion, saveNote, tickTask, trashNote, type NoteState, type Refusal } from "@/lib/notes/write";
+import { failureOf, idSchema, newNoteSchema, renameSchema, saveSchema, tickSchema, versionSchema, type NoteFailure } from "@/lib/notes/schema";
 
 // What a screen needs of a note to carry on: the version to edit from next.
 export type Saved = { id: string; version: number; savedAt: string };
@@ -46,6 +46,12 @@ export async function saveExisting(input: unknown): Promise<NoteOutcome> {
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   return outcome(await saveNote(parsed.data));
+}
+
+// RC-83: a task box ticked on the page that shows the note.
+export async function tick(input: unknown): Promise<NoteOutcome> {
+  const parsed = tickSchema.safeParse(input);
+  return parsed.success ? outcome(await tickTask(parsed.data)) : invalid(parsed.error);
 }
 
 // RC-06: the value is how many other notes had their links rewritten.
