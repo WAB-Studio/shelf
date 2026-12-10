@@ -15026,7 +15026,9 @@ async function checkMembershipScopeRewrite() {
         const [{ n, off }] = await tx.unsafe<{ n: number; off: number }[]>(
           `select count(*)::int as n,
              count(*) filter (where coalesce((${live}), false) <> coalesce((${before}), false))::int as off
-           from (${SCOPE_RELATIONS[relation]}) as ${table}`,
+           from (${SCOPE_RELATIONS[relation]}) as ${table},
+             -- Types every parameter: a relation that leaves one unused would fail with 42P18.
+             (select $1::uuid[] as p1, $2::uuid[] as p2, $3::uuid[] as p3, $4::uuid[] as p4) as params`,
           [people, groups, goalIds, accounts],
         );
         await tx`reset role`;

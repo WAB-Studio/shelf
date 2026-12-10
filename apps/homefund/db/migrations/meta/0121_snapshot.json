@@ -798,7 +798,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"accounts\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"accounts\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"accounts\".\"group_id\" is null and \"finances\".\"accounts\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"accounts\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"accounts\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"accounts\".\"group_id\" is null and \"finances\".\"accounts\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "accounts_insert_writable": {
           "name": "accounts_insert_writable",
@@ -1131,7 +1131,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"categories\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"categories\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"categories\".\"group_id\" is null and \"finances\".\"categories\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"categories\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"categories\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"categories\".\"group_id\" is null and \"finances\".\"categories\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "categories_insert_scope": {
           "name": "categories_insert_scope",
@@ -1820,7 +1820,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"transactions\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"transactions\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"transactions\".\"group_id\" is null and \"finances\".\"transactions\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"transactions\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"transactions\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"transactions\".\"group_id\" is null and \"finances\".\"transactions\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "transactions_insert_writable": {
           "name": "transactions_insert_writable",
@@ -2232,7 +2232,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"labels\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"labels\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"labels\".\"group_id\" is null and \"finances\".\"labels\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"labels\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"labels\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"labels\".\"group_id\" is null and \"finances\".\"labels\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "labels_insert_scope": {
           "name": "labels_insert_scope",
@@ -2804,7 +2804,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"budgets\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"budgets\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"budgets\".\"group_id\" is null and \"finances\".\"budgets\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"budgets\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"budgets\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"budgets\".\"group_id\" is null and \"finances\".\"budgets\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "budgets_insert_scope": {
           "name": "budgets_insert_scope",
@@ -3200,7 +3200,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"planned_payments\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"planned_payments\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"planned_payments\".\"group_id\" is null and \"finances\".\"planned_payments\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"planned_payments\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"planned_payments\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"planned_payments\".\"group_id\" is null and \"finances\".\"planned_payments\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "planned_payments_insert_writable": {
           "name": "planned_payments_insert_writable",
@@ -3638,7 +3638,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"recurring_rules\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"recurring_rules\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"recurring_rules\".\"group_id\" is null and \"finances\".\"recurring_rules\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"recurring_rules\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"recurring_rules\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"recurring_rules\".\"group_id\" is null and \"finances\".\"recurring_rules\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "recurring_rules_insert_writable": {
           "name": "recurring_rules_insert_writable",
@@ -3939,7 +3939,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"savings_goals\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"savings_goals\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"savings_goals\".\"group_id\" is null and \"finances\".\"savings_goals\".\"owner_user_id\" = any ((select private.group_user_ids()))))"
+          "using": "(\"finances\".\"savings_goals\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"savings_goals\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"savings_goals\".\"group_id\" is null and \"finances\".\"savings_goals\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "savings_goals_insert_scope": {
           "name": "savings_goals_insert_scope",
@@ -4136,7 +4136,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "exists (select 1 from \"finances\".\"savings_goals\" g where g.id = \"finances\".\"goal_contributions\".\"goal_id\" and (g.owner_user_id = (select auth.uid()) or g.group_id = (select private.owner_group_id((select auth.uid()))) or (g.group_id is null and g.owner_user_id = any ((select private.group_user_ids())))))"
+          "using": "exists (select 1 from \"finances\".\"savings_goals\" g where g.id = \"finances\".\"goal_contributions\".\"goal_id\" and (g.owner_user_id = (select auth.uid()) or g.group_id = (select private.owner_group_id((select auth.uid()))) or (g.group_id is null and g.owner_user_id = any ((select private.group_user_ids())::uuid[]))))"
         },
         "goal_contributions_insert_member": {
           "name": "goal_contributions_insert_member",

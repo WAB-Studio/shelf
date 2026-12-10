@@ -109,7 +109,7 @@ export const accounts = finances.table(
     pgPolicy("accounts_select_group", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids()))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids())::uuid[])))`,
     }),
     // Write is bounded to own-or-shared; the leader holds no write exception here.
     // The INSERT WITH CHECK reads the NEW row's own columns inline: can_write_account looks the row up by
