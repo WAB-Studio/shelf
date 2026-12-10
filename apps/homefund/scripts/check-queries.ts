@@ -15474,6 +15474,7 @@ const TOOL_CLASSES = [
   ["list_reconciliations", ...READ_CLASS],
   ["list_recurring_rules", ...READ_CLASS],
   ["list_silenced_shapes", ...READ_CLASS],
+  ["list_subscriptions", ...READ_CLASS],
   ["list_third_party_credits", ...READ_CLASS],
   ["mark_month_review", ...OVERWRITE_CLASS],
   ["mark_movement_reviewed", ...OVERWRITE_CLASS],

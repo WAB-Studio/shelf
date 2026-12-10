@@ -16,8 +16,9 @@ import { env } from "@/lib/env";
 
 const handleLocaleRouting = createMiddleware(routing);
 
-// «Pagos», «Recurrentes» and «Suscripciones» became one screen, «Lo que viene», and the Planeación hub opens on it.
-const RETIRED_PLANNING_PATH = /^\/[^/]+\/planning(\/(payments|recurring|subscriptions))?\/?$/;
+// «Pagos» and «Recurrentes» became one screen, «Lo que viene», and the Planeación hub opens on it. «Suscripciones» is
+// its own screen again (RF-370).
+const RETIRED_PLANNING_PATH = /^\/[^/]+\/planning(\/(payments|recurring))?\/?$/;
 // «Revisar el mes» is a section of Reportes now; its month query rides along.
 const RETIRED_REVIEW_PATH = /^\/[^/]+\/reports\/review\/?$/;
 
