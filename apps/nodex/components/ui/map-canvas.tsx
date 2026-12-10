@@ -20,7 +20,7 @@ function fontsOf(canvas: HTMLCanvasElement) {
 function inkOf(canvas: HTMLCanvasElement): Ink {
   const style = getComputedStyle(canvas);
   const read = (name: string) => style.getPropertyValue(name).trim();
-  return { line: read("--cb-map-line"), accent: read("--cb-accent"), ink: read("--cb-ink"), body: read("--cb-body"), pendingText: read("--cb-map-pending"), island: read("--cb-map-island") };
+  return { line: read("--cb-map-line"), accent: read("--cb-accent"), ink: read("--cb-ink"), body: read("--cb-body"), pendingText: read("--cb-map-pending"), island: read("--cb-map-island"), darken: (parseFloat(read("--cb-folder-darken")) || 0) / 100 };
 }
 
 // Keeps the canvas's backing store at its CSS size times the pixel ratio and calls `onSize` after each change.

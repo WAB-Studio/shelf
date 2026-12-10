@@ -39,12 +39,20 @@ export function pointAlpha(folder: string | null, near: boolean, selectedId: str
 const PENDING = "#D9B98A";
 
 // `island`, when set, names every island in one ink instead of its folder's colour (the light theme's pastel would not read).
-export type Ink = { line: string; accent: string; ink: string; body: string; pendingText: string; island?: string };
+// `darken` (0 to 1) mixes a folder's pastel toward `ink` for the points, so they hold 3:1 on the light field.
+export type Ink = { line: string; accent: string; ink: string; body: string; pendingText: string; island?: string; darken?: number };
 const DARK_INK: Ink = { line: "#3A4957", accent: "#A9C0C6", ink: "#E6ECEE", body: "#C3CFD3", pendingText: "#E6C98F" };
 
 const rgba = (hex: string, alpha: number) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+};
+
+// `hex` moved `t` of the way toward `to`, both "#rrggbb".
+const mix = (hex: string, to: string, t: number) => {
+  const [a, b] = [parseInt(hex.slice(1), 16), parseInt(to.slice(1), 16)];
+  const channel = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
 };
 
 export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
@@ -413,7 +421,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     const at = positions[node.id];
     if (!at) continue;
     const selected = node.id === selectedId;
-    const colour = colourOf(node);
+    const darken = scene.ink?.darken ?? 0;
+    const colour = darken > 0 && node.folder !== null && /^#[0-9a-f]{6}$/i.test(scene.ink!.ink) ? mix(colourOf(node), scene.ink!.ink, darken) : colourOf(node);
     const x = sx(at.x);
     const y = sy(at.y);
     const r = screenRadius(node, scene);
