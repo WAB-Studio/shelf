@@ -1,37 +1,147 @@
-/* docs/nodex/DESIGN.md «Colour». The field, the panels and the ink; Radix's teal scale is pulled to #5EEAD4. */
+/* docs/nodex/DESIGN.md «Colour»: the misty notebook. Dark is the default; `.light` on <html> (set before paint from the
+   system's choice, app/layout.tsx) swaps every token. Screens read these and nothing else. */
 :root {
-  --cb-field: #0b0e13;
-  --cb-glow: #132030;
-  --cb-panel: rgba(19, 25, 34, 0.92);
-  --cb-panel-edge: #253042;
-  --cb-raised: #171d26;
-  --cb-ink: #e6e9ef;
-  --cb-body: #d3d8e2;
-  --cb-muted: #8b95a7; /* 6.3:1 on the field */
-  --cb-accent: #5eead4;
-  --cb-accent-ink: #0b0e13;
-  --cb-pending: #fbbf24;
-  --cb-pending-text: #fcd34d;
+  color-scheme: dark;
+  --cb-field: #131a21;
+  --cb-header: #182029;
+  --cb-panel: #182029;
+  --cb-panel-edge: #26323e;
+  --cb-hover-edge: #4a5d6c;
+  --cb-input: #1b242e;
+  --cb-input-edge: #2f3d4a;
+  --cb-line-strong: #3a4957;
+  --cb-raised: #1f2833;
+  --cb-ink: #e6ecee;
+  --cb-body: #c3cfd3;
+  --cb-muted: #a7b6bd;
+  --cb-faint: #8b9ba4;
+  --cb-accent: #a9c0c6;
+  --cb-accent-hover: #bccfd4;
+  --cb-accent-ink: #1d2632;
+  --cb-link: #b9cdd2;
+  --cb-link-hover: #dbe7ea;
+  --cb-wiki: #c6d8dc;
+  --cb-wiki-line: #7f979e;
+  --cb-folder-bg: #233a34;
+  --cb-folder-ink: #cfe6dc;
+  --cb-chip-on: #36584d;
+  --cb-chip-on-ink: #e6f2ec;
+  --cb-chip-on-edge: #4b7466;
+  --cb-private: #2c2a3d;
+  --cb-private-ink: #d9d2f0;
+  --cb-secret-edge: #56707a;
+  --cb-pending: #4a4433;
+  --cb-pending-bg: #1f2126;
+  --cb-pending-text: #e6c98f;
+  --cb-added-bg: rgba(143, 191, 169, 0.14);
+  --cb-added-ink: #cfe6dc;
+  --cb-removed-bg: rgba(214, 150, 150, 0.14);
+  --cb-removed-ink: #efcfcf;
+  --cb-shadow: rgba(10, 14, 18, 0.6);
+  --cb-map-line: #3a4957;
+  --cb-map-pending: #e6c98f;
 }
 
-.radix-themes {
-  --accent-9: #5eead4;
-  --accent-10: #7ef0de;
-  --accent-11: #5eead4;
-  --accent-contrast: #0b0e13;
-  --color-background: #0b0e13;
-  --color-panel-solid: #171d26;
+:root.light {
+  color-scheme: light;
+  --cb-field: #f6f8f8;
+  --cb-header: #ffffff;
+  --cb-panel: #ffffff;
+  --cb-panel-edge: #dde4e7;
+  --cb-hover-edge: #9fb0b8;
+  --cb-input: #ffffff;
+  --cb-input-edge: #cfd8dc;
+  --cb-line-strong: #bfcacf;
+  --cb-raised: #eef2f3;
+  --cb-ink: #1d2632;
+  --cb-body: #3d4a54;
+  --cb-muted: #55636b;
+  --cb-faint: #5f6e76;
+  --cb-accent: #a9c0c6;
+  --cb-accent-hover: #98b2b9;
+  --cb-accent-ink: #1d2632;
+  --cb-link: #35565f;
+  --cb-link-hover: #1d2632;
+  --cb-wiki: #2f4f58;
+  --cb-wiki-line: #7f979e;
+  --cb-folder-bg: #dcebe4;
+  --cb-folder-ink: #24493d;
+  --cb-chip-on: #36584d;
+  --cb-chip-on-ink: #e6f2ec;
+  --cb-chip-on-edge: #4b7466;
+  --cb-private: #e9e5f6;
+  --cb-private-ink: #4a3f78;
+  --cb-secret-edge: #8fa3ab;
+  --cb-pending: #e3d3ac;
+  --cb-pending-bg: #fbf6ea;
+  --cb-pending-text: #8a5a12;
+  --cb-added-bg: rgba(79, 138, 110, 0.12);
+  --cb-added-ink: #24493d;
+  --cb-removed-bg: rgba(168, 72, 72, 0.1);
+  --cb-removed-ink: #7a2e2e;
+  --cb-shadow: rgba(29, 38, 50, 0.12);
+  --cb-map-line: #bfcacf;
+  --cb-map-pending: #8a5a12;
+}
+
+html .radix-themes {
+  --accent-9: var(--cb-accent);
+  --accent-10: var(--cb-accent-hover);
+  --accent-11: var(--cb-link);
+  --accent-12: var(--cb-ink);
+  --accent-contrast: var(--cb-accent-ink);
+  --accent-a3: color-mix(in srgb, var(--cb-accent) 14%, transparent);
+  --accent-a4: color-mix(in srgb, var(--cb-accent) 20%, transparent);
+  --accent-a5: color-mix(in srgb, var(--cb-accent) 26%, transparent);
+  --accent-a8: var(--cb-accent);
+  --focus-8: var(--cb-accent);
+  --color-background: var(--cb-field);
+  --color-panel-solid: var(--cb-panel);
+  --color-surface: var(--cb-input);
+  --color-overlay: var(--cb-shadow);
+  --radius-2: 10px;
+  --radius-3: 12px;
+  --radius-4: 12px;
+  --radius-5: 16px;
+  --radius-6: 18px;
   --default-font-family: var(--font-sans), system-ui, sans-serif;
-  --heading-font-family: var(--font-display), var(--font-sans), sans-serif;
+  --heading-font-family: var(--font-display), Georgia, serif;
   --code-font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* The secondary button is an outline in the strong line, never a tinted fill (the boards' «Papelera», «Más acciones»). */
+.radix-themes .rt-Button.rt-variant-soft,
+.radix-themes .rt-IconButton.rt-variant-soft,
+.radix-themes .rt-Button.rt-variant-outline,
+.radix-themes .rt-IconButton.rt-variant-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--cb-line-strong);
+  color: var(--cb-ink);
+}
+
+.radix-themes .rt-Button.rt-variant-soft:hover,
+.radix-themes .rt-IconButton.rt-variant-soft:hover,
+.radix-themes .rt-Button.rt-variant-outline:hover,
+.radix-themes .rt-IconButton.rt-variant-outline:hover {
+  background: var(--cb-raised);
+}
+
+.radix-themes .rt-Button.rt-variant-ghost,
+.radix-themes .rt-IconButton.rt-variant-ghost {
+  color: var(--cb-body);
+}
+
+.radix-themes .rt-Button.rt-variant-solid {
+  font-weight: 600;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 50% 45%, var(--cb-glow) 0%, var(--cb-field) 62%) var(--cb-field);
+  background: var(--cb-field);
   color: var(--cb-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 14px;
 }
 
 a {

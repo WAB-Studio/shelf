@@ -10,7 +10,7 @@ export { folderColour, ROOT_COLOUR } from "./theme";
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
-// The signed-in frame: the floating `dock` over the screen, which leaves it room (DESIGN «Mapa»).
+// The signed-in frame: the `dock` (the 64 px header on a wide screen, the bottom bar on the phone) and the screen under it.
 export function Shell({ dock, children }: { dock: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.shell}>
@@ -41,16 +41,16 @@ export function Row({ children }: { children: ReactNode }) {
 export function Mark({ label, size = 28 }: { label: string; size?: number }) {
   return (
     <svg className={styles.mark} width={size} height={size} viewBox="96 110 330 330" role="img" aria-label={label}>
-      <g stroke="#3A4A60" strokeWidth="16" strokeLinecap="round">
+      <g stroke="#56707A" strokeWidth="16" strokeLinecap="round">
         <line x1="256" y1="270" x2="150" y2="160" />
         <line x1="256" y1="270" x2="372" y2="178" />
         <line x1="150" y1="160" x2="372" y2="178" />
       </g>
-      <line x1="256" y1="270" x2="190" y2="384" stroke="#5EEAD4" strokeWidth="16" strokeLinecap="round" />
-      <circle cx="150" cy="160" r="38" fill="#7DB2FF" />
-      <circle cx="372" cy="178" r="34" fill="#FDBA74" />
-      <circle cx="190" cy="384" r="32" fill="#C4B5FD" />
-      <circle cx="256" cy="270" r="62" fill="#5EEAD4" />
+      <line x1="256" y1="270" x2="190" y2="384" stroke="#A9C0C6" strokeWidth="16" strokeLinecap="round" />
+      <circle cx="150" cy="160" r="38" fill="#8FBFA9" />
+      <circle cx="372" cy="178" r="34" fill="#D9B98A" />
+      <circle cx="190" cy="384" r="32" fill="#B6A9D6" />
+      <circle cx="256" cy="270" r="62" fill="#A9C0C6" />
     </svg>
   );
 }
@@ -263,35 +263,34 @@ export function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-// The floating dock on the desktop and the tablet, the bottom bar on the phone.
-export function Dock({ label, children }: { label: string; children: ReactNode }) {
+// The 64 px header on the desktop and the tablet (the `brand` at its left, the sections beside it), the bottom bar on the phone.
+export function Dock({ label, brand, children }: { label: string; brand: ReactNode; children: ReactNode }) {
   return (
-    <nav aria-label={label} className={styles.dock}>
-      {children}
-    </nav>
+    <header className={styles.dock}>
+      {brand}
+      <nav aria-label={label} className={styles.dockNav}>
+        {children}
+      </nav>
+    </header>
   );
 }
 
-// An icon over its 11px label, teal when current. `desktopOnly` leaves it off the phone's bar; `external` leaves the app and
-// `hideLabel` keeps the name for a screen reader alone.
-export function DockLink({ href, label, icon, current, desktopOnly, external, hideLabel }: { href: string; label: string; icon: ReactNode; current?: boolean; desktopOnly?: boolean; external?: boolean; hideLabel?: boolean }) {
-  const className = join(styles.dockLink, desktopOnly && styles.notOnPhone);
-  const content = (
-    <>
-      {icon}
-      {hideLabel ? null : <span className={styles.dockLabel}>{label}</span>}
-    </>
-  );
-  if (external) {
-    return (
-      <a href={href} aria-label={hideLabel ? label : undefined} title={label} className={className}>
-        {content}
-      </a>
-    );
-  }
+// The mark and the app's name at the header's left, a link out to Nexus; not on the phone's bar.
+export function DockBrand({ href, name, label }: { href: string; name: string; label: string }) {
   return (
-    <Link href={href} aria-label={hideLabel ? label : undefined} aria-current={current ? "page" : undefined} className={className}>
-      {content}
+    <a href={href} title={label} className={styles.dockBrand}>
+      <Mark label={label} size={28} />
+      <span>{name}</span>
+    </a>
+  );
+}
+
+// A section of the header: its name in a pill, filled when current; on the phone an icon over its 11px label.
+export function DockLink({ href, label, icon, current }: { href: string; label: string; icon: ReactNode; current?: boolean }) {
+  return (
+    <Link href={href} aria-current={current ? "page" : undefined} className={styles.dockLink}>
+      <span className={styles.dockIcon} aria-hidden="true">{icon}</span>
+      <span className={styles.dockLabel}>{label}</span>
     </Link>
   );
 }
