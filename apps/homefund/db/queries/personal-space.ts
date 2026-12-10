@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/locales";
  * requires every expense to carry a split.
  *
  * Runs on the caller's transaction and opens none: the confirm route is already
- * inside `withUserDb`, under the session `categories_insert_personal` reads.
+ * inside `withUserDb`, under the session `categories_insert_scope` reads.
  * Returns how many rows landed.
  */
 export async function seedPersonalCategories(

@@ -813,6 +813,13 @@
       "when": 1796937225313,
       "tag": "0119_every_foreign_key_has_its_index",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796937715204,
+      "tag": "0121_a_policy_looks_up_the_group_once",
+      "breakpoints": true
     }
   ]
 }
