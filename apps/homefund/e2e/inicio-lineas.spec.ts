@@ -166,7 +166,10 @@ for (const width of [390, 1280]) {
 
     test("«Por arreglar» lists the pocket below zero and the accounts to count, each with its link", async ({ page }) => {
       const fix = line(page, "fix");
-      await expect(fix.getByRole("heading", { name: "Por arreglar" })).toBeVisible();
+      // The card opens folded into one row (the redesign); a click on it opens the list.
+      const heading = fix.getByRole("heading", { name: /^Por arreglar · \d+$/ });
+      await expect(heading).toBeVisible();
+      await heading.click();
       const pocket = fix.getByRole("link", { name: new RegExp(`^${names.pocket} gastó \\$\\s150\\.000 más de lo que tenía$`) });
       await expect(pocket).toHaveAttribute("href", "/es/settings/accounts");
       await expect(fix.getByRole("link", { name: /sin cuadrar hace más de un mes · Cuadrar todo$/ })).toHaveAttribute(
@@ -194,6 +197,7 @@ test.describe("at 360 the lines read as sentences", () => {
 
   for (const name of ["pays", "fix"] as const) {
     test(`«${name}» links read with spaces and each is one column`, async ({ page }) => {
+      if (name === "fix") await line(page, name).locator("summary").click();
       const links = line(page, name).getByRole("link");
       await expect(links.first()).toBeVisible();
       const count = await links.count();

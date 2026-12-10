@@ -162,6 +162,7 @@
     "paysLoan": "{name} cuota {number} <amount></amount> el {date}",
     "paysPayment": "{name} <amount></amount> el {date}",
     "fixTitle": "Por arreglar",
+    "fixTitleCount": "Por arreglar · {count}",
     "fixPocket": "{pocket} gastó <amount></amount> más de lo que tenía",
     "fixNegative": "{name} está por debajo de cero: <amount></amount>",
     "fixInbox": "{count, plural, one {# aviso por revisar en la Bandeja} other {# avisos por revisar en la Bandeja}}",

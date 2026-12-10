@@ -162,6 +162,7 @@
     "paysLoan": "{name} installment {number} <amount></amount> on {date}",
     "paysPayment": "{name} <amount></amount> on {date}",
     "fixTitle": "To fix",
+    "fixTitleCount": "To fix · {count}",
     "fixPocket": "{pocket} spent <amount></amount> more than it held",
     "fixNegative": "{name} is below zero: <amount></amount>",
     "fixInbox": "{count, plural, one {# notice to review in the Inbox} other {# notices to review in the Inbox}}",
