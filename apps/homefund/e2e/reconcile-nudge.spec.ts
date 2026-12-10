@@ -90,10 +90,11 @@ test.describe("«Cuádrala»", () => {
     }
   });
 
-  test("Inicio carries one line for the accounts not counted in a month, and it opens «Cuadrar todo»", async ({ page }) => {
+  test("Reportes' «Por arreglar» carries one line for the accounts not counted in a month, and it opens «Cuadrar todo»", async ({ page }) => {
     const old = await seed("vieja", addCivilDays(TODAY, -40));
     try {
-      await page.goto("/es");
+      await page.goto("/es/reports");
+      await page.getByRole("heading", { level: 2, name: /^Por arreglar · / }).click();
       const line = page.getByRole("link", { name: /sin cuadrar hace más de un mes · Cuadrar todo$/ }).filter({ visible: true });
       await expect(line).toHaveCount(1);
 
