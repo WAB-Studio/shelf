@@ -163,6 +163,8 @@ test("the current month lists what is odd now beside the flagged movements", asy
   try {
     await page.goto("/es/reports");
     await expect(page.getByRole("heading", { level: 2, name: /^Lo que sobresale en / })).toBeVisible();
+    // «Por arreglar» folds into one row; it opens to list its lines.
+    await page.getByRole("heading", { level: 2, name: /^Por arreglar · / }).click();
     await expect(page.getByRole("link", { name: new RegExp(`^Bolsillo ${stamp} gastó \\$\\s150\\.000 más de lo que tenía$`) })).toBeVisible();
   } finally {
     await fixtureSql`delete from transactions where from_account_id in (${pocketId}, ${parentId})`;

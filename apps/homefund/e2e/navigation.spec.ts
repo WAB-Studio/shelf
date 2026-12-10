@@ -32,7 +32,8 @@ const pending = {
 };
 
 // The `one` branch of an ICU plural with `#` filled: the badge's caption at one
-// waiting delivery, taken from the message the screen renders: Inicio's «Por arreglar» line for Bandeja.
+// waiting delivery, taken from the message the screen renders: the «Por arreglar» line for Bandeja,
+// folded at the top of Reportes.
 function atOne(message: string): string {
   return (/one \{([^}]*)\}/.exec(message)?.[1] ?? message).replace("#", "1");
 }
@@ -180,10 +181,16 @@ test.describe("the phone's navigation", () => {
   });
 });
 
-test.describe("the dashboard's Bandeja line under «Por arreglar»", () => {
+// Opens Reportes and unfolds «Por arreglar», where the Bandeja line lives.
+async function openFixes(page: Page) {
+  await page.goto("/es/reports");
+  await page.getByRole("heading", { level: 2, name: /^Por arreglar · / }).click();
+}
+
+test.describe("Reportes' Bandeja line under «Por arreglar»", () => {
   test("carries the count and reaches the inbox in one tap", async ({ page }) => {
     await seedQueue([pending]);
-    await page.goto("/es");
+    await openFixes(page);
 
     const badge = page.getByRole("link", { name: PENDING_BADGE, exact: true });
     await expect(badge).toBeVisible();
@@ -211,8 +218,8 @@ test("the empty inbox links each source to its place in Ajustes", async ({ page 
   }
 });
 
-// RF-200: Inicio's badge, the header and the phone's bar count one sum.
-test("a movement waiting for its counterparty counts in Inicio's badge", async ({ page }) => {
+// RF-200: the «Por arreglar» badge, the header and the phone's bar count one sum.
+test("a movement waiting for its counterparty counts in the «Por arreglar» badge", async ({ page }) => {
   await clearQueue();
   await asHarnessUser(async (tx) => {
     const [movement] = await tx<{ id: string }[]>`
@@ -224,7 +231,7 @@ test("a movement waiting for its counterparty counts in Inicio's badge", async (
       values (${movement.id}, ${scope.categoryId}, 1000000)`;
   });
   try {
-    await page.goto("/es");
+    await openFixes(page);
     await expect(page.getByRole("link", { name: PENDING_BADGE, exact: true })).toBeVisible();
   } finally {
     await clearLedger();
