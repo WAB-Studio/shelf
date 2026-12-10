@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { createNoteVault, deleteNoteSecret, readNoteBrowserSecret, revealNoteSecret, saveNoteBrowserSecret, saveNoteSecret, type SecretOutcome } from "@/app/actions/secrets";
-import { Button, Field, Form, ListRow, Menu, Modal, Row, Segmented, Text } from "@/components/ui";
+import { Button, Field, Form, Menu, Modal, Row, SecretRow, Segmented, Text } from "@/components/ui";
 import { valueSchema } from "@/lib/secrets/schema";
 import { createVault, openValue, sealValue, unlockVault, type VaultRecord } from "@/lib/vault/crypto";
 import { currentKey, isUnlocked, lock, subscribe, unlockWith } from "@/lib/vault/keyring";
@@ -247,31 +247,33 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
       {secrets.map(({ label: name, onlyMe }) => {
         const open = name in shown && (!onlyMe || unlocked);
         return (
-          <ListRow
+          <SecretRow
             key={name}
-            margin
+            label={name}
+            badge={onlyMe ? t("kindBrowser") : undefined}
+            badgeTitle={onlyMe ? t("onlyMeBadge") : undefined}
             revealed={open}
-            title={name}
-            lockLabel={onlyMe ? t("onlyMeBadge") : undefined}
-            meta={open ? shown[name] : MASK}
-            action={
-              <Row>
-                <Button type="button" size="1" variant="soft" disabled={pending} onClick={() => toggle(name)}>
+            value={open ? shown[name] : MASK}
+            menu={
+              <Menu
+                small
+                disabled={pending}
+                label={t("more", { label: name })}
+                items={[
+                  ...(onlyMe ? [] : [{ label: t("convert"), onSelect: () => convert(name) }]),
+                  { label: t("delete"), onSelect: () => setAsk({ kind: "delete", label: name }), danger: true },
+                ]}
+              />
+            }
+            actions={
+              <>
+                <Button type="button" size="1" variant="ghost" disabled={pending} onClick={() => toggle(name)}>
                   {open ? t("hide") : t("show")}
                 </Button>
-                <Button type="button" size="1" variant="soft" disabled={pending} onClick={() => copy(name)}>
+                <Button type="button" size="1" variant="ghost" disabled={pending} onClick={() => copy(name)}>
                   {copied === name ? t("copied") : t("copy")}
                 </Button>
-                <Menu
-                  small
-                  disabled={pending}
-                  label={t("more", { label: name })}
-                  items={[
-                    ...(onlyMe ? [] : [{ label: t("convert"), onSelect: () => convert(name) }]),
-                    { label: t("delete"), onSelect: () => setAsk({ kind: "delete", label: name }), danger: true },
-                  ]}
-                />
-              </Row>
+              </>
             }
           />
         );

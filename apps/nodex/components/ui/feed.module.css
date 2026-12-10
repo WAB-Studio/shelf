@@ -7,19 +7,17 @@
 
 .sectionTitle {
   margin: 0;
-  color: var(--cb-muted);
-  font-family: var(--font-display), sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  color: var(--cb-ink);
+  font-family: var(--font-display), serif;
+  font-size: 20px;
+  font-weight: 500;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border: 1px solid var(--cb-panel-edge);
   border-radius: 16px;
   background: var(--cb-panel);
@@ -33,25 +31,26 @@
 }
 
 .cardTitle {
-  font-family: var(--font-display), sans-serif;
-  font-size: 18px;
-  font-weight: 600;
+  font-family: var(--font-display), serif;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .cardTitle:hover {
-  color: var(--cb-accent);
+  color: var(--cb-link-hover);
 }
 
 .cardMeta {
-  color: var(--cb-muted);
-  font-size: 13px;
+  color: var(--cb-faint);
+  font-size: 12px;
 }
 
 .excerpt {
   margin: 0;
-  color: var(--cb-body);
-  font-size: 14px;
+  color: var(--cb-muted);
+  font-size: 13px;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -83,13 +82,13 @@
 }
 
 .added {
-  background: rgba(134, 239, 172, 0.1);
-  color: #bbf7d0;
+  background: var(--cb-added-bg);
+  color: var(--cb-added-ink);
 }
 
 .removed {
-  background: rgba(252, 165, 165, 0.1);
-  color: #fecaca;
+  background: var(--cb-removed-bg);
+  color: var(--cb-removed-ink);
 }
 
 .sign {

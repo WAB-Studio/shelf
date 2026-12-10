@@ -145,7 +145,7 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
     return (
       <>
         <Bar start={chip}>
-          <Button variant="soft" onClick={() => setEditing(true)}>{t("edit")}</Button>
+          <Button onClick={() => setEditing(true)}>{t("edit")}</Button>
           {menu}
         </Bar>
         {intro}

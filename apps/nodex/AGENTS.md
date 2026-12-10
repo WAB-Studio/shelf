@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # Nodex
 
 - Contract `docs/nodex/SPEC.md`, design `docs/nodex/DESIGN.md`. Dev port `${PORT:-3400}`.
-- Dark only, Spanish only: every string in `messages/es.json`, none in a component.
+- Dark and light, following the system (`app/theme.css` holds both token sets); Spanish only: every string in `messages/es.json`, none in a component.
 - Compose screens from `components/ui`. Write no utility class, inline style or CSS module outside it.
 - A folder's colour comes from `components/ui/theme`, never from a literal in a screen.
 - Reach the tables through `withNodexDb` from `@/lib/session`. `db/client` is `postgres` and bypasses RLS.
