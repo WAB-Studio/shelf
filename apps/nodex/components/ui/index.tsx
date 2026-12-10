@@ -326,6 +326,25 @@ export function ListRow({ title, meta, action, href }: { title: string; meta: st
   );
 }
 
+// A secret in a note's margin: its label and `badge` over a dashed box with the value (masked until `revealed`, then
+// mono and selected whole by a click) and its `actions`; `menu` sits at the head's right.
+export function SecretRow({ label, badge, badgeTitle, revealed, value, menu, actions }: { label: string; badge?: string; badgeTitle?: string; revealed: boolean; value: string; menu: ReactNode; actions: ReactNode }) {
+  return (
+    <article className={styles.secret}>
+      <div className={styles.secretHead}>
+        <div className={styles.grow}>
+          {label} {badge ? <span className={styles.badge} title={badgeTitle}>{badge}</span> : null}
+        </div>
+        {menu}
+      </div>
+      <div className={styles.secretValue}>
+        <span className={revealed ? styles.revealed : styles.secretMask}>{value}</span>
+        {actions}
+      </div>
+    </article>
+  );
+}
+
 // A log's lines, one dense line each between hairlines.
 export function LogList({ children }: { children: ReactNode }) {
   return <ul className={styles.log}>{children}</ul>;
