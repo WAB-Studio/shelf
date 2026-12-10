@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import styles from "./feathers-panel.module.css";
-import { useFeathers } from "./use-feathers";
+import { useFeathers, useReadFeathers } from "./use-feathers";
 
 // The fan's spread: the oldest feather leans furthest left, each next one a step to the right.
 const FIRST_TILT_DEG = -28;
@@ -15,6 +15,7 @@ const TONES = [styles.green, styles.honey, styles.earth, styles.leaf];
 // One feather per day with a graded review: the streak, and the last seven days filled or empty.
 export function FeathersPanel() {
   const t = useTranslations("review.feathers");
+  useReadFeathers();
   const feathers = useFeathers();
 
   // No account, no connection or still loading: the review stands alone.
