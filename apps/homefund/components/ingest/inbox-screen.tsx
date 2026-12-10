@@ -364,6 +364,7 @@ export function InboxScreen({
                 <Button
                   type="button"
                   size="3"
+                  wrap
                   variant="ghost"
                   color="gray"
                   onClick={() => setSelected(new Set(ready.map((delivery) => delivery.id)))}

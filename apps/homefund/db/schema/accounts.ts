@@ -95,7 +95,7 @@ export const accounts = finances.table(
       name: "accounts_holder_member_fk",
       // The migration narrows this to `set null (holder_member_id)`: the group column stays.
     }).onDelete("set null"),
-    index("accounts_holder_member_id_idx").on(table.holderMemberId),
+    index("accounts_holder_member_id_idx").on(table.holderMemberId, table.groupId),
     index("accounts_group_id_idx").on(table.groupId),
     index("accounts_owner_user_id_idx").on(table.ownerUserId),
     // `external_ref` is unique within a scope, so re-importing the same row updates instead of duplicating (RF-51).

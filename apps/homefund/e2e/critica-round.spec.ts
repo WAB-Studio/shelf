@@ -46,7 +46,8 @@ test.describe("an overdue payment on the phone", () => {
 
   test("says Venció and leads its menu with Pagar @mobile", async ({ page }) => {
     await page.goto("/es/planning/upcoming");
-    await expect(page.getByText(`Predial ${stamp}`).locator("visible=true")).toBeVisible();
+    // «Este mes pagas» above the list names the payment too, inside its own line: read the row's own name.
+    await expect(page.getByText(`Predial ${stamp}`, { exact: true }).locator("visible=true")).toBeVisible();
     // The laptop table stays mounted behind the phone's list and also says «Venció»: read the one on show.
     await expect(page.getByText(messages.upcoming.late.payment, { exact: false }).locator("visible=true").first()).toBeVisible();
     await page

@@ -6,7 +6,7 @@ import { listReconcileAges } from "@/db/queries/account-reconciliations";
 import { listAccounts } from "@/db/queries/accounts";
 import { listBudgetsWithStatus } from "@/db/queries/budgets";
 import { countInboxPending } from "@/db/queries/ingest-review";
-import { getMonthReview } from "@/db/queries/month-review";
+import { getMonthReview, getMonthReviewPending } from "@/db/queries/month-review";
 import { listRecurringRules } from "@/db/queries/recurring-rules";
 import { listGoalsWithProgress } from "@/db/queries/savings-goals";
 import { minimumPaidSql, paidSince, periodStartSql } from "@/db/queries/debt-minimum";
@@ -433,11 +433,14 @@ export async function getMonthStandouts(month: string): Promise<{ items: FixItem
           listBudgetsWithStatus(),
           listGoalsWithProgress(),
           listPlannedPayments({ status: "pending" }),
+          // Last month's unmarked items: the line that opens Reportes on that month (RF-330).
+          getMonthReviewPending(),
         ])
       : null,
   ]);
 
-  const [accounts, inboxCount, ages, shortLoans, budgets, goals, pending] = now ?? [[], 0, [], [], [], [], []];
+  const [accounts, inboxCount, ages, shortLoans, budgets, goals, pending, lastReview] =
+    now ?? [[], 0, [], [], [], [], [], null];
   const latePayments = pending
     .filter((payment) => !payment.foreignOwner && payment.fromAccountId !== null && payment.toAccountId === null && payment.dueDate < today)
     .map((payment) => ({
@@ -462,6 +465,7 @@ export async function getMonthStandouts(month: string): Promise<{ items: FixItem
       autoCount: unconfirmed,
       autoRange: range,
       repeated: repeated.map((one) => ({ ...one, month })),
+      review: lastReview,
       today,
     }),
   };

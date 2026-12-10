@@ -148,7 +148,8 @@
     grid-template-columns: var(--columns);
     grid-template-areas: none;
     column-gap: var(--space-4);
-    padding: 12px 22px;
+    /* The min-height holds the row at 52px: a taller pad would push the chip's line to 56px. */
+    padding: var(--space-2) 22px;
   }
 
   .word,

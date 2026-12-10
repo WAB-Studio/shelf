@@ -250,25 +250,22 @@ test.describe("at 1280, the header and its smoke routes", () => {
     expect(await rows.count()).toBeGreaterThanOrEqual(ROW_COUNT);
   });
 
-  test("the fund's chevron reaches group settings", async ({ page }) => {
+  test("the Ajustes sheet reaches group settings", async ({ page }) => {
     await page.goto("/es/");
 
-    // Written into the plan as "disabled until RF-56's screen exists"
-    // (`private/planes/plan-escritorio.md`, module 10). `/settings/group` has
-    // existed since `6246441` and the chevron has linked there, live, since the
-    // same commit — a fact this pass found stale rather than one it is asked to
-    // fix. Proved as what the shipped chevron actually does.
-    const chevron = page.getByRole("link", { name: nav.fundSettings });
-    await chevron.click();
+    // The header has no fund chevron: the Ajustes sheet leads with the fund's own settings.
+    await page.getByRole("button", { name: nav.settings, exact: true }).click();
+    await page.getByRole("dialog", { name: nav.settings }).getByRole("link", { name: nav.fundSettings }).click();
     await expect(page).toHaveURL("/es/settings/group");
   });
 
-  test("the person's row opens the settings panel", async ({ page }) => {
+  test("the settings panel names the signed-in person", async ({ page }) => {
     await page.goto("/es/");
 
-    const person = page.getByRole("button", { name: LEADER_MEMBER_NAME, exact: false });
-    await person.click();
+    await page.getByRole("button", { name: nav.settings, exact: true }).click();
 
-    await expect(page.getByRole("dialog", { name: nav.settings })).toBeVisible();
+    const panel = page.getByRole("dialog", { name: nav.settings });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText(LEADER_MEMBER_NAME, { exact: true })).toBeVisible();
   });
 });
