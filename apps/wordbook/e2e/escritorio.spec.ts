@@ -300,7 +300,7 @@ test("at 1440px Registro is one table by day with its column names, and a row's 
   await expect(page.locator('a[href="/registro/throughout"]')).toBeVisible();
 });
 
-test("at 1440px the review is one 720px column centred under the header", async ({ page }) => {
+test("at 1440px the review is one 720px column beside a 280px side column, the two centred under the header", async ({ page }) => {
   await disableTranslator(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedDesk(page);
@@ -309,10 +309,14 @@ test("at 1440px the review is one 720px column centred under the header", async 
   await page.evaluate(() => document.fonts.ready);
 
   const card = await page.locator("main section").first().boundingBox();
+  const side = await page.locator("main aside").boundingBox();
   expect(card).not.toBeNull();
-  // Centred in the viewport.
-  expect(Math.abs(card!.x + card!.width / 2 - 720)).toBeLessThan(2);
+  expect(side).not.toBeNull();
   expect(Math.abs(card!.width - 720)).toBeLessThan(2);
+  expect(Math.abs(side!.width - 280)).toBeLessThan(2);
+  expect(Math.abs(side!.x - (card!.x + card!.width) - 28)).toBeLessThan(2);
+  // The card and its side column, together, centred in the viewport.
+  expect(Math.abs((card!.x + side!.x + side!.width) / 2 - 720)).toBeLessThan(2);
 
   await page.getByRole("button", { name: messages.review.show }).click();
   const grades = page.getByRole("button", { name: /^(Otra vez|Difícil|Bien|Fácil)/ });

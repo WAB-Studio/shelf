@@ -69,7 +69,7 @@
   }
 
   .page.page.sessionAside {
-    max-width: calc(1080px + 80px);
+    max-width: calc(720px + 28px + 280px + 80px);
   }
 }
 
