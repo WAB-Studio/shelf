@@ -16,11 +16,11 @@ export function Card({
   padding?: "none" | "3" | "4";
   // From 1024px the card takes the screen's height instead of hugging its lines.
   tall?: boolean;
-  // `"tint"`: the soft accent ground a card that holds a figure sits on.
-  tone?: "tint";
+  // `"tint"`: the soft accent ground a card that holds a figure sits on. `"green"`: the forest card.
+  tone?: "tint" | "green";
 }) {
   const base = padding === "4" ? styles.card : `${styles.card} ${padding === "3" ? styles.snug : styles.flush}`;
   const sized = tall ? `${base} ${styles.tall}` : base;
-  const className = tone === "tint" ? `${sized} ${styles.tint}` : sized;
+  const className = tone ? `${sized} ${styles[tone]}` : sized;
   return <section className={className}>{children}</section>;
 }

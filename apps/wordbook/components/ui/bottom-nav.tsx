@@ -11,8 +11,9 @@ import { QUERY_COMMITTED_EVENT, readNavQuery, writeNavQuery } from "@/lib/nav/qu
 
 import { TapTarget } from "./tap-target";
 import { Wordmark } from "./wordmark";
-import { ThemeChoice } from "./theme-choice";
-import { NexusLink } from "./nexus-link";
+import { BrandMark } from "./brand-mark";
+import { ThemeToggle } from "./theme-toggle";
+import { NEXUS_URL } from "@/lib/nav/nexus";
 import styles from "./bottom-nav.module.css";
 
 // The query name `search-screen.tsx` writes to the address bar on settle.
@@ -95,14 +96,10 @@ const items = [
   { route: "/cuenta", key: "account" } as const,
 ];
 
-// docs/wordbook/DESIGN.md "Viewport": the same three sections the bar has
-// always carried (`## Settled`: it shipped with two, Cuenta joined with the
-// account slice), now also the desktop sidebar's three destinations — one
-// `<nav>`, one CSS media query at 1024px, never a second tree mounted
-// alongside it. Never an action, a filter or a count: `Fuente` rides as a
-// link on the screens that carry the box, not a fourth item here. The
-// sidebar's foot carries the theme control (RNL-07); on the phone it lives in
-// /cuenta, since the bar has no foot.
+// The same three sections on every screen: a bottom bar on the phone, and from 1024px the shared 64px
+// top header (the redesign), one `<nav>` and one CSS media query, never a second tree. The header also
+// carries the way up to Nexus and the theme icon; on the phone both live in /cuenta, since the bar has
+// no room for them.
 export function BottomNav() {
   const pathname = usePathname();
   const t = useTranslations("nav");
@@ -152,6 +149,7 @@ export function BottomNav() {
   return (
     <nav className={styles.nav} aria-label={t("label")}>
       <Heading as="h2" className={styles.title} aria-label={tMeta("title")}>
+        <BrandMark />
         <Wordmark>{t("brand")}</Wordmark>
       </Heading>
       {items.map(({ route, key }) => {
@@ -168,7 +166,7 @@ export function BottomNav() {
             {/* Once a query rides on the search link its address changes with every settle; prefetching each
                   one would ask the server on a keystroke. */}
             <NextLink href={href} prefetch={key === "search" && query !== "" ? false : undefined} aria-current={selected ? "page" : undefined}>
-              {/* The icon rides above the label on the bar; the sidebar draws the label alone. */}
+              {/* The icon rides above the label on the bar; the header draws the label alone. */}
               <TapTarget
                 direction={{ initial: "column", md: "row" }}
                 align="center"
@@ -184,12 +182,16 @@ export function BottomNav() {
           </Link>
         );
       })}
-      {/* flex-grow pushes the theme control to the sidebar's foot; both draw
-          nothing on the bar, where they collapse to zero width. */}
-      <div className={styles.spacer} aria-hidden="true" />
+      {/* Header only: both collapse to nothing on the phone's bar. */}
+      <Link asChild underline="none" className={`${styles.item} ${styles.unselected} ${styles.deskOnly}`}>
+        <a href={NEXUS_URL}>
+          <TapTarget align="center" justify="center">
+            <span className={styles.label}>{t("nexus")}</span>
+          </TapTarget>
+        </a>
+      </Link>
       <div className={styles.foot}>
-        <ThemeChoice />
-        <NexusLink />
+        <ThemeToggle />
       </div>
     </nav>
   );

@@ -36,6 +36,7 @@
 
 .item.item.selected {
   color: var(--rl-accent);
+  font-weight: 700;
 }
 
 .item.item.unselected {
@@ -63,81 +64,80 @@
   display: flex;
 }
 
-/* The sidebar-only heading and the sidebar-only foot reserve: both collapse
-   to nothing on the bar, below 1024px. */
-.title {
-  display: none;
-}
-
-.spacer,
+/* The header-only brand, Nexus link and theme icon: all collapse to nothing on the bar, below 1024px. */
+.title,
+.deskOnly.deskOnly,
 .foot {
   display: none;
 }
 
-/* docs/wordbook/DESIGN.md "Viewport": the bar becomes a sidebar at 1024px, a
-   second breakpoint distinct from the ~660px the reading column centres
-   above. Same `<nav>`, same items, same `aria-current` — only the box
-   changes shape. */
+/* The redesign's shared header: 64px of lavender across the top from 1024px, brand, the three
+   sections and Nexus as pills, the theme icon at the far end. Same `<nav>`, same items, same
+   `aria-current`: only the box changes shape. */
 @media (min-width: 1024px) {
   .nav {
-    inset-inline: 0 auto;
-    inset-block: 0;
+    inset-inline: 0;
+    inset-block: 0 auto;
     box-sizing: border-box;
-    width: var(--rl-sidebar-width);
+    height: var(--rl-header-height);
     max-width: none;
     margin-inline: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    background: var(--rl-sidebar);
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    background: var(--rl-header);
     border-top: none;
-    border-inline-end: 1px solid var(--rl-line);
-    padding: 30px 18px;
+    border-bottom: 1px solid var(--rl-header-line);
+    padding: 0 32px;
   }
 
   .title.title {
-    display: block;
-    padding-inline: 14px;
-    margin: 0 0 26px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 20px 0 0;
+    color: var(--rl-header-ink);
   }
 
-  /* Doubled to outrank the mobile row's own `.item.item` above. The current section sits on the
-     raised ground with a 3px accent edge, an inset shadow so no layout shifts. */
-  .item.item {
+  /* Doubled to outrank the mobile row's own `.item.item` above. */
+  .item.item,
+  .deskOnly.deskOnly {
+    display: flex;
     flex: 0 0 auto;
-    justify-content: flex-start;
-    min-height: 44px;
+    align-items: center;
+    min-height: 34px;
     padding-inline: 14px;
     border-radius: 10px;
+    color: var(--rl-header-ink);
+  }
+
+  .item.item:hover {
+    background: var(--rl-header-line);
   }
 
   .item.item.selected {
-    background: var(--rl-raised);
-    color: var(--rl-ink);
-    box-shadow: inset 3px 0 0 var(--rl-accent);
+    background: var(--rl-solid);
+    color: var(--rl-solid-ink);
   }
 
-  /* The sidebar has room, so its labels read as words, 15px sentence case,
-     and not as the bar's 11px capitals. */
   .label {
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
   }
 
-  /* The glyph is the bar's; the sidebar names its sections in text alone. */
+  .selected .label {
+    font-weight: 600;
+  }
+
+  /* The header names its sections in text alone. */
   .glyph {
     display: none;
   }
 
-  .spacer {
-    display: block;
-    flex: 1 1 auto;
-  }
-
   .foot {
-    display: block;
-    padding-inline: 14px;
+    display: flex;
+    margin-inline-start: auto;
   }
 }

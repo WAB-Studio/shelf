@@ -1,7 +1,7 @@
 /* Doubled to outrank `.rt-Text:where(.rt-r-size-N)` and the inherited
    `--default-font-family`. */
 .serif.serif {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 /* docs/wordbook/DESIGN.md: a translation line runs 21px / 1.5, no Radix step. */
@@ -87,10 +87,11 @@
   font-style: italic;
 }
 
-/* The entry's main translation: Fraunces 30px, the line the reader came for. */
+/* The entry's main translation: Nunito 32px in the accent, the line the reader came for. */
 .lead.lead {
-  font-size: 30px;
-  font-weight: 600;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--rl-accent);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }

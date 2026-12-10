@@ -15,22 +15,28 @@ import "./theme.css";
 // `<html>`/`<body>`, fonts and stylesheets rather than assuming the ones the
 // root layout would have set are still in force.
 const sans = localFont({
-  src: [
-    { path: "./fonts/ibm-plex-sans-400.woff2", weight: "400" },
-    { path: "./fonts/ibm-plex-sans-500.woff2", weight: "500" },
-    { path: "./fonts/ibm-plex-sans-600.woff2", weight: "600" },
-    { path: "./fonts/ibm-plex-sans-700.woff2", weight: "700" },
-  ],
+  src: "./fonts/inter.woff2",
+  weight: "400 700",
   variable: "--font-sans",
   fallback: ["system-ui", "sans-serif"],
   display: "swap",
 });
 
+// Nunito: titles, headwords, translations and buttons (the redesign's rounded face).
 const display = localFont({
-  src: "./fonts/fraunces.woff2",
-  weight: "100 900",
+  src: "./fonts/nunito.woff2",
+  weight: "600 800",
   variable: "--font-display",
-  fallback: ["Georgia", "serif"],
+  fallback: ["system-ui", "sans-serif"],
+  display: "swap",
+});
+
+// Counts and times.
+const mono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
+  weight: "400 500",
+  variable: "--font-mono",
+  fallback: ["ui-monospace", "monospace"],
   display: "swap",
 });
 
@@ -57,7 +63,7 @@ function GlobalErrorBody({ reset }: { reset: () => void }) {
 
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <html lang="es" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${sans.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>

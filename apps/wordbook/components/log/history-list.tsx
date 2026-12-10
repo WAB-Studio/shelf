@@ -23,6 +23,7 @@ import {
   Menu,
   MetaLabel,
   Segments,
+  Chip,
   Separator,
   Skeleton,
   Table,
@@ -234,9 +235,7 @@ const StudyRowItem = memo(function StudyRowItem({
       </Table.Cell>
       <Table.Cell column="state">
         {learning ? (
-          <Text size="2" accent>
-            {t("study.stateLearning")}
-          </Text>
+          <Chip>{t("study.stateLearning")}</Chip>
         ) : (
           <Text size="2" muted="quietest">
             {t("study.stateNone")}

@@ -47,6 +47,12 @@ export { BottomNav } from "./bottom-nav";
 
 export { ThemeChoice } from "./theme-choice";
 
+export { ThemeToggle } from "./theme-toggle";
+
+export { BrandMark } from "./brand-mark";
+
+export { Chip } from "./chip";
+
 export { TapTarget } from "./tap-target";
 export { NexusLink } from "./nexus-link";
 
