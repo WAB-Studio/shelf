@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import { insertRow } from "@/db/insert-row";
@@ -11,7 +11,8 @@ import { listScopedCategories } from "@/db/queries/categories";
 import { callerGroupInfo } from "@/db/queries/groups";
 import type { ScopedCategoryNode } from "@/db/queries/categories";
 import { ingestDeliveries, webhookCredentials } from "@/db/schema";
-import { requireUser, withUserDb } from "@/db/session";
+import { requireUser, withImpersonatedDb, withUserDb, type Transaction } from "@/db/session";
+import { pgErrorCode } from "@/lib/db-error";
 import { sha256Hex } from "@/lib/hash";
 import type { CredentialKind } from "@/lib/validation/webhook";
 
@@ -175,6 +176,62 @@ export async function resolveWebhookCredential(
     defaultCategoryId: row.default_category_id,
     throttled: row.throttled,
   };
+}
+
+const sessionKeyColumns = {
+  credentialId: webhookCredentials.id,
+  defaultAccountId: webhookCredentials.defaultAccountId,
+  defaultCategoryId: webhookCredentials.defaultCategoryId,
+};
+
+// The newest live «Correos del banco» key of the person, and only theirs: the filter names the owner, not the policy alone.
+function newestBankEmailsKey(tx: Transaction, ownerUserId: string) {
+  return tx
+    .select(sessionKeyColumns)
+    .from(webhookCredentials)
+    .where(
+      and(
+        eq(webhookCredentials.ownerUserId, ownerUserId),
+        eq(webhookCredentials.purpose, "ingest"),
+        eq(webhookCredentials.kind, "bank_emails"),
+        isNull(webhookCredentials.revokedAt),
+      ),
+    )
+    .orderBy(desc(webhookCredentials.createdAt))
+    .limit(1);
+}
+
+/**
+ * The key a signed-in person's forwarded email lands through (RF-369): their newest live «Correos del banco» key, so
+ * its defaults hold, or a «Nexus» one minted on first use whose bearer nothing ever holds. Not throttled, as a token
+ * is not at /mcp (RF-366). Null for a person who never opened HomeFund: no `app_users` row to own a key.
+ */
+export async function sessionIngestCredential(ownerUserId: string): Promise<ResolvedWebhookCredential | null> {
+  const key = await withImpersonatedDb(ownerUserId, async (tx) => {
+    const [found] = await newestBankEmailsKey(tx, ownerUserId);
+    if (found) return found;
+    // Two first posts at once mint one key: the second waits here, then finds the first's.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`session-ingest:${ownerUserId}`}, 0))`);
+    const [raced] = await newestBankEmailsKey(tx, ownerUserId);
+    if (raced) return raced;
+    const [minted] = await insertRow(
+      tx,
+      webhookCredentials,
+      {
+        name: "Nexus",
+        tokenHash: tokenHashOf(randomBytes(32).toString("base64url")),
+        purpose: "ingest",
+        kind: "bank_emails",
+      },
+      { returning: sessionKeyColumns },
+    );
+    return minted;
+  }).catch((error: unknown) => {
+    if (pgErrorCode(error) === "23503") return null;
+    throw error;
+  });
+
+  return key && { ...key, ownerUserId, throttled: false };
 }
 
 // What the issue form offers as a credential's fallbacks (RF-86).

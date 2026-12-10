@@ -1020,6 +1020,7 @@ void (async () => {
     await mcpClassesSuite();
     await deliveryLocationSuite();
     await mcpAccessTokenSuite();
+    await emailAccessTokenSuite();
   } catch (error) {
     assert(
       next("the run completed"),
@@ -1084,6 +1085,7 @@ async function edgeCredential(
     rateLimitPerMin?: number;
     defaultAccountId?: string;
     defaultCategoryId?: string;
+    kind?: "bank_emails";
   } = {},
 ): Promise<string> {
   const id = randomUUID();
@@ -1098,11 +1100,11 @@ async function edgeCredential(
     await tx`select set_config('request.jwt.claims', ${claims}, true)`;
     await tx`
       insert into webhook_credentials
-        (id, owner_user_id, name, token_hash, rate_limit_per_min, default_account_id, default_category_id)
+        (id, owner_user_id, name, token_hash, rate_limit_per_min, default_account_id, default_category_id, kind)
       values (${id}, ${userId}, 'Harness HTTP edge credential',
         ${createHash("sha256").update(token).digest("hex")},
         ${options.rateLimitPerMin ?? 60}, ${options.defaultAccountId ?? null},
-        ${options.defaultCategoryId ?? null})`;
+        ${options.defaultCategoryId ?? null}, ${options.kind ?? "other"})`;
   });
   track("webhook_credentials", id);
 
@@ -2190,17 +2192,8 @@ async function mcpAccessTokenSuite(): Promise<void> {
     return { status, ids: Array.isArray(rows) ? rows.map((row: { id: string }) => row.id).sort() : null };
   };
 
-  // This lane's two addresses leave the list for the uninvited probe and are put back for the rest; the finally
-  // leaves the list as it found them.
-  const emails = [HARNESS_EMAIL, HARNESS_MEMBER_EMAIL];
-  const listed = (await fixtureSql<{ email: string }[]>`
-    delete from allowed_emails where email in ${fixtureSql(emails)} returning email`).map((row) => row.email);
-  try {
-    const uninvited = await listAccounts(`Bearer ${owner.access_token}`);
-    await fixtureSql`insert into allowed_emails (email) select unnest(${emails}::text[])`;
-    const [head, payload, signature] = owner.access_token.split(".");
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
-    const altered = `${head}.${Buffer.from(JSON.stringify({ ...claims, sub: member.user.id })).toString("base64url")}.${signature}`;
+  await offTheAllowList(() => listAccounts(`Bearer ${owner.access_token}`), async (uninvited) => {
+    const altered = alteredToken(owner.access_token, member.user.id);
     const [byToken, byKey, byMember, byMemberKey, byAltered] = await Promise.all([
       listAccounts(`Bearer ${owner.access_token}`),
       listAccounts(`Bearer ${ownerKey}`),
@@ -2219,8 +2212,115 @@ async function mcpAccessTokenSuite(): Promise<void> {
       byAltered.status === 401 && uninvited.status === 401,
       `altered ${byAltered.status}, uninvited ${uninvited.status}`,
     );
+  });
+}
+
+// This lane's two addresses leave the allow-list for `uninvited` and are put back for `invited`; the list ends as it
+// was found.
+async function offTheAllowList<T>(uninvited: () => Promise<T>, invited: (refused: T) => Promise<void>): Promise<void> {
+  const emails = [HARNESS_EMAIL, HARNESS_MEMBER_EMAIL];
+  const listed = (await fixtureSql<{ email: string }[]>`
+    delete from allowed_emails where email in ${fixtureSql(emails)} returning email`).map((row) => row.email);
+  try {
+    const refused = await uninvited();
+    await fixtureSql`insert into allowed_emails (email) select unnest(${emails}::text[])`;
+    await invited(refused);
   } finally {
     await fixtureSql`delete from allowed_emails where email in ${fixtureSql(emails)}`;
     if (listed.length > 0) await fixtureSql`insert into allowed_emails (email) select unnest(${listed}::text[])`;
   }
+}
+
+// An access token changed after Auth signed it, to name someone else.
+function alteredToken(accessToken: string, sub: string): string {
+  const [head, payload, signature] = accessToken.split(".");
+  const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
+  return `${head}.${Buffer.from(JSON.stringify({ ...claims, sub })).toString("base64url")}.${signature}`;
+}
+
+// RF-369: Nexus Desktop's Gmail reader posts with the person's access token. It lands through the person's newest
+// «Correos del banco» key, or one minted once on first use, never through anyone else's; its `external_ref` makes a
+// resend one delivery whatever its words; a token that is altered or of someone off the list opens nothing.
+async function emailAccessTokenSuite(): Promise<void> {
+  const [owner, member] = await Promise.all([harnessSession(), harnessSession(HARNESS_MEMBER_EMAIL)]);
+  const tag = randomUUID().slice(0, 8).toUpperCase();
+  const post = async (accessToken: string, pesos: string, externalRef: string) => {
+    const response = await fetch(`${HARNESS_BASE_URL}/api/webhooks/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({
+        subject: "Alertas y Notificaciones",
+        text: `Bancolombia: Compraste COP${pesos},00 en NEXUS ${tag} con tu T.Cred *4872.`,
+        html: "",
+        external_ref: externalRef,
+      }),
+    });
+    const body = (await response.json()) as Record<string, unknown>;
+    if (typeof body.deliveryId === "string") landedDeliveries.push(body.deliveryId);
+    return { status: response.status, body };
+  };
+  const credentialOf = async (deliveryId: unknown) =>
+    (await fixtureSql<{ id: string }[]>`
+      select credential_id as id from ingest_deliveries where id = ${String(deliveryId)}`)[0]?.id;
+
+  // The key a fixture minted, by the token it handed back.
+  const keyOf = async (token: string) =>
+    (await fixtureSql<{ id: string }[]>`
+      select id from webhook_credentials where token_hash = ${createHash("sha256").update(token).digest("hex")}`)[0]?.id;
+
+  await offTheAllowList(() => post(owner.access_token, "11.100", `gmail-${tag}-0`), async (uninvited) => {
+    const altered = alteredToken(owner.access_token, member.user.id);
+    const forged = await post(altered, "11.200", `gmail-${tag}-0`);
+    assert(
+      next("/api/webhooks/email refuses with 401 an access token altered after signing, and one of a person off the list"),
+      forged.status === 401 && uninvited.status === 401,
+      `altered ${forged.status}, uninvited ${uninvited.status}`,
+    );
+
+    // A key a run before left live would take these emails, so the mint is measured from none.
+    await asOwner(owner.user.id, async (tx) => {
+      await tx`
+        update webhook_credentials set revoked_at = now()
+        where owner_user_id = ${owner.user.id} and purpose = 'ingest' and kind = 'bank_emails' and revoked_at is null`;
+    });
+    const [first, second] = await Promise.all([
+      post(owner.access_token, "11.300", `gmail-${tag}-1`),
+      post(owner.access_token, "11.400", `gmail-${tag}-2`),
+    ]);
+    const minted = await fixtureSql<{ id: string; name: string }[]>`
+      select id, name from webhook_credentials
+      where owner_user_id = ${owner.user.id} and purpose = 'ingest' and kind = 'bank_emails' and revoked_at is null`;
+    for (const row of minted) track("webhook_credentials", row.id);
+    const [firstKey, secondKey] = await Promise.all([credentialOf(first.body.deliveryId), credentialOf(second.body.deliveryId)]);
+    assert(
+      next("a person's first emails by access token land through one «Nexus» key minted for them, never two"),
+      first.status === 200 &&
+        second.status === 200 &&
+        minted.length === 1 &&
+        minted[0].name === "Nexus" &&
+        firstKey === minted[0].id &&
+        secondKey === minted[0].id,
+      `they answered ${first.status} and ${second.status}, ${minted.length} live keys ${JSON.stringify(minted)}, through ${firstKey} and ${secondKey}`,
+    );
+
+    // The member's key is the newest of all, so only the owner filter keeps the owner's email off it.
+    const ownersKey = await keyOf(await edgeCredential(owner.user.id, { kind: "bank_emails" }));
+    const membersKey = await keyOf(await edgeCredential(member.user.id, { kind: "bank_emails" }));
+    const landed = await post(owner.access_token, "11.500", `gmail-${tag}-3`);
+    const resent = await post(owner.access_token, "11.600", `gmail-${tag}-3`);
+    const throughKey = await credentialOf(landed.body.deliveryId);
+    const [{ rows }] = await fixtureSql<{ rows: string }[]>`
+      select count(*)::text as rows from ingest_deliveries
+      where owner_user_id = ${owner.user.id} and external_ref = ${`gmail-${tag}-3`}`;
+    assert(
+      next("an email by access token lands through the person's newest «Correos del banco» key, never another person's"),
+      landed.status === 200 && throughKey === ownersKey && throughKey !== membersKey,
+      `it answered ${landed.status} ${JSON.stringify(landed.body)} through ${throughKey}; the owner's key ${ownersKey}, the member's ${membersKey}`,
+    );
+    assert(
+      next("an email sent again with the same external_ref and other words is the same delivery, never a second"),
+      resent.status === 200 && resent.body.duplicate === true && resent.body.deliveryId === landed.body.deliveryId && rows === "1",
+      `the resend answered ${resent.status} ${JSON.stringify(resent.body)}, ${rows} rows`,
+    );
+  });
 }
