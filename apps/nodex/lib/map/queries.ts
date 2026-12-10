@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
 import type { NoteRow } from "./graph";
-import { savedPointSchema, type Positions } from "./layout";
+import { savedPlace, type Positions } from "./layout";
 import { leadOf } from "./lead";
 
 // Only a note's opening is read, never the whole body (RC-36): enough that the Markdown cleaned off still leaves about 200 characters.
@@ -29,10 +29,10 @@ export async function readMap(): Promise<{ rows: NoteRow[]; positions: Positions
   );
   const raw = (read?.positions ?? {}) as Record<string, unknown>;
   const positions: Positions = {};
-  // Only a live note's place saved by the current layout survives (older ones are laid out again); the map may hold notes since deleted.
+  // Only a live note's place saved by the current layout in its current folder survives (others are laid out again); the map may hold notes since deleted.
   for (const note of read?.notes ?? []) {
-    const point = savedPointSchema.safeParse(raw[note.id]);
-    if (point.success) positions[note.id] = point.data;
+    const point = savedPlace(raw[note.id], note.folder);
+    if (point) positions[note.id] = point;
   }
   return {
     rows: (read?.notes ?? []).map((note) => ({

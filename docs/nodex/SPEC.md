@@ -262,7 +262,9 @@ model does not stop a second.
   de enlazar todo» on a map where «Inicio» links to every note.
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
-  enters next to the notes it links to.
+  enters next to the notes it links to; a note moved to another folder enters again beside its new folder. A pending link
+  sits beside the notes that link it, clear of their folder's points. A folder's island never stretches into a long arm
+  to reach a point left far away: that point gets a small island of its own (2026-12-10).
 - [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
   never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
 - [x] **RC-90** *(successor of RC-67)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
