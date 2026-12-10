@@ -78,6 +78,7 @@ a.brand:hover {
 
 .mark {
   flex: none;
+  border-radius: var(--radius-2);
 }
 
 .page {

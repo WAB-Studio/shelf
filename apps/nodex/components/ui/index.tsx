@@ -37,22 +37,10 @@ export function Row({ children }: { children: ReactNode }) {
   return <div className={styles.row}>{children}</div>;
 }
 
-// The mark: the icon's constellation without its square, so it sits on any panel.
+// The mark: the app's logo, the crow in `app/icon.svg`.
 export function Mark({ label, size = 28 }: { label: string; size?: number }) {
-  return (
-    <svg className={styles.mark} width={size} height={size} viewBox="96 110 330 330" role="img" aria-label={label}>
-      <g stroke="#56707A" strokeWidth="16" strokeLinecap="round">
-        <line x1="256" y1="270" x2="150" y2="160" />
-        <line x1="256" y1="270" x2="372" y2="178" />
-        <line x1="150" y1="160" x2="372" y2="178" />
-      </g>
-      <line x1="256" y1="270" x2="190" y2="384" stroke="#A9C0C6" strokeWidth="16" strokeLinecap="round" />
-      <circle cx="150" cy="160" r="38" fill="#8FBFA9" />
-      <circle cx="372" cy="178" r="34" fill="#D9B98A" />
-      <circle cx="190" cy="384" r="32" fill="#B6A9D6" />
-      <circle cx="256" cy="270" r="62" fill="#A9C0C6" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- a static SVG needs no image optimisation.
+  return <img className={styles.mark} src="/icon.svg" width={size} height={size} alt={label} />;
 }
 
 // The mark and the name; with `href` they are a link out of the app.
