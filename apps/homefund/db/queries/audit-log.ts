@@ -1,12 +1,11 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
-import { listCallerMembers } from "@/db/queries/group-members";
 import { auditLog } from "@/db/schema";
 import type { AuditLog } from "@/db/schema";
-import { requireUser, withUserDb } from "@/db/session";
+import { withUserDb } from "@/db/session";
 import { TIME_ZONE } from "@/lib/locales";
 
 // The range bounds arrive as civil dates and compare against the row's Bogotá
@@ -28,12 +27,6 @@ export type AuditLogRow = Pick<
   AuditLog,
   "id" | "entity" | "recordId" | "action" | "actorUserId" | "occurredAt"
 >;
-
-// The entities the caller can actually read, and the actors to name a row by.
-export type AuditFilterOptions = {
-  entities: string[];
-  actors: { userId: string; name: string }[];
-};
 
 // A Date bound reads back as its own Bogotá day; a string is already a civil date.
 function toCivilDate(value: Date | string): string {
@@ -102,44 +95,4 @@ export async function listAuditLog(
 
     return { rows: rows.map((row) => row.row), total: rows[0]?.total ?? 0 };
   });
-}
-
-// The distinct entities present among the rows the caller may read, ordered for a
-// stable Select. An entity absent from the log never offers an empty filter.
-async function listAuditEntities(): Promise<string[]> {
-  return withUserDb(async (tx) => {
-    const rows = await tx
-      .selectDistinct({ entity: auditLog.entity })
-      .from(auditLog)
-      .orderBy(asc(auditLog.entity));
-
-    return rows.map((row) => row.entity);
-  });
-}
-
-/**
- * The filter option lists for the viewer, fanned in one pass (RF-53). Entities
- * come from the log itself; actors from the group roster — archived members
- * included, since a row outlives the member who caused it — plus the caller, who
- * reads under their own email when they name no member. Nothing is chained ahead
- * of the fan-out: the roster read resolves the group in its own statement.
- */
-export async function getAuditFilterOptions(): Promise<AuditFilterOptions> {
-  const user = await requireUser();
-
-  const [entities, members] = await Promise.all([
-    listAuditEntities(),
-    listCallerMembers(user.id, { archived: "all" }),
-  ]);
-
-  const names = new Map<string, string>();
-  for (const member of members) {
-    if (member.userId) names.set(member.userId, member.name);
-  }
-  if (!names.has(user.id)) names.set(user.id, user.email);
-
-  return {
-    entities,
-    actors: [...names].map(([userId, name]) => ({ userId, name })),
-  };
 }

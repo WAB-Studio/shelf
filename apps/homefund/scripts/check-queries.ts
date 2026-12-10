@@ -57,7 +57,7 @@ import {
   restoreAccount,
   updateAccount,
 } from "@/db/queries/accounts";
-import { getAuditFilterOptions, listAuditLog } from "@/db/queries/audit-log";
+import { listAuditLog } from "@/db/queries/audit-log";
 import {
   archiveBudget,
   createBudget,
@@ -2285,7 +2285,7 @@ async function readSuite(
 
   await checkRead("getDebtTerms", () => getDebtTerms(debtAccountId));
   await checkRead("listAuditLog", () => listAuditLog({ limit: 20, offset: 0 }));
-  await checkRead("getAuditFilterOptions", () => getAuditFilterOptions());
+  await checkRead("listAuditLog filtered by entity", () => listAuditLog({ entity: "transactions", limit: 20, offset: 0 }));
   await checkRead("listWebhookCredentials", () => listWebhookCredentials());
   await checkRead("getWebhookCredentialOptions", () => getWebhookCredentialOptions());
   await checkRead("listPendingDeliveries", () => listPendingDeliveries());

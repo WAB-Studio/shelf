@@ -213,10 +213,14 @@ export const transactions = finances.table(
       .on(table.groupId, table.externalRef)
       .where(sql`${table.externalRef} is not null`),
     // Universal read inside the group: your own personal movements, plus every movement of the group you belong to.
+    // The group and its members are looked up once per statement (InitPlans), never per row: a person holds at
+    // most one live membership (`group_members_user_unique`), so this reads exactly what
+    // `is_group_member(coalesce(group_id, owner_group_id(owner_user_id)))` read. The same shape is on accounts,
+    // budgets, categories, labels, savings goals, planned payments, recurring rules and goal contributions.
     pgPolicy("transactions_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(coalesce(${table.groupId}, private.owner_group_id(${table.ownerUserId})))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids()))))`,
     }),
     // Write is bounded to own-or-shared accounts (RF-62). The USING/WITH CHECK body
     // `private.can_write_transaction` is defined in the migration assignment.

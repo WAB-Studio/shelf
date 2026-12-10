@@ -77,17 +77,12 @@ export const groupMembers = finances.table(
       to: authenticatedRole,
       using: sql`${table.userId} = ${authUid} or (select private.is_group_member(${table.groupId}))`,
     }),
-    // RF-59: exactly one member in an unclaimed group, it is you, and you are its leader.
-    pgPolicy("group_members_insert_leader_claim", {
+    // RF-59: exactly one member in an unclaimed group, it is you, and you are its leader. Or RF-07 and
+    // RF-100: the leader records a person who has no login of their own.
+    pgPolicy("group_members_insert_scope", {
       for: "insert",
       to: authenticatedRole,
-      withCheck: sql`${authUid} = ${table.userId} and ${table.role} = 'leader' and (select private.group_is_unclaimed(${table.groupId}))`,
-    }),
-    // RF-07 and RF-100: the leader records a person who has no login of their own.
-    pgPolicy("group_members_insert_member", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`(select private.is_group_leader(${table.groupId})) and ${table.userId} is null and ${table.role} = 'member'`,
+      withCheck: sql`((${authUid} = ${table.userId} and ${table.role} = 'leader' and (select private.group_is_unclaimed(${table.groupId}))) or ((select private.is_group_leader(${table.groupId})) and ${table.userId} is null and ${table.role} = 'member'))`,
     }),
     // RF-100: the leader renames, archives and restores anyone; everyone else reaches their own
     // live row alone. The grant leaves `name`, `archived_at` and `invite_email` writable, and the
