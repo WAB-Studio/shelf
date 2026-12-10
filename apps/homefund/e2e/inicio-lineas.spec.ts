@@ -109,6 +109,9 @@ test.afterAll(async () => {
   await fixtureSql`delete from accounts where id in ${fixtureSql(all)}`;
 });
 
+// «Este mes pagas» moved to Lo que viene and «Por arreglar» to Reportes (redesign); the rest stays on Inicio.
+const LINE_PAGE = { pays: "/es/planning/upcoming", fix: "/es/reports" } as const;
+
 function line(page: Page, name: "pays" | "month" | "fix") {
   return page.locator(`[data-line="${name}"]`).filter({ visible: true });
 }
@@ -134,6 +137,7 @@ for (const width of [390, 1280]) {
     });
 
     test("«Este mes pagas» totals the statement and the payment, shows the minimum and asks for the missing extract", async ({ page }) => {
+      await page.goto(LINE_PAGE.pays);
       const pays = line(page, "pays");
       await expect(pays.getByRole("heading", { name: /^Este mes pagas/ })).toBeVisible();
       expect(flat(await pays.innerText())).toContain("Este mes pagas $ 1.510.000");
@@ -143,6 +147,7 @@ for (const width of [390, 1280]) {
     });
 
     test("what is past its day reads in red and says it was due", async ({ page }) => {
+      await page.goto(LINE_PAGE.pays);
       const overdue = line(page, "pays").getByRole("link", { name: new RegExp(`^Vencido ${stamp} \\$\\s90\\.000 · venció el `) });
       await expect(overdue).toBeVisible();
       // Radix's red link colour carries an alpha, so the channels are read, not an opaque rgb().
@@ -165,8 +170,12 @@ for (const width of [390, 1280]) {
     });
 
     test("«Por arreglar» lists the pocket below zero and the accounts to count, each with its link", async ({ page }) => {
+      await page.goto(LINE_PAGE.fix);
       const fix = line(page, "fix");
-      await expect(fix.getByRole("heading", { name: "Por arreglar" })).toBeVisible();
+      // The card opens folded into one row (the redesign); a click on it opens the list.
+      const heading = fix.getByRole("heading", { name: /^Por arreglar · \d+$/ });
+      await expect(heading).toBeVisible();
+      await heading.click();
       const pocket = fix.getByRole("link", { name: new RegExp(`^${names.pocket} gastó \\$\\s150\\.000 más de lo que tenía$`) });
       await expect(pocket).toHaveAttribute("href", "/es/settings/accounts");
       await expect(fix.getByRole("link", { name: /sin cuadrar hace más de un mes · Cuadrar todo$/ })).toHaveAttribute(
@@ -194,6 +203,8 @@ test.describe("at 360 the lines read as sentences", () => {
 
   for (const name of ["pays", "fix"] as const) {
     test(`«${name}» links read with spaces and each is one column`, async ({ page }) => {
+      await page.goto(LINE_PAGE[name]);
+      if (name === "fix") await line(page, name).locator("summary").click();
       const links = line(page, name).getByRole("link");
       await expect(links.first()).toBeVisible();
       const count = await links.count();

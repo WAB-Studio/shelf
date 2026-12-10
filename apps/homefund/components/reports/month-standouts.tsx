@@ -3,12 +3,12 @@
 import { Fragment, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Button, Card, Flex, Heading, Panel, PanelBlock, Separator } from "@/components/ui";
+import { Button, Flex, Heading, Panel, PanelBlock, Separator } from "@/components/ui";
 import type { MonthReview } from "@/db/queries/month-review";
 import type { FixItem } from "@/lib/fund/home-lines";
 import { civilDateToDate } from "@/lib/dates";
 
-import { FixList } from "./fix-lines";
+import { FixLines } from "./fix-lines";
 import { MonthReviewRow } from "./month-review-row";
 
 type ReviewItem = MonthReview["items"][number];
@@ -55,17 +55,11 @@ export function MonthStandouts({
   return (
     <Flex direction="column" gap="3" asChild>
       <section>
-        <Heading as="h2" size="4">
+        <Heading as="h2" size="5">
           {t("standoutTitle", { month: monthName })}
         </Heading>
 
-        {items.length > 0 && (
-          <Card>
-            <Flex direction="column" gap="1">
-              <FixList items={items} />
-            </Flex>
-          </Card>
-        )}
+        <FixLines items={items} />
 
         {pending.length > 0 && <ReviewList items={pending} creatorNames={creatorNames} />}
 

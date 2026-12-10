@@ -86,7 +86,7 @@ export function ReportsScreen({
   const { expensesByCategory, sixMonthFlow, spendingForPersons } = data;
 
   return (
-    <Flex direction="column" gap="6">
+    <Flex direction="column" gap="5">
       <ReportsHead title={t("title")} month={month} />
       {standouts}
 
@@ -137,8 +137,8 @@ export function ReportsScreen({
           and the chart keeps the props it always had (RF-34, RF-35, RF-66,
           RF-67). */}
       <Box display={{ initial: "none", md: "block" }}>
-        <Flex direction="column" gap="6">
-          <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
+          <Flex direction="column" gap="5">
             <ReportCard>
               <Heading as="h2" size="4">{t("comparisonTitle")}</Heading>
               {byCurrency(sixMonthFlow).map(([currency, months], _index, all) => (
