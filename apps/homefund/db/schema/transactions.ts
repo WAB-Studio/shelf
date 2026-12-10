@@ -174,6 +174,8 @@ export const transactions = finances.table(
       .on(table.toAccountId)
       .where(sql`to_account_id is not null`),
     index("transactions_created_by_idx").on(table.createdBy),
+    index("transactions_contributed_by_member_id_idx").on(table.contributedByMemberId),
+    index("transactions_made_by_member_id_idx").on(table.madeByMemberId),
     // The layout reads the caller's newest movement on every route (`getLastUsedAccountId`).
     index("transactions_created_by_recent_idx").on(
       table.createdBy,
