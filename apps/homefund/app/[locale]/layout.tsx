@@ -103,7 +103,7 @@ export default async function LocaleLayout(props: LayoutProps<"/[locale]">) {
       <body>
         <NextIntlClientProvider>
           <AppTheme>
-            <Flex direction="column" height="100dvh">
+            <Flex direction="column" minHeight="100dvh">
               <Flex direction="column" flexGrow="1">
                 {props.children}
               </Flex>

@@ -1,6 +1,8 @@
-/* The desktop header of the boards: 64px, full width, a line under it. Colours
-   and radii come from the theme's `--hf-*` tokens (app/theme.css). */
-/* Radix's `sm` breakpoint: below it the bottom bar owns navigation. */
+/* The desktop header of the boards: 64px, full width, a line under it, pinned
+   while the page scrolls under it (the root column grows with its content, so
+   the sticky box never runs out of parent). Colours and radii come from the
+   theme's `--hf-*` tokens (app/theme.css). Below Radix's `sm` breakpoint the
+   bottom bar owns navigation. */
 .header {
   display: none;
 }
@@ -12,6 +14,9 @@
 }
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   align-items: center;
   gap: 20px;
   height: 64px;
