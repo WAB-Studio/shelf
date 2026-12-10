@@ -80,3 +80,16 @@ de los handoffs del 2026-11-01 y 2026-11-02 y las de `docs/auditoria-2026-11-02/
 
 - Probar el programa de TimeLog en Windows con `--dry-run` (nadie más tiene ese PC).
 - Autorizar el deploy y las migraciones que traiga esta tanda.
+
+## Añadido el 2026-12-10: caché del router en HomeFund (RNF-16)
+
+- Volver a una sección vista hace menos de 30 s sale de la caché del router del navegador (`experimental.staleTimes`:
+  dynamic 30 s, static 180 s), sin skeleton ni render nuevo. Medido en un build de producción con Next 16.4.6 y un render
+  de 500 ms: la primera visita 519-528 ms de mediana antes y después; la vuelta 520-523 ms antes, 3-5 ms después.
+- Nada se cachea entre usuarios: la caché es memoria de una pestaña; no hay `unstable_cache` ni caché de CDN. Toda acción
+  que escribe llama `refresh()` o `revalidatePath()`, que la vacía (`chooseDeliveryAccountsAction` ganó su `refresh()`).
+  Lo que escribe otro (el otro miembro, Claude por el MCP, un webhook) aparece en esos 30 s como mucho.
+- Sin cambio: las consultas de cada pantalla ya van en paralelo en una transacción compartida, la sesión ya se lee una
+  vez por request (`cache()` sobre `getClaims`), y la región de funciones (cle1, Cleveland) está junto a Supabase
+  (FinancesApp, us-east-2, Ohio). El prefetch de los enlaces se deja en `auto`: prefetch completo renderizaría ocho
+  pantallas en cada carga.

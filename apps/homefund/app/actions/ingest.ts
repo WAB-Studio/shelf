@@ -104,6 +104,10 @@ export const chooseDeliveryAccountsAction = authActionClient
     } catch (error) {
       mapReviewError(error);
     }
+
+    // The router cache keeps a visited screen for `staleTimes.dynamic` (RNF-16): a write that refreshes nothing
+    // would come back with the old choice after a trip through another tab.
+    refresh();
   });
 
 export const rejectDeliveryAction = authActionClient
