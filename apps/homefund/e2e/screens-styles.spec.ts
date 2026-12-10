@@ -315,8 +315,9 @@ test.describe("budgets", () => {
     const over = page.locator(".rt-Card").filter({ hasText: names.overspent }).first();
     await expect(within).toBeVisible();
 
+    // No wash: the plain card surface of the skin.
     expect(await computed(within, "background-color")).toBe(
-      await resolved(page, "background-color", "transparent"),
+      await resolved(page, "background-color", "var(--hf-card)"),
     );
     expect(await computed(over, "background-color")).toBe(
       await resolved(page, "background-color", "var(--red-a2)"),
