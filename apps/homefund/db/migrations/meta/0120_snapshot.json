@@ -1,6 +1,6 @@
 {
   "id": "699b47da-ad30-4b4b-ac02-114a43908c15",
-  "prevId": "e6542c25-7325-484a-8102-8a2897e446e1",
+  "prevId": "d5658430-50c5-4e11-94b1-1cf42159d00f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -649,6 +649,12 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
@@ -1004,6 +1010,12 @@
           "columns": [
             {
               "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "group_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1469,6 +1481,36 @@
           "columns": [
             {
               "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "transactions_contributed_by_member_id_idx": {
+          "name": "transactions_contributed_by_member_id_idx",
+          "columns": [
+            {
+              "expression": "contributed_by_member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "transactions_made_by_member_id_idx": {
+          "name": "transactions_made_by_member_id_idx",
+          "columns": [
+            {
+              "expression": "made_by_member_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7787,6 +7829,12 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
@@ -7799,6 +7847,12 @@
           "columns": [
             {
               "expression": "creditor_member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "group_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -8446,7 +8500,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "card_deferrals_created_by_idx": {
+          "name": "card_deferrals_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "card_deferrals_account_id_accounts_id_fk": {
           "name": "card_deferrals_account_id_accounts_id_fk",
