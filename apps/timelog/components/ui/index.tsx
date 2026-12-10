@@ -132,11 +132,9 @@ export function Between({ children }: { children: ReactNode }) {
 
 export type Tone = "code" | "ai" | "work" | "messages" | "games" | "social" | "shopping" | "study" | "system" | "other" | "claude" | "claudeWeb" | "claudeApp";
 
-type MeterSize = "large" | "default" | "compact";
-
 // A name and its figure over the bar under them. `inline` puts name, bar and figure on one line (the Apps panel).
 // A long name truncates; the figure never wraps.
-export function Meter({ name, figure, share, label, size = "default", tone, wrap, inline }: { name: ReactNode; figure: ReactNode; share: number; label: string; size?: MeterSize; tone?: Tone; wrap?: boolean; inline?: boolean }) {
+export function Meter({ name, figure, share, label, tone, wrap, inline }: { name: ReactNode; figure: ReactNode; share: number; label: string; tone?: Tone; wrap?: boolean; inline?: boolean }) {
   if (inline) {
     return (
       <div className={styles.meterInline}>
@@ -147,7 +145,7 @@ export function Meter({ name, figure, share, label, size = "default", tone, wrap
     );
   }
   return (
-    <div className={join(styles.stack, styles.meter, size === "large" && styles.meterLarge, size === "compact" && styles.meterCompact)}>
+    <div className={join(styles.stack, styles.meter)}>
       <div className={styles.line}>
         <Text truncate={!wrap} wrap={wrap}>{name}</Text>
         <Text mono>{figure}</Text>

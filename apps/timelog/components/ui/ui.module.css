@@ -100,9 +100,6 @@
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 
 .meter { gap: 7px; padding: 10px 0; justify-content: center; }
-.meterLarge .row { font-size: 17px; font-weight: 500; }
-.meterCompact { padding: 6px 0; }
-.meterCompact .row { font-size: 14px; }
 .meterInline { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
 .meterInline > .mono { text-align: right; }
 @media (max-width: 719px) { .meterInline { grid-template-columns: minmax(0, 1fr) 72px 76px; } }
