@@ -1,6 +1,6 @@
 {
   "id": "83ad8f78-07db-446f-98da-cc4de1a993e4",
-  "prevId": "e6542c25-7325-484a-8102-8a2897e446e1",
+  "prevId": "d28db182-c755-4d60-bd7c-6fa59f63f7f4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -48,16 +48,16 @@
         "app_users_id_users_id_fk": {
           "name": "app_users_id_users_id_fk",
           "tableFrom": "app_users",
-          "tableTo": "users",
-          "schemaTo": "auth",
           "columnsFrom": [
             "id"
           ],
+          "tableTo": "users",
+          "schemaTo": "auth",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -290,10 +290,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"group_members\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"group_members\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "group_members_user_unique": {
           "name": "group_members_user_unique",
@@ -306,10 +306,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"group_members\".\"user_id\" is not null and \"finances\".\"group_members\".\"archived_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"group_members\".\"user_id\" is not null and \"finances\".\"group_members\".\"archived_at\" is null",
+          "concurrently": false
         },
         "group_members_group_invite_email_unique": {
           "name": "group_members_group_invite_email_unique",
@@ -322,16 +322,16 @@
             },
             {
               "expression": "lower(\"invite_email\")",
-              "asc": true,
               "isExpression": true,
+              "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"group_members\".\"invite_email\" is not null and \"finances\".\"group_members\".\"archived_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"group_members\".\"invite_email\" is not null and \"finances\".\"group_members\".\"archived_at\" is null",
+          "concurrently": false
         },
         "group_members_id_group_unique": {
           "name": "group_members_id_group_unique",
@@ -350,9 +350,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "group_members_group_id_idx": {
           "name": "group_members_group_id_idx",
@@ -365,9 +365,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "group_members_user_id_idx": {
           "name": "group_members_user_id_idx",
@@ -380,39 +380,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "group_members_group_id_groups_id_fk": {
           "name": "group_members_group_id_groups_id_fk",
           "tableFrom": "group_members",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "group_members_user_id_app_users_id_fk": {
           "name": "group_members_user_id_app_users_id_fk",
           "tableFrom": "group_members",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -427,23 +427,14 @@
           ],
           "using": "\"finances\".\"group_members\".\"user_id\" = (select auth.uid()) or (select private.is_group_member(\"finances\".\"group_members\".\"group_id\"))"
         },
-        "group_members_insert_leader_claim": {
-          "name": "group_members_insert_leader_claim",
+        "group_members_insert_scope": {
+          "name": "group_members_insert_scope",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "authenticated"
           ],
-          "withCheck": "(select auth.uid()) = \"finances\".\"group_members\".\"user_id\" and \"finances\".\"group_members\".\"role\" = 'leader' and (select private.group_is_unclaimed(\"finances\".\"group_members\".\"group_id\"))"
-        },
-        "group_members_insert_member": {
-          "name": "group_members_insert_member",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "authenticated"
-          ],
-          "withCheck": "(select private.is_group_leader(\"finances\".\"group_members\".\"group_id\")) and \"finances\".\"group_members\".\"user_id\" is null and \"finances\".\"group_members\".\"role\" = 'member'"
+          "withCheck": "(((select auth.uid()) = \"finances\".\"group_members\".\"user_id\" and \"finances\".\"group_members\".\"role\" = 'leader' and (select private.group_is_unclaimed(\"finances\".\"group_members\".\"group_id\"))) or ((select private.is_group_leader(\"finances\".\"group_members\".\"group_id\")) and \"finances\".\"group_members\".\"user_id\" is null and \"finances\".\"group_members\".\"role\" = 'member'))"
         },
         "group_members_update_member": {
           "name": "group_members_update_member",
@@ -637,9 +628,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_holder_member_id_idx": {
           "name": "accounts_holder_member_id_idx",
@@ -649,12 +640,18 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_group_id_idx": {
           "name": "accounts_group_id_idx",
@@ -667,9 +664,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_owner_user_id_idx": {
           "name": "accounts_owner_user_id_idx",
@@ -682,9 +679,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_owner_external_ref_unique": {
           "name": "accounts_owner_external_ref_unique",
@@ -703,10 +700,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"accounts\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"accounts\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "accounts_group_external_ref_unique": {
           "name": "accounts_group_external_ref_unique",
@@ -725,70 +722,70 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"accounts\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"accounts\".\"external_ref\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "accounts_owner_user_id_app_users_id_fk": {
           "name": "accounts_owner_user_id_app_users_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "accounts_group_id_groups_id_fk": {
           "name": "accounts_group_id_groups_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "accounts_parent_account_id_accounts_id_fk": {
           "name": "accounts_parent_account_id_accounts_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "parent_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "accounts_holder_member_fk": {
           "name": "accounts_holder_member_fk",
           "tableFrom": "accounts",
-          "tableTo": "group_members",
-          "schemaTo": "finances",
           "columnsFrom": [
             "holder_member_id",
             "group_id"
           ],
+          "tableTo": "group_members",
+          "schemaTo": "finances",
           "columnsTo": [
             "id",
             "group_id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -801,7 +798,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"accounts\".\"owner_user_id\" = (select auth.uid()) or (select private.is_group_member(coalesce(\"finances\".\"accounts\".\"group_id\", private.owner_group_id(\"finances\".\"accounts\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"accounts\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"accounts\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"accounts\".\"group_id\" is null and \"finances\".\"accounts\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "accounts_insert_writable": {
           "name": "accounts_insert_writable",
@@ -819,18 +816,8 @@
           "to": [
             "authenticated"
           ],
-          "using": "(select private.can_write_account(\"finances\".\"accounts\".\"id\"))",
-          "withCheck": "(select private.can_write_account(\"finances\".\"accounts\".\"id\"))"
-        },
-        "accounts_update_leader_reshare": {
-          "name": "accounts_update_leader_reshare",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(\"finances\".\"accounts\".\"group_id\" is not null and not \"finances\".\"accounts\".\"is_shared\" and (select private.is_group_leader(\"finances\".\"accounts\".\"group_id\")))",
-          "withCheck": "(\"finances\".\"accounts\".\"group_id\" is not null and (select private.is_group_leader(\"finances\".\"accounts\".\"group_id\")))"
+          "using": "((select private.can_write_account(\"finances\".\"accounts\".\"id\")) or (\"finances\".\"accounts\".\"group_id\" is not null and not \"finances\".\"accounts\".\"is_shared\" and (select private.is_group_leader(\"finances\".\"accounts\".\"group_id\"))))",
+          "withCheck": "((select private.can_write_account(\"finances\".\"accounts\".\"id\")) or (\"finances\".\"accounts\".\"group_id\" is not null and (select private.is_group_leader(\"finances\".\"accounts\".\"group_id\"))))"
         },
         "accounts_delete_writable": {
           "name": "accounts_delete_writable",
@@ -980,9 +967,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "categories_owner_user_id_idx": {
           "name": "categories_owner_user_id_idx",
@@ -995,9 +982,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "categories_parent_id_idx": {
           "name": "categories_parent_id_idx",
@@ -1007,12 +994,18 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "categories_owner_external_ref_unique": {
           "name": "categories_owner_external_ref_unique",
@@ -1031,10 +1024,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"categories\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"categories\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "categories_group_external_ref_unique": {
           "name": "categories_group_external_ref_unique",
@@ -1053,81 +1046,81 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"categories\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"categories\".\"external_ref\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "categories_owner_user_id_app_users_id_fk": {
           "name": "categories_owner_user_id_app_users_id_fk",
           "tableFrom": "categories",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "categories_group_id_groups_id_fk": {
           "name": "categories_group_id_groups_id_fk",
           "tableFrom": "categories",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "categories_parent_id_group_id_categories_id_group_id_fk": {
           "name": "categories_parent_id_group_id_categories_id_group_id_fk",
           "tableFrom": "categories",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "parent_id",
             "group_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id",
             "group_id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "categories_parent_id_categories_id_fk": {
           "name": "categories_parent_id_categories_id_fk",
           "tableFrom": "categories",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "parent_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "categories_id_group_id_unique": {
           "name": "categories_id_group_id_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "id",
             "group_id"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -1138,63 +1131,35 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"categories\".\"group_id\", private.owner_group_id(\"finances\".\"categories\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"categories\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"categories\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"categories\".\"group_id\" is null and \"finances\".\"categories\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
-        "categories_insert_personal": {
-          "name": "categories_insert_personal",
+        "categories_insert_scope": {
+          "name": "categories_insert_scope",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "authenticated"
           ],
-          "withCheck": "(select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\""
+          "withCheck": "((select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"categories\".\"group_id\")))"
         },
-        "categories_insert_group": {
-          "name": "categories_insert_group",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "authenticated"
-          ],
-          "withCheck": "(select private.is_group_leader(\"finances\".\"categories\".\"group_id\"))"
-        },
-        "categories_update_personal": {
-          "name": "categories_update_personal",
+        "categories_update_scope": {
+          "name": "categories_update_scope",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\"",
-          "withCheck": "(select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\""
+          "using": "((select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"categories\".\"group_id\")))",
+          "withCheck": "((select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"categories\".\"group_id\")))"
         },
-        "categories_update_group": {
-          "name": "categories_update_group",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_leader(\"finances\".\"categories\".\"group_id\"))",
-          "withCheck": "(select private.is_group_leader(\"finances\".\"categories\".\"group_id\"))"
-        },
-        "categories_delete_personal": {
-          "name": "categories_delete_personal",
+        "categories_delete_scope": {
+          "name": "categories_delete_scope",
           "as": "PERMISSIVE",
           "for": "DELETE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\""
-        },
-        "categories_delete_group": {
-          "name": "categories_delete_group",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_leader(\"finances\".\"categories\".\"group_id\"))"
+          "using": "((select auth.uid()) = \"finances\".\"categories\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"categories\".\"group_id\")))"
         }
       },
       "checkConstraints": {
@@ -1313,8 +1278,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "case when from_account_id is null then 'income' when to_account_id is null then 'expense' else 'transfer' end",
-            "type": "stored"
+            "type": "stored",
+            "as": "case when from_account_id is null then 'income' when to_account_id is null then 'expense' else 'transfer' end"
           }
         },
         "occurred_at": {
@@ -1412,10 +1377,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"transactions\".\"reconciliation_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"reconciliation_id\" is not null",
+          "concurrently": false
         },
         "transactions_occurred_at_idx": {
           "name": "transactions_occurred_at_idx",
@@ -1428,9 +1393,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transactions_from_account_id_idx": {
           "name": "transactions_from_account_id_idx",
@@ -1443,10 +1408,10 @@
             }
           ],
           "isUnique": false,
-          "where": "from_account_id is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "from_account_id is not null",
+          "concurrently": false
         },
         "transactions_to_account_id_idx": {
           "name": "transactions_to_account_id_idx",
@@ -1459,10 +1424,10 @@
             }
           ],
           "isUnique": false,
-          "where": "to_account_id is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "to_account_id is not null",
+          "concurrently": false
         },
         "transactions_created_by_idx": {
           "name": "transactions_created_by_idx",
@@ -1475,9 +1440,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
+        },
+        "transactions_contributed_by_member_id_idx": {
+          "name": "transactions_contributed_by_member_id_idx",
+          "columns": [
+            {
+              "expression": "contributed_by_member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "transactions_made_by_member_id_idx": {
+          "name": "transactions_made_by_member_id_idx",
+          "columns": [
+            {
+              "expression": "made_by_member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
         },
         "transactions_created_by_recent_idx": {
           "name": "transactions_created_by_recent_idx",
@@ -1502,9 +1497,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transactions_recent_idx": {
           "name": "transactions_recent_idx",
@@ -1529,9 +1524,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transactions_unreviewed_generated_idx": {
           "name": "transactions_unreviewed_generated_idx",
@@ -1544,10 +1539,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transactions\".\"recurring_rule_id\" is not null and \"finances\".\"transactions\".\"reviewed_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"recurring_rule_id\" is not null and \"finances\".\"transactions\".\"reviewed_at\" is null",
+          "concurrently": false
         },
         "transactions_recurring_rule_id_idx": {
           "name": "transactions_recurring_rule_id_idx",
@@ -1560,9 +1555,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transactions_caused_by_idx": {
           "name": "transactions_caused_by_idx",
@@ -1575,10 +1570,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transactions\".\"caused_by_transaction_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"caused_by_transaction_id\" is not null",
+          "concurrently": false
         },
         "transactions_owner_user_id_idx": {
           "name": "transactions_owner_user_id_idx",
@@ -1591,10 +1586,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transactions\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "transactions_group_id_idx": {
           "name": "transactions_group_id_idx",
@@ -1607,10 +1602,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transactions\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"group_id\" is not null",
+          "concurrently": false
         },
         "transactions_awaiting_counterparty_idx": {
           "name": "transactions_awaiting_counterparty_idx",
@@ -1623,10 +1618,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transactions\".\"awaiting_counterparty\" = true",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"awaiting_counterparty\" = true",
+          "concurrently": false
         },
         "transactions_owner_external_ref_unique": {
           "name": "transactions_owner_external_ref_unique",
@@ -1645,10 +1640,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"transactions\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "transactions_group_external_ref_unique": {
           "name": "transactions_group_external_ref_unique",
@@ -1667,152 +1662,152 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"transactions\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transactions\".\"external_ref\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transactions_owner_user_id_app_users_id_fk": {
           "name": "transactions_owner_user_id_app_users_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "transactions_group_id_groups_id_fk": {
           "name": "transactions_group_id_groups_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transactions_from_account_id_accounts_id_fk": {
           "name": "transactions_from_account_id_accounts_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "from_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "transactions_to_account_id_accounts_id_fk": {
           "name": "transactions_to_account_id_accounts_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "to_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "transactions_contributed_by_member_id_group_members_id_fk": {
           "name": "transactions_contributed_by_member_id_group_members_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "group_members",
-          "schemaTo": "finances",
           "columnsFrom": [
             "contributed_by_member_id"
           ],
+          "tableTo": "group_members",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "transactions_made_by_member_id_group_members_id_fk": {
           "name": "transactions_made_by_member_id_group_members_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "group_members",
-          "schemaTo": "finances",
           "columnsFrom": [
             "made_by_member_id"
           ],
+          "tableTo": "group_members",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "transactions_recurring_rule_id_recurring_rules_id_fk": {
           "name": "transactions_recurring_rule_id_recurring_rules_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "recurring_rules",
-          "schemaTo": "finances",
           "columnsFrom": [
             "recurring_rule_id"
           ],
+          "tableTo": "recurring_rules",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "transactions_reconciliation_id_account_reconciliations_id_fk": {
           "name": "transactions_reconciliation_id_account_reconciliations_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "account_reconciliations",
-          "schemaTo": "finances",
           "columnsFrom": [
             "reconciliation_id"
           ],
+          "tableTo": "account_reconciliations",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transactions_created_by_app_users_id_fk": {
           "name": "transactions_created_by_app_users_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "transactions_caused_by_transaction_id_transactions_id_fk": {
           "name": "transactions_caused_by_transaction_id_transactions_id_fk",
           "tableFrom": "transactions",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "caused_by_transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1825,7 +1820,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"transactions\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"transactions\".\"group_id\", private.owner_group_id(\"finances\".\"transactions\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"transactions\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"transactions\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"transactions\".\"group_id\" is null and \"finances\".\"transactions\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "transactions_insert_writable": {
           "name": "transactions_insert_writable",
@@ -1968,9 +1963,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transaction_splits_category_id_idx": {
           "name": "transaction_splits_category_id_idx",
@@ -1983,39 +1978,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transaction_splits_transaction_id_transactions_id_fk": {
           "name": "transaction_splits_transaction_id_transactions_id_fk",
           "tableFrom": "transaction_splits",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transaction_splits_category_id_categories_id_fk": {
           "name": "transaction_splits_category_id_categories_id_fk",
           "tableFrom": "transaction_splits",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -2139,10 +2134,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"labels\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"labels\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "labels_group_external_ref_unique": {
           "name": "labels_group_external_ref_unique",
@@ -2161,10 +2156,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"labels\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"labels\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "labels_group_id_idx": {
           "name": "labels_group_id_idx",
@@ -2177,9 +2172,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "labels_owner_user_id_idx": {
           "name": "labels_owner_user_id_idx",
@@ -2192,39 +2187,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "labels_owner_user_id_app_users_id_fk": {
           "name": "labels_owner_user_id_app_users_id_fk",
           "tableFrom": "labels",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "labels_group_id_groups_id_fk": {
           "name": "labels_group_id_groups_id_fk",
           "tableFrom": "labels",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2237,63 +2232,35 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"labels\".\"group_id\", private.owner_group_id(\"finances\".\"labels\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"labels\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"labels\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"labels\".\"group_id\" is null and \"finances\".\"labels\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
-        "labels_insert_personal": {
-          "name": "labels_insert_personal",
+        "labels_insert_scope": {
+          "name": "labels_insert_scope",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "authenticated"
           ],
-          "withCheck": "(select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\""
+          "withCheck": "((select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"labels\".\"group_id\")))"
         },
-        "labels_insert_group": {
-          "name": "labels_insert_group",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "authenticated"
-          ],
-          "withCheck": "(select private.is_group_leader(\"finances\".\"labels\".\"group_id\"))"
-        },
-        "labels_update_personal": {
-          "name": "labels_update_personal",
+        "labels_update_scope": {
+          "name": "labels_update_scope",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\"",
-          "withCheck": "(select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\""
+          "using": "((select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"labels\".\"group_id\")))",
+          "withCheck": "((select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"labels\".\"group_id\")))"
         },
-        "labels_update_group": {
-          "name": "labels_update_group",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_leader(\"finances\".\"labels\".\"group_id\"))",
-          "withCheck": "(select private.is_group_leader(\"finances\".\"labels\".\"group_id\"))"
-        },
-        "labels_delete_personal": {
-          "name": "labels_delete_personal",
+        "labels_delete_scope": {
+          "name": "labels_delete_scope",
           "as": "PERMISSIVE",
           "for": "DELETE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\""
-        },
-        "labels_delete_group": {
-          "name": "labels_delete_group",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_leader(\"finances\".\"labels\".\"group_id\"))"
+          "using": "((select auth.uid()) = \"finances\".\"labels\".\"owner_user_id\" or (select private.is_group_leader(\"finances\".\"labels\".\"group_id\")))"
         }
       },
       "checkConstraints": {
@@ -2357,39 +2324,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transaction_labels_transaction_id_transactions_id_fk": {
           "name": "transaction_labels_transaction_id_transactions_id_fk",
           "tableFrom": "transaction_labels",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transaction_labels_label_id_labels_id_fk": {
           "name": "transaction_labels_label_id_labels_id_fk",
           "tableFrom": "transaction_labels",
-          "tableTo": "labels",
-          "schemaTo": "finances",
           "columnsFrom": [
             "label_id"
           ],
+          "tableTo": "labels",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2455,50 +2422,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transaction_reviews_transaction_id_transactions_id_fk": {
           "name": "transaction_reviews_transaction_id_transactions_id_fk",
           "tableFrom": "transaction_reviews",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transaction_reviews_marked_by_app_users_id_fk": {
           "name": "transaction_reviews_marked_by_app_users_id_fk",
           "tableFrom": "transaction_reviews",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "marked_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "transaction_reviews_transaction_rule_unique": {
           "name": "transaction_reviews_transaction_rule_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "transaction_id",
             "rule"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -2648,10 +2615,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"budgets\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "budgets_group_external_ref_unique": {
           "name": "budgets_group_external_ref_unique",
@@ -2670,10 +2637,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"budgets\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "budgets_owner_user_id_idx": {
           "name": "budgets_owner_user_id_idx",
@@ -2686,10 +2653,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"budgets\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "budgets_group_id_idx": {
           "name": "budgets_group_id_idx",
@@ -2702,10 +2669,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"budgets\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"group_id\" is not null",
+          "concurrently": false
         },
         "budgets_category_id_idx": {
           "name": "budgets_category_id_idx",
@@ -2718,9 +2685,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "budgets_account_id_idx": {
           "name": "budgets_account_id_idx",
@@ -2733,10 +2700,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"budgets\".\"account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"account_id\" is not null",
+          "concurrently": false
         },
         "budgets_label_id_idx": {
           "name": "budgets_label_id_idx",
@@ -2749,82 +2716,82 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"budgets\".\"label_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"budgets\".\"label_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "budgets_owner_user_id_app_users_id_fk": {
           "name": "budgets_owner_user_id_app_users_id_fk",
           "tableFrom": "budgets",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "budgets_group_id_groups_id_fk": {
           "name": "budgets_group_id_groups_id_fk",
           "tableFrom": "budgets",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "budgets_category_id_categories_id_fk": {
           "name": "budgets_category_id_categories_id_fk",
           "tableFrom": "budgets",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "budgets_account_id_accounts_id_fk": {
           "name": "budgets_account_id_accounts_id_fk",
           "tableFrom": "budgets",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "budgets_label_id_labels_id_fk": {
           "name": "budgets_label_id_labels_id_fk",
           "tableFrom": "budgets",
-          "tableTo": "labels",
-          "schemaTo": "finances",
           "columnsFrom": [
             "label_id"
           ],
+          "tableTo": "labels",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -2837,63 +2804,35 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"budgets\".\"group_id\", private.owner_group_id(\"finances\".\"budgets\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"budgets\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"budgets\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"budgets\".\"group_id\" is null and \"finances\".\"budgets\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
-        "budgets_insert_personal": {
-          "name": "budgets_insert_personal",
+        "budgets_insert_scope": {
+          "name": "budgets_insert_scope",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "authenticated"
           ],
-          "withCheck": "(select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\""
+          "withCheck": "((select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"budgets\".\"group_id\")))"
         },
-        "budgets_insert_group": {
-          "name": "budgets_insert_group",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "authenticated"
-          ],
-          "withCheck": "(select private.is_group_member(\"finances\".\"budgets\".\"group_id\"))"
-        },
-        "budgets_update_personal": {
-          "name": "budgets_update_personal",
+        "budgets_update_scope": {
+          "name": "budgets_update_scope",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\"",
-          "withCheck": "(select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\""
+          "using": "((select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"budgets\".\"group_id\")))",
+          "withCheck": "((select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"budgets\".\"group_id\")))"
         },
-        "budgets_update_group": {
-          "name": "budgets_update_group",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_member(\"finances\".\"budgets\".\"group_id\"))",
-          "withCheck": "(select private.is_group_member(\"finances\".\"budgets\".\"group_id\"))"
-        },
-        "budgets_delete_personal": {
-          "name": "budgets_delete_personal",
+        "budgets_delete_scope": {
+          "name": "budgets_delete_scope",
           "as": "PERMISSIVE",
           "for": "DELETE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\""
-        },
-        "budgets_delete_group": {
-          "name": "budgets_delete_group",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_member(\"finances\".\"budgets\".\"group_id\"))"
+          "using": "((select auth.uid()) = \"finances\".\"budgets\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"budgets\".\"group_id\")))"
         }
       },
       "checkConstraints": {
@@ -3035,10 +2974,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "planned_payments_group_id_idx": {
           "name": "planned_payments_group_id_idx",
@@ -3051,10 +2990,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"group_id\" is not null",
+          "concurrently": false
         },
         "planned_payments_due_date_idx": {
           "name": "planned_payments_due_date_idx",
@@ -3067,9 +3006,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "planned_payments_settled_transaction_id_unique": {
           "name": "planned_payments_settled_transaction_id_unique",
@@ -3082,9 +3021,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "planned_payments_from_account_id_idx": {
           "name": "planned_payments_from_account_id_idx",
@@ -3097,10 +3036,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"from_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"from_account_id\" is not null",
+          "concurrently": false
         },
         "planned_payments_to_account_id_idx": {
           "name": "planned_payments_to_account_id_idx",
@@ -3113,10 +3052,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"to_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"to_account_id\" is not null",
+          "concurrently": false
         },
         "planned_payments_category_id_idx": {
           "name": "planned_payments_category_id_idx",
@@ -3129,10 +3068,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"category_id\" is not null",
+          "concurrently": false
         },
         "planned_payments_created_by_idx": {
           "name": "planned_payments_created_by_idx",
@@ -3145,110 +3084,110 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"planned_payments\".\"created_by\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"planned_payments\".\"created_by\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "planned_payments_owner_user_id_app_users_id_fk": {
           "name": "planned_payments_owner_user_id_app_users_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "planned_payments_group_id_groups_id_fk": {
           "name": "planned_payments_group_id_groups_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "planned_payments_from_account_id_accounts_id_fk": {
           "name": "planned_payments_from_account_id_accounts_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "from_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "planned_payments_to_account_id_accounts_id_fk": {
           "name": "planned_payments_to_account_id_accounts_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "to_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "planned_payments_category_id_categories_id_fk": {
           "name": "planned_payments_category_id_categories_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "planned_payments_settled_transaction_id_transactions_id_fk": {
           "name": "planned_payments_settled_transaction_id_transactions_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "settled_transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "planned_payments_created_by_app_users_id_fk": {
           "name": "planned_payments_created_by_app_users_id_fk",
           "tableFrom": "planned_payments",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -3261,7 +3200,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"planned_payments\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"planned_payments\".\"group_id\", private.owner_group_id(\"finances\".\"planned_payments\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"planned_payments\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"planned_payments\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"planned_payments\".\"group_id\" is null and \"finances\".\"planned_payments\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "planned_payments_insert_writable": {
           "name": "planned_payments_insert_writable",
@@ -3459,10 +3398,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recurring_rules\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "recurring_rules_group_id_idx": {
           "name": "recurring_rules_group_id_idx",
@@ -3475,10 +3414,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recurring_rules\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"group_id\" is not null",
+          "concurrently": false
         },
         "recurring_rules_next_run_on_idx": {
           "name": "recurring_rules_next_run_on_idx",
@@ -3491,9 +3430,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "recurring_rules_category_id_idx": {
           "name": "recurring_rules_category_id_idx",
@@ -3506,9 +3445,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "recurring_rules_owner_external_ref_unique": {
           "name": "recurring_rules_owner_external_ref_unique",
@@ -3527,10 +3466,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"recurring_rules\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "recurring_rules_group_external_ref_unique": {
           "name": "recurring_rules_group_external_ref_unique",
@@ -3549,10 +3488,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"recurring_rules\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "recurring_rules_from_account_id_idx": {
           "name": "recurring_rules_from_account_id_idx",
@@ -3565,10 +3504,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recurring_rules\".\"from_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"from_account_id\" is not null",
+          "concurrently": false
         },
         "recurring_rules_to_account_id_idx": {
           "name": "recurring_rules_to_account_id_idx",
@@ -3581,10 +3520,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recurring_rules\".\"to_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"to_account_id\" is not null",
+          "concurrently": false
         },
         "recurring_rules_created_by_idx": {
           "name": "recurring_rules_created_by_idx",
@@ -3597,96 +3536,96 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recurring_rules\".\"created_by\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recurring_rules\".\"created_by\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "recurring_rules_owner_user_id_app_users_id_fk": {
           "name": "recurring_rules_owner_user_id_app_users_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "recurring_rules_group_id_groups_id_fk": {
           "name": "recurring_rules_group_id_groups_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "recurring_rules_from_account_id_accounts_id_fk": {
           "name": "recurring_rules_from_account_id_accounts_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "from_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "recurring_rules_to_account_id_accounts_id_fk": {
           "name": "recurring_rules_to_account_id_accounts_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "to_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "recurring_rules_category_id_categories_id_fk": {
           "name": "recurring_rules_category_id_categories_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "recurring_rules_created_by_app_users_id_fk": {
           "name": "recurring_rules_created_by_app_users_id_fk",
           "tableFrom": "recurring_rules",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -3699,7 +3638,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"recurring_rules\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"recurring_rules\".\"group_id\", private.owner_group_id(\"finances\".\"recurring_rules\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"recurring_rules\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"recurring_rules\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"recurring_rules\".\"group_id\" is null and \"finances\".\"recurring_rules\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
         "recurring_rules_insert_writable": {
           "name": "recurring_rules_insert_writable",
@@ -3870,10 +3809,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"savings_goals\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"savings_goals\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "savings_goals_group_external_ref_unique": {
           "name": "savings_goals_group_external_ref_unique",
@@ -3892,10 +3831,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"savings_goals\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"savings_goals\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "savings_goals_owner_user_id_idx": {
           "name": "savings_goals_owner_user_id_idx",
@@ -3908,10 +3847,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"savings_goals\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"savings_goals\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "savings_goals_group_id_idx": {
           "name": "savings_goals_group_id_idx",
@@ -3924,10 +3863,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"savings_goals\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"savings_goals\".\"group_id\" is not null",
+          "concurrently": false
         },
         "savings_goals_account_id_idx": {
           "name": "savings_goals_account_id_idx",
@@ -3940,54 +3879,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"savings_goals\".\"account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"savings_goals\".\"account_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "savings_goals_owner_user_id_app_users_id_fk": {
           "name": "savings_goals_owner_user_id_app_users_id_fk",
           "tableFrom": "savings_goals",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "savings_goals_group_id_groups_id_fk": {
           "name": "savings_goals_group_id_groups_id_fk",
           "tableFrom": "savings_goals",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "savings_goals_account_id_accounts_id_fk": {
           "name": "savings_goals_account_id_accounts_id_fk",
           "tableFrom": "savings_goals",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -4000,63 +3939,35 @@
           "to": [
             "authenticated"
           ],
-          "using": "((select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\" or (select private.is_group_member(coalesce(\"finances\".\"savings_goals\".\"group_id\", private.owner_group_id(\"finances\".\"savings_goals\".\"owner_user_id\")))))"
+          "using": "(\"finances\".\"savings_goals\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"savings_goals\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or (\"finances\".\"savings_goals\".\"group_id\" is null and \"finances\".\"savings_goals\".\"owner_user_id\" = any ((select private.group_user_ids())::uuid[])))"
         },
-        "savings_goals_insert_personal": {
-          "name": "savings_goals_insert_personal",
+        "savings_goals_insert_scope": {
+          "name": "savings_goals_insert_scope",
           "as": "PERMISSIVE",
           "for": "INSERT",
           "to": [
             "authenticated"
           ],
-          "withCheck": "(select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\""
+          "withCheck": "((select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\")))"
         },
-        "savings_goals_insert_group": {
-          "name": "savings_goals_insert_group",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "authenticated"
-          ],
-          "withCheck": "(select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\"))"
-        },
-        "savings_goals_update_personal": {
-          "name": "savings_goals_update_personal",
+        "savings_goals_update_scope": {
+          "name": "savings_goals_update_scope",
           "as": "PERMISSIVE",
           "for": "UPDATE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\"",
-          "withCheck": "(select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\""
+          "using": "((select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\")))",
+          "withCheck": "((select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\")))"
         },
-        "savings_goals_update_group": {
-          "name": "savings_goals_update_group",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\"))",
-          "withCheck": "(select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\"))"
-        },
-        "savings_goals_delete_personal": {
-          "name": "savings_goals_delete_personal",
+        "savings_goals_delete_scope": {
+          "name": "savings_goals_delete_scope",
           "as": "PERMISSIVE",
           "for": "DELETE",
           "to": [
             "authenticated"
           ],
-          "using": "(select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\""
-        },
-        "savings_goals_delete_group": {
-          "name": "savings_goals_delete_group",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\"))"
+          "using": "((select auth.uid()) = \"finances\".\"savings_goals\".\"owner_user_id\" or (select private.is_group_member(\"finances\".\"savings_goals\".\"group_id\")))"
         }
       },
       "checkConstraints": {
@@ -4140,10 +4051,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"goal_contributions\".\"external_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"goal_contributions\".\"external_ref\" is not null",
+          "concurrently": false
         },
         "goal_contributions_goal_id_idx": {
           "name": "goal_contributions_goal_id_idx",
@@ -4156,9 +4067,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "goal_contributions_transaction_id_idx": {
           "name": "goal_contributions_transaction_id_idx",
@@ -4171,50 +4082,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "goal_contributions_goal_id_savings_goals_id_fk": {
           "name": "goal_contributions_goal_id_savings_goals_id_fk",
           "tableFrom": "goal_contributions",
-          "tableTo": "savings_goals",
-          "schemaTo": "finances",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "savings_goals",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "goal_contributions_transaction_id_transactions_id_fk": {
           "name": "goal_contributions_transaction_id_transactions_id_fk",
           "tableFrom": "goal_contributions",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "goal_contributions_goal_transaction_unique": {
           "name": "goal_contributions_goal_transaction_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "goal_id",
             "transaction_id"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -4225,7 +4136,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "exists (select 1 from \"finances\".\"savings_goals\" g where g.id = \"finances\".\"goal_contributions\".\"goal_id\" and (g.owner_user_id = (select auth.uid()) or private.is_group_member(coalesce(g.group_id, private.owner_group_id(g.owner_user_id)))))"
+          "using": "exists (select 1 from \"finances\".\"savings_goals\" g where g.id = \"finances\".\"goal_contributions\".\"goal_id\" and (g.owner_user_id = (select auth.uid()) or g.group_id = (select private.owner_group_id((select auth.uid()))) or (g.group_id is null and g.owner_user_id = any ((select private.group_user_ids())::uuid[]))))"
         },
         "goal_contributions_insert_member": {
           "name": "goal_contributions_insert_member",
@@ -4342,16 +4253,16 @@
         "debt_terms_account_id_accounts_id_fk": {
           "name": "debt_terms_account_id_accounts_id_fk",
           "tableFrom": "debt_terms",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4499,9 +4410,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "deferrals_created_by_idx": {
           "name": "deferrals_created_by_idx",
@@ -4514,63 +4425,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "deferrals_transaction_id_transactions_id_fk": {
           "name": "deferrals_transaction_id_transactions_id_fk",
           "tableFrom": "deferrals",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "deferrals_account_id_accounts_id_fk": {
           "name": "deferrals_account_id_accounts_id_fk",
           "tableFrom": "deferrals",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "deferrals_created_by_app_users_id_fk": {
           "name": "deferrals_created_by_app_users_id_fk",
           "tableFrom": "deferrals",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "deferrals_transaction_unique": {
           "name": "deferrals_transaction_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "transaction_id"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -4708,25 +4619,25 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "installment_plans_account_id_accounts_id_fk": {
           "name": "installment_plans_account_id_accounts_id_fk",
           "tableFrom": "installment_plans",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -4867,9 +4778,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "installment_lines_paid_transaction_id_idx": {
           "name": "installment_lines_paid_transaction_id_idx",
@@ -4882,9 +4793,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "installment_lines_plan_due_seq_idx": {
           "name": "installment_lines_plan_due_seq_idx",
@@ -4909,50 +4820,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "installment_lines_plan_id_installment_plans_id_fk": {
           "name": "installment_lines_plan_id_installment_plans_id_fk",
           "tableFrom": "installment_lines",
-          "tableTo": "installment_plans",
-          "schemaTo": "finances",
           "columnsFrom": [
             "plan_id"
           ],
+          "tableTo": "installment_plans",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "installment_lines_paid_transaction_id_transactions_id_fk": {
           "name": "installment_lines_paid_transaction_id_transactions_id_fk",
           "tableFrom": "installment_lines",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "paid_transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "installment_lines_plan_seq_unique": {
           "name": "installment_lines_plan_seq_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "plan_id",
             "seq"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -5103,27 +5014,27 @@
         "account_statements_account_id_accounts_id_fk": {
           "name": "account_statements_account_id_accounts_id_fk",
           "tableFrom": "account_statements",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "account_statements_account_cut_off_unique": {
           "name": "account_statements_account_cut_off_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "account_id",
             "cut_off_date"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -5258,9 +5169,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "account_reconciliations_created_by_idx": {
           "name": "account_reconciliations_created_by_idx",
@@ -5273,39 +5184,39 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "account_reconciliations_account_id_accounts_id_fk": {
           "name": "account_reconciliations_account_id_accounts_id_fk",
           "tableFrom": "account_reconciliations",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "account_reconciliations_created_by_app_users_id_fk": {
           "name": "account_reconciliations_created_by_app_users_id_fk",
           "tableFrom": "account_reconciliations",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -5405,10 +5316,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"transaction_sources\".\"source_ref\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transaction_sources\".\"source_ref\" is not null",
+          "concurrently": false
         },
         "transaction_sources_statement_seq_unique": {
           "name": "transaction_sources_statement_seq_unique",
@@ -5427,10 +5338,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"finances\".\"transaction_sources\".\"source_seq\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transaction_sources\".\"source_seq\" is not null",
+          "concurrently": false
         },
         "transaction_sources_statement_id_idx": {
           "name": "transaction_sources_statement_id_idx",
@@ -5443,65 +5354,65 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"transaction_sources\".\"statement_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"transaction_sources\".\"statement_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transaction_sources_transaction_id_transactions_id_fk": {
           "name": "transaction_sources_transaction_id_transactions_id_fk",
           "tableFrom": "transaction_sources",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "transaction_sources_account_id_accounts_id_fk": {
           "name": "transaction_sources_account_id_accounts_id_fk",
           "tableFrom": "transaction_sources",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "transaction_sources_statement_id_account_statements_id_fk": {
           "name": "transaction_sources_statement_id_account_statements_id_fk",
           "tableFrom": "transaction_sources",
-          "tableTo": "account_statements",
-          "schemaTo": "finances",
           "columnsFrom": [
             "statement_id"
           ],
+          "tableTo": "account_statements",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "transaction_sources_transaction_account_unique": {
           "name": "transaction_sources_transaction_account_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "transaction_id",
             "account_id"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -5659,9 +5570,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "webhook_credentials_owner_user_id_idx": {
           "name": "webhook_credentials_owner_user_id_idx",
@@ -5674,9 +5585,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "webhook_credentials_default_account_id_idx": {
           "name": "webhook_credentials_default_account_id_idx",
@@ -5689,10 +5600,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"webhook_credentials\".\"default_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"webhook_credentials\".\"default_account_id\" is not null",
+          "concurrently": false
         },
         "webhook_credentials_default_category_id_idx": {
           "name": "webhook_credentials_default_category_id_idx",
@@ -5705,54 +5616,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"webhook_credentials\".\"default_category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"webhook_credentials\".\"default_category_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "webhook_credentials_owner_user_id_app_users_id_fk": {
           "name": "webhook_credentials_owner_user_id_app_users_id_fk",
           "tableFrom": "webhook_credentials",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "webhook_credentials_default_account_id_accounts_id_fk": {
           "name": "webhook_credentials_default_account_id_accounts_id_fk",
           "tableFrom": "webhook_credentials",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "default_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "webhook_credentials_default_category_id_categories_id_fk": {
           "name": "webhook_credentials_default_category_id_categories_id_fk",
           "tableFrom": "webhook_credentials",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "default_category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -5834,15 +5745,15 @@
           "primaryKey": true,
           "notNull": true,
           "identity": {
-            "type": "always",
             "name": "audit_log_id_seq",
-            "schema": "finances",
             "increment": "1",
-            "startWith": "1",
             "minValue": "1",
             "maxValue": "9223372036854775807",
+            "startWith": "1",
             "cache": "1",
-            "cycle": false
+            "cycle": false,
+            "schema": "finances",
+            "type": "always"
           }
         },
         "entity": {
@@ -5919,9 +5830,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "audit_log_occurred_at_idx": {
           "name": "audit_log_occurred_at_idx",
@@ -5934,9 +5845,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "audit_log_owner_user_id_idx": {
           "name": "audit_log_owner_user_id_idx",
@@ -5949,10 +5860,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"audit_log\".\"owner_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"audit_log\".\"owner_user_id\" is not null",
+          "concurrently": false
         },
         "audit_log_group_id_idx": {
           "name": "audit_log_group_id_idx",
@@ -5965,10 +5876,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"audit_log\".\"group_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"audit_log\".\"group_id\" is not null",
+          "concurrently": false
         },
         "audit_log_actor_user_id_idx": {
           "name": "audit_log_actor_user_id_idx",
@@ -5981,10 +5892,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"audit_log\".\"actor_user_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"audit_log\".\"actor_user_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -5998,7 +5909,7 @@
           "to": [
             "authenticated"
           ],
-          "using": "(\"finances\".\"audit_log\".\"owner_user_id\" = (select auth.uid()) or (\"finances\".\"audit_log\".\"group_id\" is not null and (select private.is_group_member(\"finances\".\"audit_log\".\"group_id\"))) or \"finances\".\"audit_log\".\"actor_user_id\" = (select auth.uid()))"
+          "using": "(\"finances\".\"audit_log\".\"owner_user_id\" = (select auth.uid()) or \"finances\".\"audit_log\".\"group_id\" = (select private.owner_group_id((select auth.uid()))) or \"finances\".\"audit_log\".\"actor_user_id\" = (select auth.uid()))"
         }
       },
       "checkConstraints": {
@@ -6231,9 +6142,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "ingest_deliveries_owner_status_idx": {
           "name": "ingest_deliveries_owner_status_idx",
@@ -6252,9 +6163,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "ingest_deliveries_owner_shape_hash_idx": {
           "name": "ingest_deliveries_owner_shape_hash_idx",
@@ -6273,9 +6184,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "ingest_deliveries_owner_merchant_key_idx": {
           "name": "ingest_deliveries_owner_merchant_key_idx",
@@ -6294,10 +6205,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"merchant_key\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"merchant_key\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_transaction_id_idx": {
           "name": "ingest_deliveries_transaction_id_idx",
@@ -6310,10 +6221,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"transaction_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"transaction_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_credential_id_idx": {
           "name": "ingest_deliveries_credential_id_idx",
@@ -6326,10 +6237,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"credential_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"credential_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_proposed_account_id_idx": {
           "name": "ingest_deliveries_proposed_account_id_idx",
@@ -6342,10 +6253,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"proposed_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"proposed_account_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_duplicate_of_id_idx": {
           "name": "ingest_deliveries_duplicate_of_id_idx",
@@ -6358,10 +6269,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"duplicate_of_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"duplicate_of_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_owner_amount_idx": {
           "name": "ingest_deliveries_owner_amount_idx",
@@ -6380,10 +6291,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"proposed_amount_cents\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"proposed_amount_cents\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_proposed_to_account_id_idx": {
           "name": "ingest_deliveries_proposed_to_account_id_idx",
@@ -6396,10 +6307,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"proposed_to_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"proposed_to_account_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_recipient_id_idx": {
           "name": "ingest_deliveries_recipient_id_idx",
@@ -6412,10 +6323,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"recipient_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"recipient_id\" is not null",
+          "concurrently": false
         },
         "ingest_deliveries_proposed_category_id_idx": {
           "name": "ingest_deliveries_proposed_category_id_idx",
@@ -6428,124 +6339,124 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_deliveries\".\"proposed_category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_deliveries\".\"proposed_category_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "ingest_deliveries_owner_user_id_app_users_id_fk": {
           "name": "ingest_deliveries_owner_user_id_app_users_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "ingest_deliveries_credential_id_webhook_credentials_id_fk": {
           "name": "ingest_deliveries_credential_id_webhook_credentials_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "webhook_credentials",
-          "schemaTo": "finances",
           "columnsFrom": [
             "credential_id"
           ],
+          "tableTo": "webhook_credentials",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_transaction_id_transactions_id_fk": {
           "name": "ingest_deliveries_transaction_id_transactions_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "transactions",
-          "schemaTo": "finances",
           "columnsFrom": [
             "transaction_id"
           ],
+          "tableTo": "transactions",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_proposed_account_id_accounts_id_fk": {
           "name": "ingest_deliveries_proposed_account_id_accounts_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "proposed_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_proposed_category_id_categories_id_fk": {
           "name": "ingest_deliveries_proposed_category_id_categories_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "proposed_category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_proposed_to_account_id_accounts_id_fk": {
           "name": "ingest_deliveries_proposed_to_account_id_accounts_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "proposed_to_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_recipient_id_recipients_id_fk": {
           "name": "ingest_deliveries_recipient_id_recipients_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "recipients",
-          "schemaTo": "finances",
           "columnsFrom": [
             "recipient_id"
           ],
+          "tableTo": "recipients",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_deliveries_duplicate_of_id_ingest_deliveries_id_fk": {
           "name": "ingest_deliveries_duplicate_of_id_ingest_deliveries_id_fk",
           "tableFrom": "ingest_deliveries",
-          "tableTo": "ingest_deliveries",
-          "schemaTo": "finances",
           "columnsFrom": [
             "duplicate_of_id"
           ],
+          "tableTo": "ingest_deliveries",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -6724,25 +6635,25 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "ingest_shapes_owner_user_id_app_users_id_fk": {
           "name": "ingest_shapes_owner_user_id_app_users_id_fk",
           "tableFrom": "ingest_shapes",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -6890,9 +6801,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "ingest_merchants_candidate_category_id_idx": {
           "name": "ingest_merchants_candidate_category_id_idx",
@@ -6905,10 +6816,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_merchants\".\"candidate_category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_merchants\".\"candidate_category_id\" is not null",
+          "concurrently": false
         },
         "ingest_merchants_trusted_category_id_idx": {
           "name": "ingest_merchants_trusted_category_id_idx",
@@ -6921,54 +6832,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_merchants\".\"trusted_category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_merchants\".\"trusted_category_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "ingest_merchants_owner_user_id_app_users_id_fk": {
           "name": "ingest_merchants_owner_user_id_app_users_id_fk",
           "tableFrom": "ingest_merchants",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "ingest_merchants_candidate_category_id_categories_id_fk": {
           "name": "ingest_merchants_candidate_category_id_categories_id_fk",
           "tableFrom": "ingest_merchants",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "candidate_category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_merchants_trusted_category_id_categories_id_fk": {
           "name": "ingest_merchants_trusted_category_id_categories_id_fk",
           "tableFrom": "ingest_merchants",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "trusted_category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -7117,9 +7028,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "ingest_counterparties_candidate_account_id_idx": {
           "name": "ingest_counterparties_candidate_account_id_idx",
@@ -7132,10 +7043,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_counterparties\".\"candidate_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_counterparties\".\"candidate_account_id\" is not null",
+          "concurrently": false
         },
         "ingest_counterparties_trusted_account_id_idx": {
           "name": "ingest_counterparties_trusted_account_id_idx",
@@ -7148,54 +7059,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"ingest_counterparties\".\"trusted_account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"ingest_counterparties\".\"trusted_account_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "ingest_counterparties_owner_user_id_app_users_id_fk": {
           "name": "ingest_counterparties_owner_user_id_app_users_id_fk",
           "tableFrom": "ingest_counterparties",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "ingest_counterparties_candidate_account_id_accounts_id_fk": {
           "name": "ingest_counterparties_candidate_account_id_accounts_id_fk",
           "tableFrom": "ingest_counterparties",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "candidate_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "ingest_counterparties_trusted_account_id_accounts_id_fk": {
           "name": "ingest_counterparties_trusted_account_id_accounts_id_fk",
           "tableFrom": "ingest_counterparties",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "trusted_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -7328,25 +7239,25 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "reminder_mails_planned_payment_id_planned_payments_id_fk": {
           "name": "reminder_mails_planned_payment_id_planned_payments_id_fk",
           "tableFrom": "reminder_mails",
-          "tableTo": "planned_payments",
-          "schemaTo": "finances",
           "columnsFrom": [
             "planned_payment_id"
           ],
+          "tableTo": "planned_payments",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -7534,9 +7445,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "oauth_codes_client_id_idx": {
           "name": "oauth_codes_client_id_idx",
@@ -7549,9 +7460,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "oauth_codes_credential_id_idx": {
           "name": "oauth_codes_credential_id_idx",
@@ -7564,63 +7475,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "oauth_codes_owner_user_id_app_users_id_fk": {
           "name": "oauth_codes_owner_user_id_app_users_id_fk",
           "tableFrom": "oauth_codes",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_codes_client_id_oauth_clients_id_fk": {
           "name": "oauth_codes_client_id_oauth_clients_id_fk",
           "tableFrom": "oauth_codes",
-          "tableTo": "oauth_clients",
-          "schemaTo": "finances",
           "columnsFrom": [
             "client_id"
           ],
+          "tableTo": "oauth_clients",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "oauth_codes_credential_id_webhook_credentials_id_fk": {
           "name": "oauth_codes_credential_id_webhook_credentials_id_fk",
           "tableFrom": "oauth_codes",
-          "tableTo": "webhook_credentials",
-          "schemaTo": "finances",
           "columnsFrom": [
             "credential_id"
           ],
+          "tableTo": "webhook_credentials",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "oauth_codes_code_hash_unique": {
           "name": "oauth_codes_code_hash_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "code_hash"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -7775,9 +7686,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "member_debts_debtor_member_id_idx": {
           "name": "member_debts_debtor_member_id_idx",
@@ -7787,12 +7698,18 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "member_debts_creditor_member_id_idx": {
           "name": "member_debts_creditor_member_id_idx",
@@ -7802,12 +7719,18 @@
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "member_debts_created_by_idx": {
           "name": "member_debts_created_by_idx",
@@ -7820,71 +7743,71 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "member_debts_group_id_groups_id_fk": {
           "name": "member_debts_group_id_groups_id_fk",
           "tableFrom": "member_debts",
-          "tableTo": "groups",
-          "schemaTo": "finances",
           "columnsFrom": [
             "group_id"
           ],
+          "tableTo": "groups",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "member_debts_created_by_app_users_id_fk": {
           "name": "member_debts_created_by_app_users_id_fk",
           "tableFrom": "member_debts",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         },
         "member_debts_debtor_in_fund_fk": {
           "name": "member_debts_debtor_in_fund_fk",
           "tableFrom": "member_debts",
-          "tableTo": "group_members",
-          "schemaTo": "finances",
           "columnsFrom": [
             "debtor_member_id",
             "group_id"
           ],
+          "tableTo": "group_members",
+          "schemaTo": "finances",
           "columnsTo": [
             "id",
             "group_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "member_debts_creditor_in_fund_fk": {
           "name": "member_debts_creditor_in_fund_fk",
           "tableFrom": "member_debts",
-          "tableTo": "group_members",
-          "schemaTo": "finances",
           "columnsFrom": [
             "creditor_member_id",
             "group_id"
           ],
+          "tableTo": "group_members",
+          "schemaTo": "finances",
           "columnsTo": [
             "id",
             "group_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8022,9 +7945,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "recipients_account_id_idx": {
           "name": "recipients_account_id_idx",
@@ -8037,10 +7960,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recipients\".\"account_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recipients\".\"account_id\" is not null",
+          "concurrently": false
         },
         "recipients_category_id_idx": {
           "name": "recipients_category_id_idx",
@@ -8053,54 +7976,54 @@
             }
           ],
           "isUnique": false,
-          "where": "\"finances\".\"recipients\".\"category_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"finances\".\"recipients\".\"category_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "recipients_owner_user_id_app_users_id_fk": {
           "name": "recipients_owner_user_id_app_users_id_fk",
           "tableFrom": "recipients",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "owner_user_id"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "recipients_account_id_accounts_id_fk": {
           "name": "recipients_account_id_accounts_id_fk",
           "tableFrom": "recipients",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "recipients_category_id_categories_id_fk": {
           "name": "recipients_category_id_categories_id_fk",
           "tableFrom": "recipients",
-          "tableTo": "categories",
-          "schemaTo": "finances",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -8236,9 +8159,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "third_party_credits_receivable_unique": {
           "name": "third_party_credits_receivable_unique",
@@ -8251,39 +8174,39 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "third_party_credits_liability_account_id_accounts_id_fk": {
           "name": "third_party_credits_liability_account_id_accounts_id_fk",
           "tableFrom": "third_party_credits",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "liability_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "third_party_credits_receivable_account_id_accounts_id_fk": {
           "name": "third_party_credits_receivable_account_id_accounts_id_fk",
           "tableFrom": "third_party_credits",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "receivable_account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -8446,46 +8369,62 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "card_deferrals_created_by_idx": {
+          "name": "card_deferrals_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
       "foreignKeys": {
         "card_deferrals_account_id_accounts_id_fk": {
           "name": "card_deferrals_account_id_accounts_id_fk",
           "tableFrom": "card_deferrals",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "card_deferrals_created_by_app_users_id_fk": {
           "name": "card_deferrals_created_by_app_users_id_fk",
           "tableFrom": "card_deferrals",
-          "tableTo": "app_users",
-          "schemaTo": "finances",
           "columnsFrom": [
             "created_by"
           ],
+          "tableTo": "app_users",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "card_deferrals_account_authorization_unique": {
           "name": "card_deferrals_account_authorization_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "account_id",
             "authorization_number"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -8639,35 +8578,35 @@
         "loan_schedule_rows_account_id_accounts_id_fk": {
           "name": "loan_schedule_rows_account_id_accounts_id_fk",
           "tableFrom": "loan_schedule_rows",
-          "tableTo": "accounts",
-          "schemaTo": "finances",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "accounts",
+          "schemaTo": "finances",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "loan_schedule_rows_number_unique": {
           "name": "loan_schedule_rows_number_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "account_id",
             "number"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "loan_schedule_rows_due_unique": {
           "name": "loan_schedule_rows_due_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "account_id",
             "due_on"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {
@@ -8761,16 +8700,16 @@
         "mcp_commands_user_id_users_id_fk": {
           "name": "mcp_commands_user_id_users_id_fk",
           "tableFrom": "mcp_commands",
-          "tableTo": "users",
-          "schemaTo": "auth",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "users",
+          "schemaTo": "auth",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -8961,10 +8900,10 @@
   },
   "enums": {},
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

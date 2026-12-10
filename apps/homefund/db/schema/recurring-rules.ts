@@ -127,7 +127,7 @@ export const recurringRules = finances.table(
     pgPolicy("recurring_rules_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids()))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids())::uuid[])))`,
     }),
     // Write is bounded to own-or-shared accounts (RF-62), the same as the transactions it will generate.
     pgPolicy("recurring_rules_insert_writable", {

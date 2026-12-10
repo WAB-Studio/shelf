@@ -81,7 +81,7 @@ export const budgets = finances.table(
     pgPolicy("budgets_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids()))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids())::uuid[])))`,
     }),
     // A personal budget is written by its owner; a group budget by any member (not leader-only).
     // One policy per command, its branches joined by `or`: Postgres evaluates every permissive policy of a command.

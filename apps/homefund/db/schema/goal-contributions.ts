@@ -48,7 +48,7 @@ export const goalContributions = finances.table(
     pgPolicy("goal_contributions_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`exists (select 1 from ${savingsGoals} g where g.id = ${table.goalId} and (g.owner_user_id = ${authUid} or g.group_id = (select private.owner_group_id(${authUid})) or (g.group_id is null and g.owner_user_id = any ((select private.group_user_ids())))))`,
+      using: sql`exists (select 1 from ${savingsGoals} g where g.id = ${table.goalId} and (g.owner_user_id = ${authUid} or g.group_id = (select private.owner_group_id(${authUid})) or (g.group_id is null and g.owner_user_id = any ((select private.group_user_ids())::uuid[]))))`,
     }),
     // Writable when the goal it earmarks is writable — an inline mirror of the savings_goals write rule.
     // An archived goal is closed to new aportes (RF-120): removing the button left the client as the
