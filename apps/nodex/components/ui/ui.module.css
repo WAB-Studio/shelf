@@ -252,6 +252,19 @@ a.brand:hover {
   background: var(--cb-accent);
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chipsLabel {
+  margin-right: 4px;
+  color: var(--cb-faint);
+  font-size: 12px;
+}
+
 .chip {
   --chip: var(--cb-muted);
   box-sizing: border-box;

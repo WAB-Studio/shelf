@@ -219,7 +219,8 @@ export function Chip({ href, active, colour, children }: { href: string; active?
 
 export function Chips({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className={styles.row}>
+    <div role="group" aria-label={label} className={styles.chips}>
+      <span className={styles.chipsLabel} aria-hidden="true">{label}</span>
       {children}
     </div>
   );

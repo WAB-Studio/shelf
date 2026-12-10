@@ -82,6 +82,7 @@
   --cb-shadow: rgba(29, 38, 50, 0.12);
   --cb-map-line: #bfcacf;
   --cb-map-pending: #8a5a12;
+  --cb-map-island: #3d4a54;
 }
 
 html .radix-themes {
@@ -133,6 +134,13 @@ html .radix-themes {
 
 .radix-themes .rt-Button.rt-variant-solid {
   font-weight: 600;
+}
+
+/* The boards' buttons: 38 px tall, 14 px type. */
+.radix-themes .rt-Button.rt-r-size-2 {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
 body {
