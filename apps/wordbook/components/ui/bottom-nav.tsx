@@ -13,6 +13,7 @@ import { TapTarget } from "./tap-target";
 import { Wordmark } from "./wordmark";
 import { BrandMark } from "./brand-mark";
 import { ThemeToggle } from "./theme-toggle";
+import { FeathersLink } from "@/components/review/feathers-link";
 import { NEXUS_URL } from "@/lib/nav/nexus";
 import styles from "./bottom-nav.module.css";
 
@@ -191,6 +192,7 @@ export function BottomNav() {
         </a>
       </Link>
       <div className={styles.foot}>
+        <FeathersLink />
         <ThemeToggle />
       </div>
     </nav>

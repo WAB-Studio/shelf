@@ -439,7 +439,8 @@
     "feathers": {
       "title": "{count, plural, one {# pluma} other {# plumas}}",
       "week": "{count} de 7 días con repaso esta semana: una pluma por cada día",
-      "line": "Una pluma por cada día que repasas."
+      "line": "Una pluma por cada día que repasas.",
+      "header": "Plumas: {count, plural, one {# día seguido} other {# días seguidos}}"
     }
   }
 }
