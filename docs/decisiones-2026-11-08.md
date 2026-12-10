@@ -27,6 +27,10 @@ de los handoffs del 2026-11-01 y 2026-11-02 y las de `docs/auditoria-2026-11-02/
 - `app/theme.css` sobre clases de Radix cuenta como parchar una primitiva desde fuera: se muda a `components/ui`. Construir.
 - Políticas probadas en `check-queries.ts`: basta; no se duplican en `check-rls.ts`. Sin trabajo.
 - `docs/SPEC.md` §2 se pone al día con las columnas y tablas que faltan. `date-fns` sale de §4: no se usa. Construir (docs).
+- Comparar montos (2026-12-10, RF-371): solo donde los montos se repiten. La señal sale de los datos, no de nombres de
+  categoría: una historia (descripción o categoría) sirve de base solo si tiene a lo sumo 1,5 movimientos por mes en que
+  aparece; un gemelo comparte además la clave de la descripción; «Subió/Bajó» pide que los dos cobros anteriores tengan un
+  mismo precio. Sin lista de categorías «variables».
 
 ## GoalLog
 

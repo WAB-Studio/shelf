@@ -14311,6 +14311,9 @@ async function o7m3MonthReviewSuite(): Promise<void> {
   const twinB = await spend(bank, plain, 5_000_000, day(15));
   await spend(bank, plain, 5_000_000, day(16));
   await spend(other, plain, 5_000_000, day(15));
+  // Two products of one price on one receipt are no twin (RF-371).
+  await spend(bank, plain, 7_000_000, day(15), { description: `Harness o7m3 pan ${tag}` });
+  await spend(bank, plain, 7_000_000, day(15), { description: `Harness o7m3 limones ${tag}` });
   // From words: quick entry's flag through the action; a form save without it stores false.
   const said = await asUser(holder, () => movements.createTransactionAction({
     fromAccountId: bank, toAccountId: null, amount: "25000", occurredAt: day(20), description: `Harness o7m3 palabras ${tag}`,
@@ -14351,7 +14354,7 @@ async function o7m3MonthReviewSuite(): Promise<void> {
   const fromWords = read.items.filter((item) => item.rule === "from_words");
   const gaps = read.items.filter((item) => item.rule === "reconciliation_gap");
   assert(
-    next("O7-M3 items: one above usual (400.000 against four earlier purchases of 100.000 under the same description), one twin with both ids, one from words, one gap with its count; nothing for thin history, another currency or another day"),
+    next("O7-M3 items: one above usual (400.000 against four earlier purchases of 100.000 under the same description), one twin with both ids, one from words, one gap with its count; nothing for thin history, another currency, another day or two products of one price (RF-371)"),
     read.items.length === 4 &&
       above.length === 1 && above[0].transactionIds[0] === big && above[0].usualCents === 10_000_000 && above[0].amountCents === 40_000_000 &&
       above[0].usualLowCents === 10_000_000 && above[0].usualHighCents === 10_000_000 &&
@@ -14508,13 +14511,23 @@ async function o7m3RuleEdgesSuite(): Promise<void> {
     }),
   );
   track("planned_payments", plannedPaymentId);
-  // A steady category of forty purchases (36 of 50.000 with no description, then a routine 120.000 four times): a purchase
-  // nobody described is read against the category, and the routine against its own four.
+  // A shop's category (36 purchases of 50.000 with no description, then a routine 120.000 four times): bought in eight
+  // times a month, it is no basis, so a bigger purchase nobody described is no surprise (RF-371); the routine is read
+  // against its own four.
   const mixed = await category("mezcla");
   for (let n = 0; n < 36; n += 1) await spend(mixed, 5_000_000, day(12 + (n % 10), 2 + (n % 5)), false, null);
   for (const back of [2, 3, 4, 5]) await spend(mixed, 12_000_000, day(21, back), false, named("rutina"));
-  const fresh = await spend(mixed, 25_000_000, day(22), false, named("nueva"));
+  const shopBig = await spend(mixed, 25_000_000, day(22), false, named("nueva"));
   const routine = await spend(mixed, 12_000_000, day(23), false, named("rutina"));
+  // A bill's category (eight charges of 50.000 over six months, none described): a purchase nobody described is read
+  // against it.
+  const bills = await category("facturas");
+  for (const back of [2, 3, 4, 5, 6, 7, 2, 3]) await spend(bills, 5_000_000, day(13, back), false, null);
+  const fresh = await spend(bills, 25_000_000, day(14), false, named("factura nueva"));
+  // A shop under one description, four visits in two months: its amounts are whatever was bought (RF-371).
+  const shop = await category("tienda");
+  for (const back of [2, 2, 3, 3]) await spend(shop, 10_000_000, day(back === 2 ? 15 : 16, back), false, named("tienda"));
+  const shopVisit = await spend(shop, 40_000_000, day(15), false, named("tienda"));
   // A mixed category (thirty purchases: 27 of 50.000 and 3 market trips of 300.000): the category's tenth does not reach the
   // trips, but its 95th percentile does, so another trip is no surprise.
   const bimodal = await category("bimodal");
@@ -14535,14 +14548,14 @@ async function o7m3RuleEdgesSuite(): Promise<void> {
   const above = ids("above_usual");
   const aboveFresh = read.items.find((item) => item.rule === "above_usual" && item.transactionIds[0] === fresh);
   assert(
-    next("RF-239 edges: «above usual» needs the history's 90th percentile passed by half again, the window's six months, a floor, and nothing a rule or planned payment expects; the description's history wins over the category's, and a mixed category is no basis"),
+    next("RF-239 edges: «above usual» needs the history's 90th percentile passed by half again, the window's six months, a floor, and nothing a rule or planned payment expects; the description's history wins over the category's, and a mixed category or one paid many times a month (RF-371) is no basis"),
     above.includes(overWindow) && above.includes(fresh) && above.length === 2 &&
-      ![calm, afterOld, exactly, tiny, ruled, planned, routine, trip].some((id) => above.includes(id)),
-    `above ${above.length}: window ${above.includes(overWindow)}, fresh ${above.includes(fresh)}, calm ${above.includes(calm)}, too old ${above.includes(afterOld)}, exactly ${above.includes(exactly)}, tiny ${above.includes(tiny)}, ruled ${above.includes(ruled)}, planned ${above.includes(planned)}, routine ${above.includes(routine)}, trip ${above.includes(trip)}`,
+      ![calm, afterOld, exactly, tiny, ruled, planned, routine, trip, shopBig, shopVisit].some((id) => above.includes(id)),
+    `above ${above.length}: window ${above.includes(overWindow)}, fresh ${above.includes(fresh)}, calm ${above.includes(calm)}, too old ${above.includes(afterOld)}, exactly ${above.includes(exactly)}, tiny ${above.includes(tiny)}, ruled ${above.includes(ruled)}, planned ${above.includes(planned)}, routine ${above.includes(routine)}, trip ${above.includes(trip)}, shop category ${above.includes(shopBig)}, shop ${above.includes(shopVisit)}`,
   );
   assert(
     next("RF-239 edges: a purchase nobody described is read against its category: its typical range and how many it rests on"),
-    aboveFresh?.usualBasis === "category" && aboveFresh.usualCount === 40 &&
+    aboveFresh?.usualBasis === "category" && aboveFresh.usualCount === 8 &&
       aboveFresh.usualLowCents === 5_000_000 && aboveFresh.usualHighCents === 5_000_000,
     `fresh ${JSON.stringify(aboveFresh)}`,
   );

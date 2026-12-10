@@ -3,6 +3,7 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
 import { aboveUsualMovementsSql } from "@/db/queries/above-usual";
+import { patternKeySql } from "@/db/queries/learned-category";
 import { transactionReviews } from "@/db/schema";
 import { withUserDb } from "@/db/session";
 import { addCivilMonths, lastClosedMonth, monthRange } from "@/lib/dates";
@@ -47,7 +48,7 @@ function reviewItemsSql(month: string): SQL {
     with month_tx as materialized (
       select t.id, t.occurred_at, t.amount_cents, t.currency, t.from_account_id, t.to_account_id,
         coalesce(t.from_account_id, t.to_account_id) as account_id, t.reconciliation_id, t.amount_from_words,
-        t.description, t.created_by, t.created_at
+        t.description, ${patternKeySql(sql`t.description`)} as pattern_key, t.created_by, t.created_at
       from transactions t
       where t.occurred_at >= ${start}::date and t.occurred_at < ${endExclusive}::date
     ),
@@ -63,7 +64,8 @@ function reviewItemsSql(month: string): SQL {
         count(distinct coalesce(t.description, '')) = 1, null, null, null, null
       from month_tx t
       where t.reconciliation_id is null
-      group by t.occurred_at, t.from_account_id, t.to_account_id, t.amount_cents, t.currency
+      -- Two products of one price on one receipt are no twin: a twin also reads as the same thing (RF-371).
+      group by t.occurred_at, t.from_account_id, t.to_account_id, t.amount_cents, t.currency, t.pattern_key
       having count(*) >= 2
       union all
       select 'from_words', array[t.id], t.amount_cents, null, null, null, true, null, null, null, null
