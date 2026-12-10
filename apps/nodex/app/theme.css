@@ -127,6 +127,12 @@ html .radix-themes {
   background: var(--cb-raised);
 }
 
+/* A destructive one keeps its red: «Vaciar», «Revocar». */
+.radix-themes .rt-Button.rt-variant-soft[data-accent-color="red"] {
+  box-shadow: inset 0 0 0 1px var(--red-a7);
+  color: var(--red-11);
+}
+
 .radix-themes .rt-Button.rt-variant-ghost,
 .radix-themes .rt-IconButton.rt-variant-ghost {
   color: var(--cb-body);
