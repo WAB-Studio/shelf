@@ -268,7 +268,7 @@ async function noOverflow(page: Page): Promise<void> {
       overflow: document.documentElement.scrollWidth - width,
       culprits: innermost
         .slice(0, 5)
-        .map((el) => `${el.tagName.toLowerCase()}.${el.className} «${(el.textContent ?? "").slice(0, 40)}»`),
+        .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""} «${(el.textContent ?? "").slice(0, 40)}»`),
     };
   });
   expect(overflow, culprits.join("
