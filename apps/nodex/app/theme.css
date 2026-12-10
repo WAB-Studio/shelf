@@ -40,6 +40,8 @@
   --cb-shadow: rgba(10, 14, 18, 0.6);
   --cb-map-line: #3a4957;
   --cb-map-pending: #e6c98f;
+  /* How far a folder's pastel is mixed toward the ink where it marks something: none on dark. */
+  --cb-folder-darken: 0%;
 }
 
 :root.light {
@@ -83,6 +85,8 @@
   --cb-map-line: #bfcacf;
   --cb-map-pending: #8a5a12;
   --cb-map-island: #3d4a54;
+  /* The pastels are under 2:1 on white; 45 % toward the ink lifts the lightest (Finanzas) past 3:1 (WCAG 1.4.11). */
+  --cb-folder-darken: 45%;
 }
 
 html .radix-themes {
