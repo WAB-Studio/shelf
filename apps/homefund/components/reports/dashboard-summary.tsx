@@ -143,8 +143,9 @@ export function DashboardSummary({
   );
 }
 
-// The owners' colours on the ink card: lime, a light violet, a mint, a peach.
-const OWNER_COLORS = ["#c8f560", "#a78bfa", "#5eead4", "#fdba74"];
+// The owners' colours from the skin palette: lime, light indigo, amber, mint,
+// sky, lavender; never red.
+const OWNER_COLORS = ["#c9d58f", "#b9b4ec", "#e6c37a", "#8ed4be", "#8cbeeb", "#d4b8e8"];
 
 // The owner buckets regrouped per currency: a bar never mixes two of them (RF-124).
 function byCurrencyBuckets(

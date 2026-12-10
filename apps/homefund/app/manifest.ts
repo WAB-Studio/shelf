@@ -10,8 +10,8 @@ import { DEFAULT_LOCALE } from "@/lib/locales";
  * "/" and the proxy negotiates the language on launch exactly as it does for any
  * other visit, which is what keeps the installed app on the person's own locale.
  *
- * `theme_color` is the interface's violet accent; `background_color` is the splash
- * screen behind the icon while the app launches.
+ * `theme_color` and `background_color` are the dark page (#141322): the splash
+ * screen behind the ant while the app launches.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const [common, metadata] = await Promise.all([
@@ -28,8 +28,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f5f3ef",
-    theme_color: "#5b2ee5",
+    background_color: "#141322",
+    theme_color: "#141322",
     icons: [
       { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

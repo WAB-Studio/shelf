@@ -35,10 +35,10 @@ import { averageOfActive, chartColor, shares } from "@/lib/fund/glance";
 import type { Locale } from "@/lib/locales";
 import { useCompactMoneyText, useMoneyText } from "@/lib/use-privacy";
 
-// The two flow series carry the fund's colours: jade for what comes in, violet
-// for what goes out. Red is kept for what was exceeded.
+// The two flow series carry the skin's colours: lime for what comes in, light
+// indigo for what goes out. Red is kept for what was exceeded.
 const SERIES_COLORS = {
-  income: "var(--jade-9)",
+  income: "var(--lime-9)",
   expense: "var(--violet-9)",
 } as const;
 
