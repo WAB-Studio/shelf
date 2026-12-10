@@ -1,5 +1,4 @@
 // The three cyan bars on graphite (docs/timelog/DESIGN.md), drawn for ImageResponse, which takes inline styles alone.
-// `app/icon.svg` carries the same drawing as a file.
 export function BrandMark({ size, radius }: { size: number; radius: number }) {
   const bar = (height: number) => ({ width: size * 0.16, height: size * height, borderRadius: size * 0.03, background: "#22d3ee" });
   return (
