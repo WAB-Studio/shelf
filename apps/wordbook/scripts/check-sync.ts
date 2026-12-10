@@ -570,6 +570,58 @@ async function checkRolledBackRounds(only?: string): Promise<void> {
     const pairs = left.map((row) => `${row.user_id === reader ? "reader" : "other"}:${row.command_id === kept ? "kept" : "old"}`).sort().join();
     assert("S61", claimed === null && pairs === "other:old,reader:kept", `claimed afresh = ${claimed === null}, left = ${pairs}`);
   });
+
+  // S62 (RL-101): `/mcp`'s review, the real statements under the caller's role. A due card of a saved word is read with
+  // its translation and the phrase it was read in; a grade replaces the card by the scheduler's next one at the grade's
+  // moment, so it is due no more; a version from a later moment stands; another reader neither reads nor grades it.
+  if (!only || only === "S62") await rolledBack("S62", async ({ reader, tx }) => {
+    const { dueWords, gradeWord, saveWord } = await import("../lib/mcp/queries");
+    const { tools } = await import("../lib/mcp/tools");
+    const { rate } = await import("../lib/review/schedule");
+    const other = randomUUID();
+    await tx`insert into auth.users (id) values (${other})`;
+    const as = async <T,>(who: string, fn: (db: Transaction) => Promise<T>): Promise<T> => {
+      await enterUserContext(tx, who);
+      return fn(readerTx(tx));
+    };
+    const now = Date.now();
+    const { key: _key, ...card } = rate("grudge", null, "good", now - 5 * 86_400_000, "2020-01-01");
+    void _key;
+    const saved = tools.save_word.input.parse({
+      word: "grudge", translations: ["rencor"], sentence: "He held a grudge for years.", sentenceTranslation: "Le guardó rencor años.",
+    });
+    await as(reader, (db) => saveWord(db, reader, saved));
+    await tx`reset role`;
+    await tx`insert into reading.review_entries (user_id, key, "at", gone, card)
+      values (${reader}, 'grudge', ${card.lastReview}, false, ${JSON.stringify(card)}::jsonb),
+             (${reader}, 'spite', ${now + 86_400_000}, false, ${JSON.stringify({ ...card, due: now - 1 })}::jsonb)`;
+    const due = await as(reader, (db) => dueWords(db, now, 5));
+    const foreign = await as(other, (db) => Promise.all([dueWords(db, now, 5), gradeWord(db, "grudge", "good", now)]));
+    const graded = await as(reader, (db) => gradeWord(db, "grudge", "good", now));
+    const stale = await as(reader, (db) => gradeWord(db, "spite", "good", now));
+    const missing = await as(reader, (db) => gradeWord(db, "nothing", "good", now));
+    const after = await as(reader, (db) => dueWords(db, now, 5));
+    await tx`reset role`;
+    const [row] = await tx<{ at: string; due: string }[]>`
+      select "at"::text as at, card->>'due' as due from reading.review_entries where user_id = ${reader} and key = 'grudge'`;
+    assert(
+      "S62",
+      due.length === 1 &&
+        due[0].word === "grudge" &&
+        due[0].translation === "rencor" &&
+        due[0].sentence?.text === "He held a grudge for years." &&
+        foreign[0].length === 0 &&
+        foreign[1].status === "notInReview" &&
+        graded.status === "ok" &&
+        stale.status === "stale" &&
+        missing.status === "notInReview" &&
+        after.length === 0 &&
+        Number(row.at) === now &&
+        Number(row.due) > now,
+      `due = ${JSON.stringify(due)}, another reader = ${foreign[0].length}/${foreign[1].status}, graded = ${graded.status}, ` +
+        `stale = ${stale.status}, missing = ${missing.status}, due after = ${after.length}, row = ${JSON.stringify(row)}`,
+    );
+  });
 }
 
 // The slice of IndexedDB the device's log, its sync row and its drain reach,

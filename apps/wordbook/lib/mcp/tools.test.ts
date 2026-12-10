@@ -3,7 +3,10 @@ import { test } from "node:test";
 
 import { syncRowSchema } from "@/lib/sync/protocol";
 
-import { savedRows, tools } from "./tools";
+import { rate } from "@/lib/review/schedule";
+import { reviewCardSchema } from "@/lib/sync/review-protocol";
+
+import { gradedCard, savedRows, tools } from "./tools";
 
 const DEVICE = "33333333-3333-4333-8333-333333333333";
 const save = tools.save_word.input;
@@ -61,4 +64,20 @@ test("RL-100: a sentence without its translation, a one-word sentence and punctu
   assert.equal(save.safeParse({ word: "run", translations: ["correr"], sentence: "Run!", sentenceTranslation: "¡Corre!" }).success, false);
   assert.equal(save.safeParse({ word: "?!", translations: ["x"] }).success, false);
   assert.equal(save.safeParse({ word: "run", translations: [] }).success, false);
+});
+
+test("RL-101: a grade schedules the copy's card as the review's own rate does, at the grade's moment", () => {
+  const day = 86_400_000;
+  const now = 1_700_000_000_000;
+  const wire = reviewCardSchema.parse(rate("grudge", null, "good", now - 3 * day, "2023-11-11"));
+  for (const grade of ["again", "hard", "good", "easy"] as const) {
+    const next = gradedCard("grudge", wire, grade, now);
+    const { key, ...expected } = rate("grudge", { key: "grudge", ...wire }, grade, now);
+    assert.equal(key, "grudge");
+    assert.deepEqual(next, { at: now, card: expected });
+    assert.ok(reviewCardSchema.safeParse(next.card).success, "the copy's own wire admits the card");
+    assert.equal(next.card.introducedOn, "2023-11-11");
+  }
+  assert.ok(gradedCard("grudge", wire, "easy", now).card.due > gradedCard("grudge", wire, "again", now).card.due);
+  assert.equal(tools.grade_word.input.safeParse({ word: "grudge", grade: "perfect" }).success, false);
 });

@@ -312,6 +312,18 @@ this gets built, and no schema, table or column is "prepared for" it.
   - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the door and the reader a tool runs as),
     `apps/wordbook/lib/mcp/tools.test.ts` (the rows a save adds) and `apps/wordbook/scripts/check-sync.ts` S59 (the
     statements under the policies, two readers, a retired device; S60-S61 the command ids, their grants and their pruning).
+- [x] **RL-101** *(refines RL-100 and RL-93)* — `/mcp` also reviews. `due_words` (`readOnlyHint`) reads the account's
+  review cards already due (RL-93), the most overdue first and at most 20 (5 unless asked): only words the reader
+  looked up, each with its latest translation and the newest phrase the reader read it in (RL-97), or none.
+  `grade_word` takes one of those words and one of the review's four grades (`again`, `hard`, `good`, `easy`) and
+  schedules it with the review's own FSRS logic (RL-68), writing the card's next version where the sync round reads it,
+  at the grade's moment: every device brings it down in its next round, and a version from a later moment, made on a
+  device, stands. A word with no card, or a deleted one, answers `notInReview`; a later version answers `stale`; neither
+  writes. A grade is a review: it answers its `nexus/commandId` once, as `save_word` does (RL-100). No migration: it
+  writes the columns RL-93 already grants. Asked by the user 2026-12-10 for Nexus Desktop's review in its bar.
+  - Driven by `apps/wordbook/scripts/api-mcp.test.ts` (the tools, the grade's command id),
+    `apps/wordbook/lib/mcp/tools.test.ts` (the grade is the review's own `rate`) and `apps/wordbook/scripts/check-sync.ts`
+    S62 (the statements under the policies, two readers, a later version).
 - [x] **RL-98** *(refines RL-63, RL-99, RL-96)* — On a desktop (1024 px and up) `/registro` is one table by day with its own column names, and the review is one centred column. The table lists the words under day headers («Hoy», «Ayer», then weekday and date): the word, its translation, its state («Aprendiendo» when the review holds a card for it, else a dash), how many times it was searched and the time of its last search; a row opens the word's page and carries a «⋯» menu whose «Quitar del registro» asks the question of RL-99. The header row of the screen holds a «Descargar» menu — the record's file, the Anki file (RL-96, RL-92, RL-72) and, after a hairline, «Vaciar el registro» with its confirmation (RL-70) — and the «Repasar N» button, drawn only when something is due. Three filters narrow the list beside the typed one (RL-63): all, the ones in learning, the phrases. On a phone the list keeps one column. The review is a 680 px column centred in what the sidebar leaves, with its progress, its count and the way out in one line above the card, and its four grades in one row of equal width. Decided by the user 2026-11-19 from the boards `C-frio-Registro` and `C-frio-Repaso`; built from `docs/wordbook/DESIGN.md` "Registro y Repaso en escritorio".
   - Proved 2026-11-19 on the lane's own run: `apps/wordbook/e2e/escritorio.spec.ts` (the table with its column names and day groups, the row menu removing a word, the review column centred, the grades 64 px and equal), green.
 - [x] **RL-96** *(successor of RL-72)* — The log can be exported from the app as a file the reader saves onto their device: every recorded search, with its date and the headword it reached, in a documented and versioned JSON shape, which is the complete copy. The CSV for Anki (RL-92) is offered beside it. The export is deliberate: it is reached from outside the search screen and nothing triggers it on its own. Decided by the user 2026-10-16; kept when RL-72 was retired 2026-11-15.

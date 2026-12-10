@@ -5,7 +5,7 @@ import { answerCommandsOnce } from "@repo/mcp-commands";
 import { createMcpHandler } from "mcp-handler";
 import type { z } from "zod";
 
-import { getWord, saveWord, searchWords } from "@/lib/mcp/queries";
+import { dueWords, getWord, gradeWord, saveWord, searchWords } from "@/lib/mcp/queries";
 import { tools, type ToolName } from "@/lib/mcp/tools";
 import { actAsReader, withHeldDb, withReaderDb } from "@/lib/session";
 
@@ -13,6 +13,7 @@ import mcp from "../../messages/mcp.json";
 import pkg from "../../package.json";
 
 const SEARCH_LIMIT = 20;
+const DUE_LIMIT = 5;
 
 type Answer = { value: Record<string, unknown>; refused?: true };
 
@@ -31,6 +32,15 @@ const handlers: { [K in ToolName]: (reader: string, input: z.infer<(typeof tools
     if (saved.status === "quota") return { value: { error: mcp.errors.quota }, refused: true };
     if (saved.status !== "ok") throw new Error(`save answered ${saved.status}`);
     return { value: saved };
+  },
+
+  async due_words(_reader, input) {
+    const words = await withReaderDb((tx) => dueWords(tx, Date.now(), input.limit ?? DUE_LIMIT));
+    return { value: { words } };
+  },
+
+  async grade_word(_reader, input) {
+    return { value: await withReaderDb((tx) => gradeWord(tx, input.word, input.grade, Date.now())) };
   },
 };
 
@@ -63,7 +73,7 @@ async function run(ctx: ServerContext, name: ToolName, input: unknown): Promise<
 export function buildHandler(): (request: Request) => Promise<Response> {
   return createMcpHandler(
     (server) => {
-      // Nexus resends a command until it hears back: `save_word` answers its `nexus/commandId` once.
+      // Nexus resends a command until it hears back: `save_word` and `grade_word` answer their `nexus/commandId` once.
       answerCommandsOnce(server, {
         schema: "reading",
         hold: (ctx, fn) => {

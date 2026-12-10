@@ -88,8 +88,14 @@ mock.module(here("../lib/mcp/queries.ts"), {
       saves.push({ reader, word: input.word });
       return saveAnswer.status === "ok" ? { status: "ok", word: input.word, sentence: false } : saveAnswer;
     },
+    dueWords: async () => [{ word: "grudge", translation: "rencor", sentence: null, due: "2026-12-10T00:00:00Z" }],
+    gradeWord: async (_tx: unknown, word: string, grade: string) => {
+      grades.push({ word, grade });
+      return { status: "ok", word, due: "2026-12-14T00:00:00Z" };
+    },
   },
 });
+const grades: { word: string; grade: string }[] = [];
 
 async function call(authorization: string | null, method: string, params?: unknown) {
   const { POST } = await import("../app/mcp/route");
@@ -112,14 +118,14 @@ test("no token and a token that opens nothing answer 401; Auth down answers 503"
   assert.deepEqual(saves, []);
 });
 
-test("a reader's token lists the three tools, the two reads marked read-only, and nothing is cached", async () => {
+test("a reader's token lists the five tools, the three reads marked read-only, and nothing is cached", async () => {
   const listed = await call("Bearer reader.token.ok", "tools/list");
   assert.equal(listed.status, 200);
   assert.equal(listed.cache, "no-store");
   const hints = (listed.body.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[])
     .map((tool) => [tool.name, tool.annotations?.readOnlyHint === true])
     .sort();
-  assert.deepEqual(hints, [["get_word", true], ["save_word", false], ["search_words", true]]);
+  assert.deepEqual(hints, [["due_words", true], ["get_word", true], ["grade_word", false], ["save_word", false], ["search_words", true]]);
 });
 
 test("save_word writes as the token's reader, whatever the arguments carry, and a full day says so as an error", async () => {
@@ -167,4 +173,22 @@ test("a save named by a nexus/commandId writes once: the repeat answers the firs
   assert.match(malformed.body.result.content[0].text, /UUID/);
   assert.equal(JSON.parse(malformed.body.result.content[0].text).code, "badCommandId");
   assert.deepEqual(saves, [{ reader: READER, word: "grudge" }]);
+});
+
+test("RL-101: due_words reads as the reader; a grade named by a nexus/commandId is applied once, a grade outside the four never", async () => {
+  ranAs.length = 0;
+  const due = await call("Bearer reader.token.ok", "tools/call", { name: "due_words", arguments: {} });
+  assert.equal(JSON.parse(due.body.result.content[0].text).words[0].word, "grudge");
+  assert.deepEqual(ranAs, [READER]);
+
+  const grade = (id: string, value: string) =>
+    call("Bearer reader.token.ok", "tools/call", { name: "grade_word", arguments: { word: "grudge", grade: value }, _meta: { "nexus/commandId": id } });
+  const id = "55555555-5555-4555-8555-555555555555";
+  const first = await grade(id, "good");
+  const again = await grade(id, "good");
+  assert.deepEqual(again.body.result, first.body.result);
+  assert.deepEqual(grades, [{ word: "grudge", grade: "good" }]);
+  const refused = await grade("66666666-6666-4666-8666-666666666666", "perfect");
+  assert.equal(refused.body.result.isError, true);
+  assert.deepEqual(grades, [{ word: "grudge", grade: "good" }]);
 });

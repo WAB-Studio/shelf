@@ -12,6 +12,14 @@
     "save_word": {
       "title": "Guardar una palabra",
       "description": "Guarda una palabra en el registro de la persona, como una búsqueda más: su traducción, su definición y, si la leyó en una frase, esa frase con su traducción, que WordBook muestra bajo la palabra y entra al repaso. Llega a sus dispositivos en la siguiente copia. Cada llamada agrega una búsqueda: no la repitas para la misma palabra."
+    },
+    "due_words": {
+      "title": "Palabras para repasar",
+      "description": "Las palabras del repaso de la persona que ya tocan, la más atrasada primero: cada una con su traducción más reciente y la última frase que la persona leyó con ella (o null). Solo las que algún dispositivo suyo ya copió."
+    },
+    "grade_word": {
+      "title": "Calificar una palabra del repaso",
+      "description": "Califica una palabra del repaso como en WordBook (again, hard, good, easy) y la agenda con la misma lógica: llega a sus dispositivos en la siguiente copia. Solo una palabra que ya está en el repaso; status notInReview si no. Cada llamada es un repaso más: no la repitas."
     }
   },
   "params": {
@@ -21,7 +29,10 @@
     "translations": "Sus traducciones al español, la principal primero. Se guardan unidas por comas, hasta 120 caracteres.",
     "definition": "Su definición en una o dos frases, hasta 500 caracteres.",
     "sentence": "La frase en inglés donde la persona leyó la palabra, tal cual, de 2 a 60 palabras. Nunca una frase inventada.",
-    "sentenceTranslation": "La traducción al español de esa frase. Obligatoria si hay frase."
+    "sentenceTranslation": "La traducción al español de esa frase. Obligatoria si hay frase.",
+    "dueLimit": "Cuántas palabras devolver, de 1 a 20. Por defecto 5.",
+    "dueWord": "La palabra tal como la devolvió due_words.",
+    "grade": "La calificación: again (otra vez), hard (difícil), good (bien) o easy (fácil)."
   },
   "errors": {
     "unauthorized": "No se pudo identificar a la persona. Vuelve a conectar WordBook.",
