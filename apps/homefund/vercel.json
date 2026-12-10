@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages ../../package.json ../../package-lock.json ../../vercel.json",
   "buildCommand": "npm run vercel-build",
   "crons": [
     { "path": "/api/cron/keepalive", "schedule": "0 11 * * *" },
