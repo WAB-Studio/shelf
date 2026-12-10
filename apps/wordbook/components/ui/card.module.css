@@ -32,10 +32,3 @@
   background: var(--rl-tint-3);
   border-color: var(--rl-tint-4);
 }
-
-/* `"green"`: the forest card that leads to the review, the parrot on it. */
-.green.green {
-  background: var(--rl-solid);
-  border-color: var(--rl-solid);
-  color: var(--rl-solid-ink);
-}
