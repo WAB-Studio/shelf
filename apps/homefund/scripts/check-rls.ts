@@ -3287,14 +3287,15 @@ async function checkAuditLogPolicies() {
   // 114: no audited write path skips capture — every RLS-enabled public table but the log itself
   // carries a `capture_audit` trigger. The allowed list and the sign-in counter hold no fund data and no
   // scope, and no API role can write either, so they are exempt; so is `mcp_commands` (RF-367), which holds
-  // answers whose writes the trigger already captured on their own tables. Runs outside any role switch; it reads
+  // answers whose writes the trigger already captured on their own tables, and `dismissed_subscriptions` (RF-370), one
+  // person's view of their own list that moves no money. Runs outside any role switch; it reads
   // only the catalog.
   const uncovered = await sql<{ tablename: string }[]>`
     select c.relname as tablename
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'finances' and c.relkind = 'r' and c.relrowsecurity
-      and c.relname not in ('audit_log', 'oauth_calls', 'mcp_commands')
+      and c.relname not in ('audit_log', 'oauth_calls', 'mcp_commands', 'dismissed_subscriptions')
       and not exists (
         select 1 from pg_trigger t
         where t.tgrelid = c.oid and t.tgname = 'capture_audit' and not t.tgisinternal)`;
@@ -5268,6 +5269,8 @@ const INSERT_GRANT_GAPS: Record<string, string[]> = {
   debt_terms: ["created_at", "updated_at"],
   // `created_by` is the column default from `auth.uid()`; the movement, the account and the count are the input.
   deferrals: ["created_at", "created_by", "id"],
+  // A dismissal names its series; the owner is `auth.uid()` (RF-370).
+  dismissed_subscriptions: ["created_at", "user_id"],
   goal_contributions: ["id"],
   group_members: ["archived_at", "created_at", "id", "invite_state", "updated_at"],
   groups: ["created_at", "updated_at"],
@@ -5424,6 +5427,8 @@ const UPDATE_GRANT_GAPS: Record<string, string[]> = {
   debt_terms: ["account_id", "created_at", "updated_at"],
   // A deferral is replaced by deleting it and deferring again: no column is writable.
   deferrals: ["account_id", "created_at", "created_by", "id", "instalments", "transaction_id"],
+  // A dismissal is written and taken back whole (RF-370): no column is writable.
+  dismissed_subscriptions: ["account_id", "created_at", "currency", "pattern_key", "user_id"],
   goal_contributions: ["amount_cents", "created_at", "external_ref", "goal_id", "id", "transaction_id"],
   group_members: [
     "created_at",
@@ -5596,6 +5601,8 @@ const DELETE_GRANTS: string[] = [
   "categories",
   "debt_terms",
   "deferrals",
+  // A person takes back their own dismissal (RF-370).
+  "dismissed_subscriptions",
   "goal_contributions",
   "group_members",
   "ingest_counterparties",

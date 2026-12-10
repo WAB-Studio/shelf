@@ -13,11 +13,12 @@ import {
 const hrefs = (keys: readonly Parameters<typeof destinations>[0][number][], hasGroup: boolean) =>
   destinations(keys, hasGroup).map((one) => one.href);
 
-test("the phone's sheet leads with Planeación's four screens and Reportes, and no row leads to the hub", () => {
+test("the phone's sheet leads with Planeación's screens and Reportes, and no row leads to the hub", () => {
   assert.deepEqual(hrefs(SHEET_KEYS.phone.lead, false), [
     "/planning/budgets",
     "/planning/goals",
     "/planning/upcoming",
+    "/planning/subscriptions",
     "/planning/debts",
     "/reports",
   ]);

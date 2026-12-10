@@ -469,7 +469,8 @@ let lateCases: RenderCase[] = [];
 // Pages added after the render cases were numbered: rendered at the run's end so no earlier `H` shifts.
 function lateRenderCases({ transactionId }: HttpScope): RenderCase[] {
   return [
-    { path: `/${LOCALE}/planning/subscriptions`, status: 200, title: title("upcoming.title"), landsOn: `/${LOCALE}/planning/upcoming`, why: "«Suscripciones» became «Lo que viene»" },
+    // RF-370: «Suscripciones» is its own screen again, apart from «Lo que viene».
+    { path: `/${LOCALE}/planning/subscriptions`, status: 200, title: title("subscriptions.title") },
     { path: `/${LOCALE}/planning/upcoming`, status: 200, title: title("upcoming.title") },
     // A transaction id names no person, so the page calls `notFound()` after `loading.tsx` flushed: noindex in the
     // body over a 200 on the wire, as `/movements/[id]` does for an id it cannot find.

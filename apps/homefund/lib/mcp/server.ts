@@ -11,10 +11,11 @@ import { listAlertChannels } from "@/db/queries/alert-channels";
 import { listCallerMembers } from "@/db/queries/group-members";
 import { getMonthReview } from "@/db/queries/month-review";
 import { getSpendingPatterns, GROWTH_PERCENT } from "@/db/queries/spending-patterns";
+import { listSubscriptions } from "@/db/queries/subscriptions";
 import { importStatement, previewStatement, StatementError } from "@/db/queries/statement-import";
 import { actAsCredentialOwner, withHeldDb } from "@/db/session";
 import { SILENT_AFTER_DAYS, readAlertChannels } from "@/lib/alert-channels";
-import { MONTH_PATTERN, lastClosedMonth } from "@/lib/dates";
+import { MONTH_PATTERN, lastClosedMonth, todayInBogota } from "@/lib/dates";
 import { ABOVE_USUAL_FACTOR, USUAL_WINDOW_MONTHS } from "@/lib/month-review-rules";
 import { ActionError, DATABASE_REFUSALS } from "@/lib/errors";
 import { readInput } from "@/lib/mcp/input-errors";
@@ -196,6 +197,38 @@ function registerReadTools(server: McpServer): void {
       annotations: READ,
     },
     (input: { months?: number }, ctx) => run(ctx, () => getSpendingPatterns(input.months ?? 12)),
+  );
+
+  // RF-370: the subscriptions «Suscripciones» lists, so Nexus warns before a renewal and when a price rises.
+  server.registerTool(
+    "list_subscriptions",
+    {
+      ...titled(say, "listSubscriptions"),
+      description: t("tools.listSubscriptions"),
+      inputSchema: z.object({}),
+      annotations: READ,
+    },
+    (_input, ctx) =>
+      run(ctx, async () => {
+        const today = todayInBogota();
+        return {
+          today,
+          subscriptions: (await listSubscriptions(today)).map((one) => ({
+            id: one.id,
+            name: one.name,
+            accountName: one.accountName,
+            currency: one.currency,
+            cadence: one.cadence,
+            lastDate: one.lastDate,
+            lastCents: one.lastCents,
+            previousCents: one.previousCents,
+            priceChange: one.priceChange,
+            nextExpected: one.nextExpected,
+            occurrences: one.occurrences,
+            status: one.status,
+          })),
+        };
+      }),
   );
 }
 

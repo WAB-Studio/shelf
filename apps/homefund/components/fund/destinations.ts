@@ -7,6 +7,7 @@ import {
   CreditCard,
   Database,
   House,
+  Repeat,
   Contact,
   Inbox,
   Settings,
@@ -33,6 +34,7 @@ const CATALOGUE = {
   budgets: { href: "/planning/budgets", icon: ChartColumnBig },
   goals: { href: "/planning/goals", icon: Target },
   upcoming: { href: "/planning/upcoming", icon: CalendarDays },
+  subscriptions: { href: "/planning/subscriptions", icon: Repeat },
   debts: { href: "/planning/debts", icon: CreditCard },
   reports: { href: "/reports", icon: ChartLine },
   inbox: { href: "/inbox", icon: Inbox },
@@ -88,11 +90,11 @@ export const MORE_KEYS = ["accounts", "categories", "labels"] as const;
 // what the pills and «Más» leave out.
 export const SHEET_KEYS = {
   phone: {
-    lead: ["budgets", "goals", "upcoming", "debts", "reports"],
+    lead: ["budgets", "goals", "upcoming", "subscriptions", "debts", "reports"],
     rest: ["accounts", "categories", "labels", "members", "createFund", "webhooks", "recipients", "data"],
   },
   header: {
-    lead: [],
+    lead: ["subscriptions"],
     rest: ["members", "createFund", "webhooks", "recipients", "data"],
   },
 } as const satisfies Record<string, { lead: readonly DestinationKey[]; rest: readonly DestinationKey[] }>;

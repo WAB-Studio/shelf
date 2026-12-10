@@ -284,6 +284,10 @@ test("detected subscriptions are not listed and no filter offers them", async ({
     await expect(page.getByText(copy.emptyTitle, { exact: true })).toBeVisible();
     await expect(page.getByText(series)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Suscripciones/ })).toHaveCount(0);
+
+    // RF-370: they live on «Suscripciones», with the price before a rise.
+    await page.goto("/es/planning/subscriptions");
+    await expect(page.getByText(`${series} 1`).filter({ visible: true })).toBeVisible();
   } finally {
     await fixtureSql`delete from transactions where id in ${fixtureSql(ids)}`;
   }
@@ -320,7 +324,7 @@ test("a repeating plan asks for a category and never offers «Sin categoría»",
   await expect(dialog.locator("#upcoming-category")).toContainText(copy.form.categoryPlaceholder);
 });
 
-for (const old of ["", "payments", "recurring", "subscriptions"]) {
+for (const old of ["", "payments", "recurring"]) {
   test(`the old /planning/${old} address lands on «Lo que viene»`, async ({ page }) => {
     await page.goto(`/es/planning/${old}`);
 
