@@ -3,6 +3,9 @@
 Governs `apps/wordbook` alone. `docs/DESIGN.md` governs `apps/homefund` and does not apply here.
 Approved by the user 2026-09-07 from the canvas in `private/design-lectura/`.
 
+**Current look:** «Lavender and forest green» (2026-12-10), at the end of this file. It replaces the colours, fonts and
+sidebar described in the earlier sections; their layout rules still hold where that section says nothing.
+
 ## The direction: Impreso
 
 - Dark is the primary look. Light is the same design inverted, not a second design.
@@ -2086,3 +2089,68 @@ Every colour is a token (`--rl-*`); the palette of the same day changes the hexe
   bar above the bottom nav, without the key.
 - The review logic is unchanged: ts-fsrs, the keys 1 to 4, the focus that follows the reader.
 - **The suggestion's gloss.** The panel draws each candidate's main translation again: the one the entry itself opens with (RL-91's default sense, the order RL-97's lead line uses), so it reads «nombre» for `name`. This reverses the 2026-09-11 refusal of a raw first translation («ñame»), which no longer holds: senses are ordered inside a group.
+
+## Decision of 2026-12-10: lavender and forest green, the top header
+
+A reskin from the approved boards `WordBookHome`, `WordBookReview` and their dark twins. Pages, features and
+actions are unchanged; only colours, type, the shell and the cards change. The parrot is WordBook's animal: it is
+the app icon (`app/icon.svg`, `app/apple-icon.png`) and the header mark.
+
+### Tokens (`app/theme.css`)
+
+| role | light | dark |
+|---|---|---|
+| ground | `#f7f4fc` | `#161513` |
+| raised (cards) | `#ffffff` | `#1f1e1b` |
+| header | `#d6ccef`, line `#c4b8e6` | `#24212f`, line `#3a3550` |
+| card hairline | `#e4ddf3` | `#2b2925` |
+| row line | `#f0ebf8` | `#2b2925` |
+| border | `#d9d1ee` | `#3a3650` |
+| ink / heading ink | `#1f2a22` / `#1f3d2a` | `#eceae5` / `#e4ddf7` |
+| muted | `#4f4a63` | `#aaa5b8` |
+| accent (forest green), solid ink | `#2f6b45`, `#ffffff` | `#8fcfa6`, `#12110f` |
+| lavender soft grounds (tint 3/4/5) | `#f3effb` `#ebe5f7` `#e0d8f3` | `#26232f` `#2a2638` `#2f2b40` |
+| honey (bubble, «Aprendiendo», marked word) | `#f6dc95` on `#3b2a19` | same |
+| earth (day labels, «no answer yet») | `#6e4a2e` | `#d9b48f` |
+| leaf (part-of-speech chip) | `#dcefe3` on `#1f5233` | `#1e3327` on `#a6d8bd` |
+
+Radii: cards 24 px, controls 14 px, the review card 28 px, chips and segments full. Light stays the base, dark its
+twin; the system decides until the reader chooses (RNL-07).
+
+### Type
+
+- **Nunito** (600–800): titles, headwords, translations, buttons, segments and the wordmark.
+- **Inter** (400–700): interface copy and body text.
+- **JetBrains Mono** (400–500): counts and times.
+
+All three are local `woff2` files loaded with `next/font/local`, so the app keeps working offline. Fraunces and IBM
+Plex are retired.
+
+### The header
+
+- From 1024 px the sidebar is gone: a fixed 64 px lavender header runs across the top. It holds the parrot and
+  «WordBook», then Buscar, Registro, Cuenta and «Todas las apps» as pills; the current section is a solid green pill.
+- The theme control is an icon at the header's right end (moon in light, sun in dark) that switches to the other mode.
+- On a phone the bottom bar stays as it was; the theme control and «Todas las apps» stay in /cuenta.
+
+### Registro
+
+- One white card leads the page: the title with «Descargar», the «Vaciar» question when open, the filter field
+  (56 px, 2 px green edge) and the segments on a lavender track.
+- Beside it, 340 px wide, the green parrot card: the parrot with a honey bubble («¡A repetir! Hoy toca repaso.»), the
+  count large over what it counts, and a honey «Repasar N». Nothing is drawn when nothing is due.
+- The table is a card: a lavender band of column names, day labels in earth brown, words in Nunito, «Aprendiendo» as
+  a honey chip, Veces and Hora in mono, an outlined «Ver más».
+
+### Repaso
+
+- A 720 px column under the header. The card reads from the left, with the stacked lavender plate under it: the
+  kind label, the headword (64 px on the front), and «Tu frase» on a lavender panel with the word gapped out.
+- «Mostrar respuesta» flips it. The back draws a dashed fold, the part-of-speech chip beside the green translation,
+  the definition, the phrase with the word marked in honey, and «Buscada como».
+- Grades: «Otra vez» on honey, «Difícil» and «Fácil» on lavender with a hairline, «Bien» solid green.
+
+### Not built yet
+
+The boards' feathers (a streak of review days) need a per-day review history that the app does not store; a card
+keeps only its last review. Nothing stands in for them until that table exists.
