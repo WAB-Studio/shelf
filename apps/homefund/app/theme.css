@@ -65,6 +65,7 @@ html.dark body {
   --hf-lime-text: #c9d58f;
   --hf-link: #dbe3b3;
   --hf-on-lime: #1d1b30;
+  --hf-on-strong: #1d1b30;
   --hf-spend: #b9b4ec;
   --hf-coral: #f2a49a;
   --hf-amber: #e6c37a;
@@ -89,16 +90,20 @@ html.dark body {
   --hf-text: #221f3d;
   --hf-soft: #3b3566;
   --hf-muted: #625d80;
-  --hf-faint: #7d7898;
+  /* 4.6:1 on the page: Radix reads it as gray-9, which some screens use as text. */
+  --hf-faint: #6e6989;
   --hf-lime: #b7c66b;
   --hf-lime-hover: #a9b95a;
   /* Lime as text or ring on white: about 6:1. */
   --hf-lime-text: #56621a;
   --hf-link: #56621a;
   --hf-on-lime: #1d1b30;
+  /* The label on a solid indigo or coral fill: white holds 5.6:1 and more. */
+  --hf-on-strong: #ffffff;
   --hf-spend: #5a52b5;
-  --hf-coral: #c0503f;
-  --hf-amber: #a86b00;
+  /* Coral 5.0:1 and amber 5.2:1 on the page, so both hold AA as text. */
+  --hf-coral: #b0442f;
+  --hf-amber: #8f5a00;
   --hf-shadow: 0 1px 2px rgb(34 31 61 / 0.04), 0 8px 24px -12px rgb(34 31 61 / 0.12);
 
   --color-background: var(--hf-page);
@@ -137,7 +142,7 @@ html.dark body {
   --mauve-a10: color-mix(in srgb, var(--hf-text) 54%, transparent);
   --mauve-a11: var(--hf-muted);
   --mauve-a12: var(--hf-text);
-  --mauve-contrast: #ffffff;
+  --mauve-contrast: var(--hf-on-strong);
   --mauve-surface: var(--hf-field);
   --mauve-indicator: var(--hf-faint);
   --mauve-track: var(--hf-faint);
@@ -207,7 +212,7 @@ html.dark body {
   --violet-a4: color-mix(in srgb, var(--hf-spend) 19%, transparent);
   --violet-a5: color-mix(in srgb, var(--hf-spend) 25%, transparent);
   --violet-a11: var(--hf-spend);
-  --violet-contrast: var(--hf-on-lime);
+  --violet-contrast: var(--hf-on-strong);
 
   /* Warnings and destructive actions (`color="red"`): the soft coral. */
   --red-1: color-mix(in srgb, var(--hf-coral) 4%, var(--hf-page));
@@ -234,7 +239,7 @@ html.dark body {
   --red-a10: var(--red-10);
   --red-a11: var(--hf-coral);
   --red-a12: var(--hf-text);
-  --red-contrast: var(--hf-on-lime);
+  --red-contrast: var(--hf-on-strong);
   --red-surface: var(--red-a2);
   --red-indicator: var(--hf-coral);
   --red-track: var(--hf-coral);
