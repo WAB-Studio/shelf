@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useId, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Button as RadixButton, TextField } from "@radix-ui/themes";
-import { Lock, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import styles from "./ui.module.css";
 
@@ -313,16 +313,13 @@ export function Command({ children }: { children: ReactNode }) {
 }
 
 // A titled line with what is said about it and its action beside it: a key, a connection, a trashed note. `href` makes
-// the title a link. `lockLabel` draws a lock after the title, named for a screen reader: the row is kept under a key only
-// the person holds. `margin` draws it for a note's margin (a hairline, no ground); `revealed` shows `meta` as a value to
-// copy: mono, ink, selected whole by a click.
-export function ListRow({ title, meta, action, href, lockLabel, margin, revealed }: { title: string; meta: string; action: ReactNode; href?: string; lockLabel?: string; margin?: boolean; revealed?: boolean }) {
+// the title a link.
+export function ListRow({ title, meta, action, href }: { title: string; meta: string; action: ReactNode; href?: string }) {
   return (
-    <article className={join(styles.listRow, margin && styles.listRowMargin)}>
+    <article className={styles.listRow}>
       <div className={styles.grow}>
         {href ? <Link href={href} className={styles.noteTitle}>{title}</Link> : <span className={styles.noteTitle}>{title}</span>}
-        {lockLabel ? <Lock size={14} role="img" aria-label={lockLabel} className={styles.lockBadge} /> : null}
-        <p className={revealed ? styles.revealed : styles.meta}>{meta}</p>
+        <p className={styles.meta}>{meta}</p>
       </div>
       {action}
     </article>

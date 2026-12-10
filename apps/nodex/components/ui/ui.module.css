@@ -388,11 +388,6 @@ a.brand:hover {
   line-height: 1.3;
 }
 
-.lockBadge {
-  margin-left: 8px;
-  vertical-align: -2px;
-  color: var(--cb-accent);
-}
 
 .snippet {
   margin: 0;
@@ -596,13 +591,6 @@ a.brand:hover {
   background: var(--cb-panel);
 }
 
-.listRowMargin {
-  padding: 10px 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  border-top: 1px solid var(--cb-panel-edge);
-}
 
 .revealed {
   margin: 0;
@@ -612,6 +600,52 @@ a.brand:hover {
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.secret {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 12px;
+}
+
+.secretHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cb-body);
+  font-size: 13px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--cb-private);
+  color: var(--cb-private-ink);
+  font-size: 11px;
+}
+
+.secretValue {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 6px 0 12px;
+  border: 1px dashed var(--cb-secret-edge);
+  border-radius: 10px;
+  background: var(--cb-field);
+}
+
+.secretValue > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.secretMask {
+  color: var(--cb-body);
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  letter-spacing: 0.12em;
 }
 
 .grow {
