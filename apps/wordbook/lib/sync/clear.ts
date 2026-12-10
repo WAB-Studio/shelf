@@ -1,3 +1,5 @@
+import { forgetFeathers } from "@/lib/review/review-days";
+
 const CLEAR_ENDPOINT = "/api/log/clear";
 
 /**
@@ -16,6 +18,8 @@ export async function clearAccountLookups(): Promise<boolean> {
       // The guard on the route wants JSON; it also makes the browser preflight a cross-site call.
       headers: { "Content-Type": "application/json" },
     });
+    // «Vaciar» also empties the account's review days.
+    if (response.ok) forgetFeathers();
     return response.ok;
   } catch {
     return false;
