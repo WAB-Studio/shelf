@@ -144,6 +144,7 @@
   }
 
   .line {
+    box-sizing: border-box;
     grid-template-columns: var(--columns);
     grid-template-areas: none;
     column-gap: var(--space-4);
