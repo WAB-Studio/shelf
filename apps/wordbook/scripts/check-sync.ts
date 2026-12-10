@@ -593,8 +593,8 @@ async function checkRolledBackRounds(only?: string): Promise<void> {
     await as(reader, (db) => saveWord(db, reader, saved));
     await tx`reset role`;
     await tx`insert into reading.review_entries (user_id, key, "at", gone, card)
-      values (${reader}, 'grudge', ${card.lastReview}, false, ${JSON.stringify(card)}::jsonb),
-             (${reader}, 'spite', ${now + 86_400_000}, false, ${JSON.stringify({ ...card, due: now - 1 })}::jsonb)`;
+      values (${reader}, 'grudge', ${card.lastReview}, false, ${JSON.stringify(card)}::text::jsonb),
+             (${reader}, 'spite', ${now + 86_400_000}, false, ${JSON.stringify({ ...card, due: now - 1 })}::text::jsonb)`;
     const due = await as(reader, (db) => dueWords(db, now, 5));
     const foreign = await as(other, (db) => Promise.all([dueWords(db, now, 5), gradeWord(db, "grudge", "good", now)]));
     const graded = await as(reader, (db) => gradeWord(db, "grudge", "good", now));
