@@ -4,7 +4,7 @@ import { dailyRows, MAX_EXPORT_DAYS } from "@/lib/daily";
 import { formatDuration } from "@/lib/duration";
 import { fill, sum } from "@/lib/totals";
 import { daysOfWeek, mondayOf } from "@/lib/week";
-import type { AppTime, ClaudeDay, DayApp, DayTotal } from "@/lib/queries";
+import type { AppTime, ClaudeDay, DayApp, DayTotal, StudyTime } from "@/lib/queries";
 import { addDays, isCivilDay } from "@/lib/zone";
 
 import mcp from "../../messages/es/mcp.json";
@@ -17,6 +17,7 @@ export type Reads = {
   claudeBetween(from: string, to: string): Promise<ClaudeDay[]>;
   appsByDay(from: string, to: string): Promise<DayApp[]>;
   uploadedDays(from: string, to: string): Promise<string[]>;
+  studyBetween(from: string, to: string): Promise<StudyTime[]>;
 };
 
 export type ToolOutcome = { ok: true; value: Record<string, unknown> } | { ok: false; error: keyof typeof mcp.errors };
@@ -56,8 +57,9 @@ export const tools: ToolSpec[] = [
     async run(reads, input, today) {
       const one = dayOf(input.day, today);
       if (one === null) return { ok: false, error: "day" };
-      const apps = await reads.appsBetween(one, one);
-      return { ok: true, value: { day: one, apps: apps.map(timed), total: timed({ seconds: sum(apps) }) } };
+      const [apps, study] = await Promise.all([reads.appsBetween(one, one), reads.studyBetween(one, one)]);
+      // Study is a label over the apps' time (RT-37): shown apart, never added to the total.
+      return { ok: true, value: { day: one, apps: apps.map(timed), total: timed({ seconds: sum(apps) }), study } };
     },
   },
   {

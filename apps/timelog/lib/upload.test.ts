@@ -118,6 +118,16 @@ test("windows and pages add up to a day at most, none twice; a session ends afte
   assert.equal(withDay({ claude_sessions: [s("x", "not a time", "2026-10-28T15:00:00Z")] }).success, false);
 });
 
+test("studyAid sessions ride along, distinct, ordered and at most a day (RT-37)", () => {
+  const s = (session: string, seconds = 1200, first = "2026-10-28T14:00:00Z", last = "2026-10-28T14:30:00Z") => ({ session, course: "Cálculo I", first, last, seconds });
+  assert.ok(withDay({ study_sessions: [s("a"), s("b")] }).success);
+  assert.ok(withDay({ study_sessions: [] }).success, "named and empty replaces with nothing");
+  assert.equal(withDay({ study_sessions: [s("a"), s("a")] }).success, false);
+  assert.equal(withDay({ study_sessions: [s("a", 50_000), s("b", 40_000)] }).success, false);
+  assert.equal(withDay({ study_sessions: [s("a", 5, "2026-10-28T15:00:00Z", "2026-10-28T14:00:00Z")] }).success, false);
+  assert.equal(withDay({ study_sessions: [{ ...s("a"), course: "a\u0007b" }] }).success, false);
+});
+
 test("a day before the log could begin is refused, the earliest day passes", () => {
   assert.equal(parse({ device: "pc", days: [day("1900-01-01")] }).success, false);
   assert.equal(parse({ device: "pc", days: [day("2019-12-31")] }).success, false);

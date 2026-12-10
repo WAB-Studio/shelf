@@ -186,7 +186,9 @@ export function mainSiteClass(sites: SiteTime[], pages: Pick<PageTime, "host" | 
 }
 
 // The day's time by class, longest first; a class with nothing is absent. Browsers are split over the day's sites and pages.
-export function timeByClass(apps: AppTime[], sites: SiteTime[], systemName: string, pages: Pick<PageTime, "host" | "title" | "seconds">[] = []): { kind: AppClass; seconds: number }[] {
+// `study` is the seconds of studyAid's sessions (RT-37): a label over time the apps already hold, so it moves time from
+// «other» (where Nexus's window and an unlabelled page land) to «study» and never adds to the total.
+export function timeByClass(apps: AppTime[], sites: SiteTime[], systemName: string, pages: Pick<PageTime, "host" | "title" | "seconds">[] = [], study = 0): { kind: AppClass; seconds: number }[] {
   const seconds = new Map<AppClass, number>();
   const add = (kind: AppClass, more: number) => seconds.set(kind, (seconds.get(kind) ?? 0) + more);
   let browser = 0;
@@ -195,6 +197,9 @@ export function timeByClass(apps: AppTime[], sites: SiteTime[], systemName: stri
     else add(appClass(one.app, systemName), one.seconds);
   }
   if (browser > 0) for (const [kind, more] of browserByClass(browser, sites, pages)) add(kind, more);
+  const relabelled = Math.min(study, seconds.get("other") ?? 0);
+  add("other", -relabelled);
+  add("study", relabelled);
   return [...seconds]
     .map(([kind, total]) => ({ kind, seconds: total }))
     .filter((one) => one.seconds > 0)

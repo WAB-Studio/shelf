@@ -16,6 +16,8 @@ export type PageTime = { host: string; url: string; title: string; seconds: numb
 // A Claude Code session on the days asked: its project folder as Claude Code named it, the first and last message, the seconds.
 export type ClaudeSessionTime = { session: string; project: string; first: Date; last: Date; seconds: number };
 export type DeviceTime = { device: string; seconds: number };
+// Study time per course on the days asked (RT-37): its seconds and how many studyAid sessions it took.
+export type StudyTime = { course: string; seconds: number; sessions: number };
 // A read runs in the transaction it is handed, or settles one of its own; a screen hands one to all its reads.
 function within<T>(tx: Transaction | undefined, read: (tx: Transaction) => Promise<T>): Promise<T> {
   return tx ? read(tx) : withTimeDb(read);
@@ -88,6 +90,7 @@ export async function uploadedDays(from: string, to: string, tx?: Transaction): 
           union all select day from timelog.page_seconds where day between ${from}::date and ${to}::date
           union all select day from timelog.claude_code_seconds where day between ${from}::date and ${to}::date
           union all select day from timelog.claude_sessions where day between ${from}::date and ${to}::date
+          union all select day from timelog.study_sessions where day between ${from}::date and ${to}::date
         ) reached
        order by day`),
   );
@@ -170,6 +173,19 @@ export async function claudeSessionsBetween(from: string, to: string, tx?: Trans
        order by seconds desc, session`),
   );
   return rows.map((row) => ({ ...row, first: new Date(row.first), last: new Date(row.last) }));
+}
+
+// studyAid's sessions in the range by course (RT-37), every device added, longest first.
+export async function studyBetween(from: string, to: string, tx?: Transaction): Promise<StudyTime[]> {
+  const rows = await within(tx, (tx) =>
+    tx.execute<StudyTime>(sql`
+      select course, sum(seconds)::int as seconds, count(distinct session)::int as sessions
+        from timelog.study_sessions
+       where day between ${from}::date and ${to}::date
+       group by course
+       order by seconds desc, course`),
+  );
+  return [...rows];
 }
 
 // Each day's apps over a range, for the export's top app. Rows per day, not a day's whole list at a time.

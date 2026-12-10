@@ -38,6 +38,10 @@ function fakeReads() {
       asked.push(`uploaded ${from}..${to}`);
       return ["2026-10-27", "2026-10-28"];
     },
+    async studyBetween(from, to) {
+      asked.push(`study ${from}..${to}`);
+      return [{ course: "Cálculo I", seconds: 1800, sessions: 2 }];
+    },
   };
   return { reads, asked };
 }
@@ -45,7 +49,7 @@ function fakeReads() {
 test("get_day reads today when no day is given, with each time in text beside its seconds", async () => {
   const { reads, asked } = fakeReads();
   const outcome = await tool("get_day").run(reads, {}, TODAY);
-  assert.deepEqual(asked, ["apps 2026-10-28..2026-10-28"]);
+  assert.deepEqual(asked, ["apps 2026-10-28..2026-10-28", "study 2026-10-28..2026-10-28"]);
   assert.deepEqual(outcome, {
     ok: true,
     value: {
@@ -55,6 +59,7 @@ test("get_day reads today when no day is given, with each time in text beside it
         { app: "chrome.exe", seconds: 40, text: "< 1 min" },
       ],
       total: { seconds: 11560, text: "3 h 12 min" },
+      study: [{ course: "Cálculo I", seconds: 1800, sessions: 2 }],
     },
   });
 });

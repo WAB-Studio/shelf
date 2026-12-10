@@ -8,8 +8,8 @@ import { Columns, Period, Section, Stack, Text, TextLink } from "@/components/ui
 import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp, readableApp } from "@/lib/app-names";
 import { claudeScreen } from "@/lib/daily";
-import type { AppTime } from "@/lib/queries";
-import { appsBetween, claudeBetween, claudeSessionsBetween, devicesBetween, pagesBetween, sitesBetween, uploadSpan, windowsBetween } from "@/lib/queries";
+import type { AppTime, StudyTime } from "@/lib/queries";
+import { appsBetween, claudeBetween, claudeSessionsBetween, devicesBetween, pagesBetween, sitesBetween, studyBetween, uploadSpan, windowsBetween } from "@/lib/queries";
 import { withTimeDb } from "@/lib/session";
 import { sum } from "@/lib/totals";
 import { projectsOf } from "@/lib/vscode-project";
@@ -36,12 +36,13 @@ export async function DayView({ day }: { day: string }) {
         claudeBetween(day, day, tx),
         devicesBetween(day, day, tx),
         uploadSpan(tx),
+        studyBetween(day, day, tx),
       ]),
     ),
     calendarWords(),
     getTranslations("time.today"),
   ]);
-  const [raw, sites, pages, windows, sessions, claudeDays, devices, span] = reads;
+  const [raw, sites, pages, windows, sessions, claudeDays, devices, span, study] = reads;
   const claude = claudeDays[0];
   const apps = words.apps(raw);
   // Windows come under the readable name of their app, two processes with one name together.
@@ -54,7 +55,7 @@ export async function DayView({ day }: { day: string }) {
   const total = sum(apps);
   const tSystem = words.system;
   const browserKind = mainSiteClass(sites, pages);
-  const classes = timeByClass(apps, sites, tSystem, pages);
+  const classes = timeByClass(apps, sites, tSystem, pages, sum(study));
   const date = t("title", { weekday: words.weekday(day), date: words.dayShort(day) });
   const hrefOf = (target: string) => (target === today ? "/" : `/dia/${target}`);
 
@@ -70,6 +71,16 @@ export async function DayView({ day }: { day: string }) {
     seconds: title.seconds,
     wrap: true,
     label: t("windowBar", { title: title.title, duration: words.duration(title.seconds) }),
+  });
+
+  // A course studied in studyAid (RT-37): part of the apps' time, never added to the day's total.
+  const studyRow = (one: StudyTime): BarRow => ({
+    key: one.course,
+    name: one.course,
+    figure: words.duration(one.seconds),
+    seconds: one.seconds,
+    label: t("studyBar", { course: one.course, duration: words.duration(one.seconds) }),
+    note: t("studySessions", { n: one.sessions }),
   });
 
   // An app's row opens onto its longest windows, each measured against the app's own time.
@@ -139,6 +150,11 @@ export async function DayView({ day }: { day: string }) {
               {projects.length > 0 ? (
                 <Section panel title={t("projects")} figure={words.duration(sum(projects))}>
                   <ProjectBars projects={projects} words={words} />
+                </Section>
+              ) : null}
+              {study.length > 0 ? (
+                <Section panel title={t("study")} figure={words.duration(sum(study))}>
+                  <BarRows aligned tone="study" rows={study.map(studyRow)} />
                 </Section>
               ) : null}
               <ClaudeLine screen={claude === undefined ? 0 : claudeScreen(claude)} agent={claude?.code ?? 0} sessions={sessions} hasClaudeCode={span.hasClaudeCode} words={words} />

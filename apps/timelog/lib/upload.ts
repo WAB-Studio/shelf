@@ -68,11 +68,23 @@ const claudeSession = z
   })
   .refine((one) => one.first <= one.last, "ends before it starts");
 
+// A studyAid session on that day (RT-37): a label over time the apps already count, never more time.
+const studySession = z
+  .object({
+    session: name(80),
+    course: name(200),
+    first: z.iso.datetime(),
+    last: z.iso.datetime(),
+    seconds: z.number().int().min(1).max(DAY_SECONDS),
+  })
+  .refine((one) => one.first <= one.last, "ends before it starts");
+
 const total = (rows: { seconds: number }[] | undefined) => (rows ?? []).reduce((sum, one) => sum + one.seconds, 0);
 const distinct = (keys: string[] | undefined) => new Set(keys).size === (keys ?? []).length;
 
-// What `timelog-sync` sends (RT-13, RT-14, RT-16..RT-19): per day, each app's seconds, and optionally its windows,
-// sites, pages, Claude Code's seconds and sessions. A part left out leaves what the server has; an old uploader sends none.
+// What `timelog-sync` sends (RT-13, RT-14, RT-16..RT-19, RT-37): per day, each app's seconds, and optionally its
+// windows, sites, pages, Claude Code's seconds and sessions, and studyAid's sessions. A part left out leaves what the
+// server has; an old uploader sends none.
 export function uploadSchema(today: string = civilDay()) {
   // A PC ahead of Bogotá may already be on tomorrow.
   const latest = addDays(today, 1);
@@ -95,12 +107,15 @@ export function uploadSchema(today: string = civilDay()) {
                 .transform((windows) => windows?.filter((one) => !isBrowser(one.app))),
               pages: z.array(pageDay).max(MAX_PAGES).optional(),
               claude_sessions: z.array(claudeSession).max(MAX_SESSIONS).optional(),
+              study_sessions: z.array(studySession).max(MAX_SESSIONS).optional(),
             })
             .refine((entry) => distinct(entry.windows?.map((one) => `${one.app}\n${one.title}`)), "a window twice in one day")
             .refine((entry) => total(entry.windows) <= DAY_SECONDS, "more than a day of windows")
             .refine((entry) => distinct(entry.pages?.map((one) => `${one.url}\n${one.title}`)), "a page twice in one day")
             .refine((entry) => total(entry.pages) <= DAY_SECONDS, "more than a day of pages")
             .refine((entry) => distinct(entry.claude_sessions?.map((one) => one.session)), "a session twice in one day")
+            .refine((entry) => distinct(entry.study_sessions?.map((one) => one.session)), "a study session twice in one day")
+            .refine((entry) => total(entry.study_sessions) <= DAY_SECONDS, "more than a day of study")
             .refine((entry) => new Set((entry.sites ?? []).map((one) => one.host)).size === (entry.sites ?? []).length, "a site twice in one day")
             .refine((entry) => (entry.sites ?? []).reduce((total, one) => total + one.seconds, 0) <= DAY_SECONDS, "more than a day of sites")
             .refine((entry) => new Set(entry.apps.map((one) => one.app)).size === entry.apps.length, "an app twice in one day")

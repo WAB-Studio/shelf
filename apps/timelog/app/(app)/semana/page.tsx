@@ -10,7 +10,7 @@ import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp } from "@/lib/app-names";
 import { claudeScreen } from "@/lib/daily";
 import { withTimeDb } from "@/lib/session";
-import { appsByDay, claudeBetween, claudeSessionsBetween, dayTotals, editorWindowsBetween, pagesBetween, sitesBetween, uploadSpan } from "@/lib/queries";
+import { appsByDay, claudeBetween, claudeSessionsBetween, dayTotals, editorWindowsBetween, pagesBetween, sitesBetween, studyBetween, uploadSpan } from "@/lib/queries";
 import { fill, sum } from "@/lib/totals";
 import { projectsOf } from "@/lib/vscode-project";
 import { appsOfWeek, askedWeek, clampWeek, weekMinutes, weekSteps, type WeekApp } from "@/lib/week";
@@ -38,8 +38,8 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const { semana } = await searchParams;
   const asked = askedWeek(semana, today);
   const sunday = addDays(asked, 6);
-  const [[span, totals, byDay, claude, sites, pages, windows, sessions], words, t, tToday, tSites] = await Promise.all([
-    withTimeDb((tx) => Promise.all([uploadSpan(tx), dayTotals(asked, sunday, tx), appsByDay(asked, sunday, tx), claudeBetween(asked, sunday, tx), sitesBetween(asked, sunday, tx), pagesBetween(asked, sunday, tx), editorWindowsBetween(asked, sunday, tx), claudeSessionsBetween(asked, sunday, tx)])),
+  const [[span, totals, byDay, claude, sites, pages, windows, sessions, study], words, t, tToday, tSites] = await Promise.all([
+    withTimeDb((tx) => Promise.all([uploadSpan(tx), dayTotals(asked, sunday, tx), appsByDay(asked, sunday, tx), claudeBetween(asked, sunday, tx), sitesBetween(asked, sunday, tx), pagesBetween(asked, sunday, tx), editorWindowsBetween(asked, sunday, tx), claudeSessionsBetween(asked, sunday, tx), studyBetween(asked, sunday, tx)])),
     calendarWords(),
     getTranslations("time.week"),
     getTranslations("time.today"),
@@ -54,7 +54,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const weekApps = appsOfWeek(byDay, days.map((one) => one.day), words.system);
   const apps = weekApps.map((one) => ({ app: one.app, seconds: one.total }));
   const browserKind = mainSiteClass(sites, pages);
-  const classes = timeByClass(apps, sites, words.system, pages);
+  const classes = timeByClass(apps, sites, words.system, pages, sum(study));
   const projects = projectsOf(windows);
   const screenSeconds = claude.reduce((sumOf, one) => sumOf + claudeScreen(one), 0);
   const agentSeconds = claude.reduce((sumOf, one) => sumOf + one.code, 0);

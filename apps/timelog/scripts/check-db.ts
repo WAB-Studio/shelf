@@ -217,6 +217,22 @@ test("windows, pages and sessions are written whole per device-day and left alon
   for (const table of ["window_seconds", "page_seconds", "claude_sessions"]) assert.deepEqual(await rowsOf(table, ana, on, "device"), [], table);
 });
 
+test("studyAid's sessions land whole per device-day, a resend never duplicates them and they add nothing to the apps (RT-37)", async () => {
+  const on = "2026-10-20";
+  const study = [{ session: "s1", course: "Cálculo I", first: "2026-10-20T14:00:00Z", last: "2026-10-20T14:40:00Z", seconds: 1800 }];
+  const sent = [{ day: on, apps: [{ app: "Nexus.exe", seconds: 2400 }], study_sessions: study }];
+  assert.equal(await upload(ana, "pc", sent), 2);
+  assert.equal(await upload(ana, "pc", sent), 2);
+  const rows = await rowsOf<{ session: string; course: string; seconds: number }>("study_sessions", ana, on, "session");
+  assert.deepEqual(rows.map((one) => [one.session, one.course, one.seconds]), [["s1", "Cálculo I", 1800]]);
+  assert.deepEqual(await appsOf(ana, on), [{ app: "Nexus.exe", seconds: 2400 }]);
+
+  await upload(ana, "pc", [{ day: on, apps: [{ app: "Nexus.exe", seconds: 2400 }] }]);
+  assert.equal((await rowsOf("study_sessions", ana, on, "session")).length, 1, "an upload that does not name them leaves them");
+  await upload(ana, "pc", [{ day: on, apps: [], study_sessions: [] }]);
+  assert.deepEqual(await rowsOf("study_sessions", ana, on, "session"), []);
+});
+
 test("a page with a query or a session ending before it starts rolls the whole upload back (RNT-02)", async () => {
   const on = "2026-10-28";
   await upload(ana, "pc", [{ day: on, apps: [{ app: "keep.exe", seconds: 7 }] }]);
@@ -290,7 +306,7 @@ test("a person cannot add a key for, or revoke a key of, another (RNT-01)", asyn
 
 test("a person reads no allowed email, and anon reads no table of the app (RNT-01)", async () => {
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`select email from timelog.allowed_emails`)), denied);
-  for (const table of ["access_keys", "allowed_emails", "app_seconds", "site_seconds", "claude_code_seconds", "window_seconds", "page_seconds", "claude_sessions"]) {
+  for (const table of ["access_keys", "allowed_emails", "app_seconds", "site_seconds", "claude_code_seconds", "window_seconds", "page_seconds", "claude_sessions", "study_sessions"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;

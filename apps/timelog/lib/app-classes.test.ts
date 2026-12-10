@@ -144,3 +144,14 @@ test("without pages a host keeps its class; study pages beyond the host's second
   const pages = [{ host: "localhost:5173", title: "studyAid", seconds: 900 }];
   assert.deepEqual(timeByClass([{ app: "Chrome", seconds: 500 }], sites, "Sistema", pages), [{ kind: "study", seconds: 500 }]);
 });
+
+test("studyAid's sessions relabel «other» as study, at most what «other» holds, and the total stays (RT-37)", () => {
+  const apps = [{ app: "Nexus", seconds: 1000 }, { app: "VS Code", seconds: 500 }];
+  const total = (rows: { seconds: number }[]) => rows.reduce((sum, one) => sum + one.seconds, 0);
+  const some = timeByClass(apps, [], "Sistema", [], 600);
+  assert.deepEqual(some, [{ kind: "study", seconds: 600 }, { kind: "code", seconds: 500 }, { kind: "other", seconds: 400 }]);
+  const more = timeByClass(apps, [], "Sistema", [], 5000);
+  assert.deepEqual(more, [{ kind: "study", seconds: 1000 }, { kind: "code", seconds: 500 }]);
+  assert.equal(total(some), 1500);
+  assert.equal(total(more), 1500);
+});

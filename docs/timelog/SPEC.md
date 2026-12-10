@@ -140,6 +140,13 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   their key does: signature, expiry, issuer, audience and role are checked, and an address off RT-08's list is refused. The
   MCP server answers a day's apps, a week's days and apps, and a range of days' totals, and writes nothing. Successor of
   RT-03 and RT-07. (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
+- [x] **RT-37** An upload may carry, per day, studyAid's sessions as Nexus measured them: `study_sessions: [{ session,
+  course, first, last, seconds }]` (session 1..80 and course 1..200 characters with no control character, first ≤ last,
+  1..86400 seconds; at most 100 a day, no session twice, at most a day in all). They replace that device's day whole when
+  named and are left alone when not, so a resend never duplicates one. Study is a label over time the apps already hold:
+  it never adds to a total; the class split moves its seconds, at most what Otras holds, from Otras to Estudio. A day
+  shows «Estudio» with each course's time and its number of sessions, and the MCP server's `get_day` answers `study`
+  (course, seconds, sessions). Extends RT-19 and RT-32. (2026-12-10, Nexus Desktop's studyAid)
 
 ### Non-functional requirements
 
