@@ -48,7 +48,7 @@ async function fetchReceivedEmail(emailId: string): Promise<unknown> {
 function finish(
   cred: ResolvedWebhookCredential,
   email: InboundEmail,
-  externalRef?: unknown,
+  externalRef?: string,
 ): Promise<Response> | Response {
   const parsed = webhookPayloadSchema.safeParse({
     text: emailToMessage(email),
@@ -66,13 +66,11 @@ export async function POST(request: Request): Promise<Response> {
   if (signature === null) {
     const caller = await authorizeKeyOrSession(request);
     if (caller instanceof Response) return caller;
-    const payload = parseJson(await request.text());
-    const email = readInboundEmail(payload);
+    const email = readInboundEmail(parseJson(await request.text()));
     if (email === null) return Response.json({ error: "invalid_payload" }, { status: 422 });
-    // Nexus Desktop's id for the message (Gmail's), so a resend is one delivery even when its words differ. A key's
-    // forwarder keeps deduping on the words, as it always has.
-    const externalRef = caller.bySession ? (payload as { external_ref?: unknown }).external_ref : undefined;
-    return finish(caller.cred, email, externalRef);
+    // Nexus Desktop's id for the message, so a resend is one delivery even when its words differ. A key's forwarder
+    // keeps deduping on the words, as it always has.
+    return finish(caller.cred, email, (caller.bySession && email.externalRef) || undefined);
   }
 
   const body = await request.text();

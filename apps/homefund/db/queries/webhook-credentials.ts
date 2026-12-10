@@ -178,14 +178,16 @@ export async function resolveWebhookCredential(
   };
 }
 
+const sessionKeyColumns = {
+  credentialId: webhookCredentials.id,
+  defaultAccountId: webhookCredentials.defaultAccountId,
+  defaultCategoryId: webhookCredentials.defaultCategoryId,
+};
+
 // The newest live «Correos del banco» key of the person, and only theirs: the filter names the owner, not the policy alone.
 function newestBankEmailsKey(tx: Transaction, ownerUserId: string) {
   return tx
-    .select({
-      credentialId: webhookCredentials.id,
-      defaultAccountId: webhookCredentials.defaultAccountId,
-      defaultCategoryId: webhookCredentials.defaultCategoryId,
-    })
+    .select(sessionKeyColumns)
     .from(webhookCredentials)
     .where(
       and(
@@ -221,13 +223,7 @@ export async function sessionIngestCredential(ownerUserId: string): Promise<Reso
         purpose: "ingest",
         kind: "bank_emails",
       },
-      {
-        returning: {
-          credentialId: webhookCredentials.id,
-          defaultAccountId: webhookCredentials.defaultAccountId,
-          defaultCategoryId: webhookCredentials.defaultCategoryId,
-        },
-      },
+      { returning: sessionKeyColumns },
     );
     return minted;
   }).catch((error: unknown) => {

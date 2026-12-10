@@ -9,6 +9,8 @@ const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
 
 export type InboundEmail = {
   emailId: string | null;
+  // The forwarder's own id for the message (RF-369), as Nexus Desktop sends Gmail's.
+  externalRef: string | null;
   subject: string;
   text: string;
   html: string;
@@ -32,6 +34,7 @@ export function readInboundEmail(raw: unknown): InboundEmail | null {
 
   return {
     emailId: asString(data.email_id) || null,
+    externalRef: asString(data.external_ref) || null,
     subject: asString(data.subject),
     text: asString(data.text),
     html: asString(data.html),
