@@ -613,6 +613,52 @@ async function checkSeedBranches(): Promise<void> {
   });
 }
 
+// `reading.review_days` (`0014_review_days`): one row per day a reader graded a card, for the feathers streak. A grade
+// inserts its day, the panel reads them, emptying the account deletes them; nothing edits one.
+async function checkReviewDays(): Promise<void> {
+  await k1Tx("review_days", async (tx) => {
+    const tableGrants = await tx<{ grantee: string; privilege_type: string }[]>`
+      select grantee, privilege_type from information_schema.role_table_grants
+      where table_schema = 'reading' and table_name = 'review_days' and grantee in ('anon', 'authenticated', 'service_role')`;
+    const insertCols = await tx<{ column_name: string }[]>`
+      select column_name from information_schema.column_privileges
+      where table_schema = 'reading' and table_name = 'review_days' and grantee = 'authenticated' and privilege_type = 'INSERT'`;
+    const [rls] = await tx<{ on: boolean; forced: boolean }[]>`
+      select relrowsecurity as on, relforcerowsecurity as forced from pg_class where oid = 'reading.review_days'::regclass`;
+    const authTable = tableGrants.filter((g) => g.grantee === "authenticated").map((g) => g.privilege_type);
+    const strangers = tableGrants.filter((g) => g.grantee !== "authenticated").length;
+    assert(
+      "D1",
+      strangers === 0 && sameSet(authTable, ["SELECT", "DELETE"]) && sameSet(insertCols.map((c) => c.column_name), ["user_id", "day"]) &&
+        rls?.on === true && rls.forced === true,
+      `anon/service_role grants = ${strangers}, authenticated table = [${authTable}], insert columns = [${insertCols.map((c) => c.column_name)}], rls = ${rls?.on}, forced = ${rls?.forced}`,
+    );
+
+    const a = randomUUID();
+    const b = randomUUID();
+    await tx`insert into auth.users (id) values (${a}), (${b})`;
+    await enterUserContext(tx, a);
+    const own = await tx`insert into reading.review_days (user_id, day) values (${a}, '2026-12-01') on conflict do nothing`;
+    const again = await tx`insert into reading.review_days (user_id, day) values (${a}, '2026-12-01') on conflict do nothing`;
+    assert("D2", own.count === 1 && again.count === 0, `rows inserted = ${own.count}, same day again = ${again.count}`);
+
+    await enterUserContext(tx, b);
+    const seen = await tx`select 1 from reading.review_days`;
+    const forged = await attemptCode(tx, (sp) => sp`insert into reading.review_days (user_id, day) values (${a}, '2026-12-02')`);
+    const stolen = await tx`delete from reading.review_days where user_id = ${a}`;
+    assert(
+      "D3",
+      seen.count === 0 && forged === "42501" && stolen.count === 0,
+      `B reads A's days = ${seen.count}, insert in A's name sqlstate = ${forged ?? "none"}, B deletes A's days = ${stolen.count}`,
+    );
+
+    await enterUserContext(tx, a);
+    const upd = await attemptCode(tx, (sp) => sp`update reading.review_days set day = '2026-12-03' where user_id = ${a}`);
+    const cleared = await tx`delete from reading.review_days where user_id = ${a}`;
+    assert("D4", upd === "42501" && cleared.count === 1, `update sqlstate = ${upd ?? "none"}, own days deleted = ${cleared.count}`);
+  });
+}
+
 async function checkMigrationsInOrder(): Promise<void> {
   const journal = JSON.parse(readFileSync(new URL("../db/migrations/meta/_journal.json", import.meta.url), "utf8")) as {
     entries: { idx: number; when: number; tag: string }[];
@@ -621,7 +667,7 @@ async function checkMigrationsInOrder(): Promise<void> {
   const increasing = journal.entries.every((e, i) => e.idx === i && (i === 0 || e.when > journal.entries[i - 1].when));
   assert(
     "M1",
-    journal.entries.length === 14 &&
+    journal.entries.length === 15 &&
       tags[7] === "0007_lookup_tombstones" &&
       tags[8] === "0008_allowed_emails" &&
       tags[9]?.startsWith("0009_") &&
@@ -629,12 +675,13 @@ async function checkMigrationsInOrder(): Promise<void> {
       tags[11] === "0011_review_entries" &&
       tags[12] === "0012_pin_devices_retired_search_path" &&
       tags[13] === "0013_a_command_is_answered_once" &&
+      tags[14] === "0014_review_days" &&
       journal.entries[7].when > 1791606395820 &&
       increasing,
-    `entries = ${journal.entries.length}, tags 7..13 = [${tags.slice(7, 14)}], idx and when strictly increasing = ${increasing}`,
+    `entries = ${journal.entries.length}, tags 7..14 = [${tags.slice(7, 15)}], idx and when strictly increasing = ${increasing}`,
   );
   const [applied] = await sql<{ n: string }[]>`select count(*)::text as n from drizzle.__drizzle_migrations_reading`;
-  assert("M2", applied.n === "14", `rows in __drizzle_migrations_reading = ${applied.n}`);
+  assert("M2", applied.n === "15", `rows in __drizzle_migrations_reading = ${applied.n}`);
 }
 
 // `reading.sync_gate(user, device)`, written from the plan's M30 contract and never from the migration: it takes the
@@ -780,6 +827,7 @@ async function main() {
   await checkGateRetiredAfterLock();
   await checkGateCountAndReader();
   await checkGateGrants();
+  await checkReviewDays();
   await checkMigrationsInOrder();
 
   await sql.end();
