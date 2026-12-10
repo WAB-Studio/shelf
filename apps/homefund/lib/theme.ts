@@ -9,8 +9,8 @@ export type Appearance = "light" | "dark";
 
 // The page's own background, which the status bar and the iOS launch image paint too.
 export const PAGE_BACKGROUND: Record<Appearance, string> = {
-  light: "#ffffff",
-  dark: "#110c20",
+  light: "#f3f0f5",
+  dark: "#141322",
 };
 
 const listeners = new Set<() => void>();
