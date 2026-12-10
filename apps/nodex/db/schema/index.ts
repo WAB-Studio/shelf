@@ -12,3 +12,4 @@ export * from "./secret-reveals";
 export * from "./secrets";
 export * from "./topic-hints";
 export * from "./vault";
+export * from "./mcp-commands";

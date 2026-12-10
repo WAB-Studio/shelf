@@ -330,6 +330,7 @@ async function main() {
   await checkCardDeferrals();
   await checkLoanSchedule();
   await checkCardWithoutRate();
+  await checkInboxRealtime();
 }
 
 // RF-136: a deferral is read and written exactly when its purchase's liability account is, carries 2 to 72
@@ -3284,14 +3285,15 @@ async function checkAuditLogPolicies() {
 
   // 114: no audited write path skips capture — every RLS-enabled public table but the log itself
   // carries a `capture_audit` trigger. The allowed list and the sign-in counter hold no fund data and no
-  // scope, and no API role can write either, so they are exempt. Runs outside any role switch; it reads
+  // scope, and no API role can write either, so they are exempt; so is `mcp_commands` (RF-367), which holds
+  // answers whose writes the trigger already captured on their own tables. Runs outside any role switch; it reads
   // only the catalog.
   const uncovered = await sql<{ tablename: string }[]>`
     select c.relname as tablename
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'finances' and c.relkind = 'r' and c.relrowsecurity
-      and c.relname not in ('audit_log', 'oauth_calls')
+      and c.relname not in ('audit_log', 'oauth_calls', 'mcp_commands')
       and not exists (
         select 1 from pg_trigger t
         where t.tgrelid = c.oid and t.tgname = 'capture_audit' and not t.tgisinternal)`;
@@ -5311,6 +5313,8 @@ const INSERT_GRANT_GAPS: Record<string, string[]> = {
   labels: ["created_at", "id", "updated_at"],
   // A schedule row is written whole on insert; `id` and the stamp are the table's (RF-264).
   loan_schedule_rows: ["created_at", "id"],
+  // A command is claimed by its id and tool; the owner is `auth.uid()` and the answer comes after (RF-367).
+  mcp_commands: ["created_at", "result", "user_id"],
   // `created_by` is the column default from `auth.uid()` (RF-183).
   member_debts: ["created_at", "created_by", "id"],
   // The OAuth tables carry no grant (RF-168), bar the consent's insert of a code: only the server's own pool writes them.
@@ -5505,6 +5509,8 @@ const UPDATE_GRANT_GAPS: Record<string, string[]> = {
     "remaining_cents",
     "total_cents",
   ],
+  // Only the answer of a command is written after its claim (RF-367).
+  mcp_commands: ["command_id", "created_at", "tool", "user_id"],
   // An entry is replaced by deleting it and writing it again (RF-183): no column is writable.
   member_debts: ["amount_cents", "created_at", "created_by", "creditor_member_id", "currency", "debtor_member_id", "description", "group_id", "id", "kind", "occurred_on"],
   // The OAuth tables carry no grant (RF-168), bar the consent's insert of a code: only the server's own pool writes them.
@@ -5598,6 +5604,8 @@ const DELETE_GRANTS: string[] = [
   "installment_plans",
   "labels",
   "loan_schedule_rows",
+  // A person's commands past 30 days are pruned by their next one (RF-367).
+  "mcp_commands",
   "member_debts",
   "planned_payments",
   "recipients",
@@ -14874,6 +14882,47 @@ async function checkCardWithoutRate() {
   const [{ count: left }] = await sql<{ count: string }[]>`
     select count(*)::text as count from accounts where name like ${`rls cupo % ${tag}`}`;
   assert(tailLabel, left === "0", `rows named 'rls cupo %' = ${left}, its audit trail = ${auditPurged} purged`);
+}
+
+// RF-368: Realtime streams `ingest_deliveries` to whoever its SELECT policy and column grants let read a row, so the
+// publication carries the table, `anon` reads no column of it, and a second person reads none of the owner's rows.
+async function checkInboxRealtime() {
+  console.log("");
+  const owner = randomUUID();
+  const other = randomUUID();
+  const shape = createHash("sha256").update(randomUUID()).digest("hex");
+  const forcedRollback = Symbol("forced rollback");
+  const [{ published, anonReads }] = await sql<{ published: boolean; anonReads: boolean }[]>`
+    select
+      exists (select 1 from pg_publication_tables
+              where pubname = 'supabase_realtime' and schemaname = 'finances' and tablename = 'ingest_deliveries') as published,
+      has_any_column_privilege('anon', 'finances.ingest_deliveries', 'SELECT') as "anonReads"`;
+  let seen = { owner: "unread", other: "unread" };
+  await sql
+    .begin(async (tx) => {
+      await tx`insert into auth.users (id) values (${owner}), (${other})`;
+      await tx`insert into app_users (id) values (${owner}), (${other})`;
+      await enterUserContext(tx, owner);
+      const [delivery] = await tx<{ id: string }[]>`
+        insert into ingest_deliveries (external_ref, raw_text, shape_hash)
+        values ('rls-realtime-owner', 'fixture', ${shape}) returning id`;
+      const countAs = async (who: string) => {
+        await enterUserContext(tx, who);
+        const [{ count }] = await tx<{ count: string }[]>`
+          select count(*)::text as count from ingest_deliveries where id = ${delivery.id}`;
+        return count;
+      };
+      seen = { owner: await countAs(owner), other: await countAs(other) };
+      throw forcedRollback;
+    })
+    .catch((error: unknown) => {
+      if (error !== forcedRollback) throw error;
+    });
+  assert(
+    "rf368-1. supabase_realtime carries ingest_deliveries, anon reads none of its columns, and only the owner reads a delivery",
+    published && !anonReads && seen.owner === "1" && seen.other === "0",
+    `published ${published}, anon reads ${anonReads}, owner sees ${seen.owner}, another person sees ${seen.other}`,
+  );
 }
 
 // Wrapped in an async IIFE (not top-level await) so the runner can transpile

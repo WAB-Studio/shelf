@@ -154,6 +154,15 @@ model does not stop a second.
   logging or mailing. `read_note` lists a note's secrets as `{ label }`, with `onlyMe: true` on the «solo yo» ones, never
   a value (RC-40). Asked by the user 2026-12-09, «la nota de octubre dice A y la de diciembre dice B».
 
+- [x] **RC-97** A write tool of `/mcp` answers a command once when its caller names it: a `tools/call` whose request
+  `_meta` carries `"nexus/commandId"` (a UUID) runs once for that person, and a later call with the same id, sequential or
+  concurrent, answers the first call's exact `result` without running again; the command and its writes commit together,
+  so an error answer wrote nothing and the id may be sent again. The same id on another tool and an id that is not a UUID
+  are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. Each
+  refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId` or `failed`. An
+  answer over the size limit after the write is kept, not undone. Without the id a tool behaves as before; a read tool
+  ignores it. Kept at least 30 days per person, as HomeFund's RF-367. Asked by the user 2026-12-09 for Nexus Desktop's retries.
+
 #### Privacy
 
 - [x] **RC-26** A save from the web or from Claude is refused when the body or title pairs a secret with its value:
@@ -331,15 +340,19 @@ model does not stop a second.
 - [x] **RNC-04** A screen fans its reads out at once and pays one session settle per read.
 - [x] **RNC-05** No paid model runs inside the app, and no proof calls one.
 - [x] **RNC-06** Search over 5 000 notes of 5 000 characters answers in under 300 ms at the database.
-- [x] **RNC-07** The MCP door reads no cookie: only a Nodex key opens it, and an unknown and a revoked key
-  answer the same 401.
 - [x] **RNC-08** No Markdown in a note is ever rendered as HTML: raw HTML in a body is shown as text, and no HTML
   renderer (`rehype-raw` or any other) is installed. (2026-11-28, the user)
 - [x] **RNC-09** The map stays interactive (a frame under 32 ms while dragging) with 2 000 points and 6 000 lines on the
   desktop.
+- [x] **RNC-10** The MCP door reads no cookie: a Nodex key or an invited person's Supabase access token
+  (`Authorization: Bearer <token>`, the shared project's email sign-in) opens it as that person. An unknown and a revoked key
+  answer the same 401; for a token, signature, expiry, issuer, audience and role are checked, an address off RC-27's list is
+  refused, and `read_secret`, whose log names a key, still asks for one. Successor of RNC-07. (2026-12-09, the user: one
+  sign-in in Nexus Desktop for every app)
 
 ### Retired
 
+- [x] **RNC-07** (retired 2026-12-09, successor RNC-10) The MCP door reads no cookie: only a Nodex key opens it, and an unknown and a revoked key answer the same 401. Retired by the user: a key is no longer the only way in; RNC-10 adds the Supabase access token and keeps the key path.
 - [x] **RC-71** (retired 2026-12-09, successor RC-95) «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
   of the title, «hace…» and two lines of the note's opening without Markdown or its tags. A folder's label links to it and prints no
   count; with no folder chosen each shows its 6 latest and «Ver todas las notas de…». A folder chosen is the page's title (its path
@@ -488,6 +501,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 | `keys` | `id`, `owner_user_id`, `name`, `hash` unique, `client_id` null, `created_at`, `last_used_at`, `revoked_at` | RC-16, RC-17. The key itself is never stored; `hash` is its SHA-256 hex and is in no SELECT grant. Minted and revoked through `nodex.mint_key` and `nodex.revoke_key`. |
 | `oauth_clients` | `id`, `client_name`, `redirect_uris text[]`, `created_at`, `last_active_at` | No owner: registration is anonymous. Reached by definer functions only. |
 | `oauth_codes` | `code_hash` unique, `owner_user_id`, `client_id`, `code_challenge`, `redirect_uri`, `created_at`, `redeemed_at`, `key_id` | Insert by the consenting person under a column-scoped grant (see `docs/TRAPS.md`, Drizzle names every column); redeemed by `private.nodex_exchange_oauth_code`; valid ten minutes from `created_at`. |
+| `mcp_commands` | `user_id` (default `auth.uid()`), `command_id` uuid, `tool`, `result` text null, `created_at` | pk `(user_id, command_id)`. RC-97. Select, delete and update of `result` under `user_id = auth.uid()`; insert of `command_id, tool` alone. Pruned past 30 days by the person's next command. |
 | `oauth_calls` | `bucket`, `source`, `window_start`, `count` | The registration throttle. |
 
 Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
@@ -504,7 +518,7 @@ Functions (definer, `search_path` pinned, `EXECUTE` revoked from `anon`):
   `nodex.vigencia_of(id)` (as the person) answers `{ replaces, replacedBy, current, chain }` as JSON, `{}` outside any chain
   (RC-54); `nodex.open_hints(id)` the hints still open; `nodex.dismiss_hint(id, other)` dismisses a pair both ways (RC-56).
 - `nodex.mint_key(name, hash)` and `nodex.revoke_key(id)` — RC-17, as the person.
-- `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-07) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27); `private.nodex_key_caller(hash)` answers a live key's connector or key name, its owner and address, and the id its reads are counted under (RC-43, RC-48); `private.nodex_take_alerts(owner)` and `private.nodex_alert_owners()` claim and list the reads waiting for a mail (RC-49). No API role executes them. `nodex.claude_read_gate(note, label, caller, via)` is the limit's gate (RC-48), run as the person.
+- `private.nodex_exchange_oauth_code(…)`, `private.nodex_register_oauth_client(…)`, `private.nodex_claim_oauth_call(…)` — RC-16, the shape of HomeFund's, named so they never meet its own; `private.nodex_key_owner(hash)` turns a key into its person (RNC-10) and `private.nodex_email_allowed(email)` reads the allow-list (RC-27); `private.nodex_key_caller(hash)` answers a live key's connector or key name, its owner and address, and the id its reads are counted under (RC-43, RC-48); `private.nodex_take_alerts(owner)` and `private.nodex_alert_owners()` claim and list the reads waiting for a mail (RC-49). No API role executes them. `nodex.claude_read_gate(note, label, caller, via)` is the limit's gate (RC-48), run as the person.
 - Environment: `DATABASE_URL`, `NODEX_SECRETS_KEY`, `SMTP_USER`, `SMTP_PASS`, the public Supabase and site variables, and `CRON_SECRET` (16 characters or more, the bearer Vercel's cron sends to `/api/alertas`, RC-49, and to `/api/revision`, RC-62; unset, both routes answer 401).
 
 Accent folding: `unaccent` is not `immutable`, so the generated `search` column calls an immutable wrapper

@@ -2260,6 +2260,11 @@
     },
     "errors": {
       "unauthorized": "The key is not valid or was revoked.",
+      "command": {
+        "badCommandId": "nexus/commandId must be a UUID. Nothing was written.",
+        "otherTool": "That nexus/commandId was already used with another tool. Send a new id for this command. Nothing was written.",
+        "failed": "HomeFund could not confirm this command. Retry it with the same nexus/commandId: if it was already written, the retry answers what it wrote; if not, it writes it once."
+      },
       "input": {
         "required": "is required",
         "invalid": "is not valid",

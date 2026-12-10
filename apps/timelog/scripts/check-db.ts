@@ -1,4 +1,4 @@
-// Drives TimeLog's tables on the local stack (RNT-01, RNT-02, RT-02, RT-03): every claim here is a
+// Drives TimeLog's tables on the local stack (RNT-01, RNT-02, RT-02, RT-36): every claim here is a
 // statement run, never read off the migration.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -85,7 +85,7 @@ test("a bad row rolls the whole upload back (RNT-02)", async () => {
   assert.deepEqual(await appsOf(ana, day), before);
 });
 
-test("an unknown or revoked key writes nothing and stamps nothing (RT-03)", async () => {
+test("an unknown or revoked key writes nothing and stamps nothing (RT-36)", async () => {
   const stranger = { ...ana, hash: fingerprint(mintKey().key) };
   assert.equal(await upload(stranger, "pc", [{ day: "2026-10-21", apps: [{ app: "x", seconds: 5 }] }]), null);
 
@@ -159,7 +159,7 @@ test("a site that is no hostname rolls the whole upload back (RNT-02)", async ()
   assert.deepEqual(await appsOf(ana, on), [{ app: "keep.exe", seconds: 7 }]);
 });
 
-test("a revoked or unknown key writes no site and no Claude Code day (RT-03)", async () => {
+test("a revoked or unknown key writes no site and no Claude Code day (RT-36)", async () => {
   const on = "2026-10-25";
   const stranger = { ...ana, hash: fingerprint(mintKey().key) };
   assert.equal(await upload(stranger, "pc", [{ day: on, apps: [], sites: [{ host: "x.com", seconds: 5 }], claude_code_seconds: 5 }]), null);
@@ -300,4 +300,17 @@ test("a person reads no allowed email, and anon reads no table of the app (RNT-0
       table,
     );
   }
+});
+
+test("an upload under a verified session writes that person's days alone, and no API role can name a person (RT-02, RNT-01)", async () => {
+  const on = "2026-10-25";
+  const uploadFor = (who: Person, days: unknown) =>
+    db<{ written: number }[]>`select timelog.replace_days_for(${who.id}, 'nexus', ${JSON.stringify(days)}::jsonb) as written`.then((rows) => rows[0].written);
+
+  assert.equal(await uploadFor(ana, [{ day: on, apps: [{ app: "Nexus.exe", seconds: 30 }, { app: "Code.exe", seconds: 60 }] }]), 2);
+  assert.equal(await uploadFor(ana, [{ day: on, apps: [{ app: "Nexus.exe", seconds: 90 }] }]), 1);
+  assert.deepEqual(await appsOf(ana, on), [{ app: "Nexus.exe", seconds: 90 }]);
+  assert.deepEqual(await appsOf(beto, on), []);
+
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`select timelog.replace_days_for(${beto.id}, 'pc', '[]'::jsonb)`)), denied);
 });

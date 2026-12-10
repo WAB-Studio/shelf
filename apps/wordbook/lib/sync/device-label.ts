@@ -29,3 +29,6 @@ export function deviceLabel(userAgent: string | null): string {
   if (!userAgent) return "unknown:unknown";
   return `${browserCode(userAgent)}:${platformCode(userAgent)}`;
 }
+
+// The device `/mcp` records Claude's saves under (RL-100), one per reader; the account screen names it itself.
+export const MCP_DEVICE_LABEL = "claude:mcp";

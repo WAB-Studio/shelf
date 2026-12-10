@@ -1,0 +1,16 @@
+{
+  "name": "@repo/mcp-commands",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsgo --noEmit"
+  },
+  "exports": {
+    ".": "./src/commands.ts",
+    "./held": "./src/held.ts",
+    "./table": "./src/table.ts"
+  },
+  "peerDependencies": {
+    "@modelcontextprotocol/server": "^2.3.1",
+    "drizzle-orm": "^0.45.2"
+  }
+}

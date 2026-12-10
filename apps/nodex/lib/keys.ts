@@ -10,7 +10,7 @@ import { withNodexDb } from "@/lib/session";
 export type KeyRow = { id: string; name: string; createdAt: Date; lastUsedAt: Date | null };
 
 /**
- * The person a bearer opens the door for (RC-16, RNC-07), or null: an unknown, a revoked and a malformed key
+ * The person a bearer opens the door for (RC-16, RNC-10), or null: an unknown, a revoked and a malformed key
  * answer alike. Only the hash reaches the database, and it stamps the key's last use.
  */
 export async function keyOwner(bearer: string): Promise<string | null> {
