@@ -217,9 +217,10 @@ export function Chip({ href, active, colour, children }: { href: string; active?
   );
 }
 
-export function Chips({ label, children }: { label: string; children: ReactNode }) {
+// A row of chips under its visible label; `end` pushes it to the right of the row it shares.
+export function Chips({ label, end, children }: { label: string; end?: boolean; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className={styles.chips}>
+    <div role="group" aria-label={label} className={join(styles.chips, end && styles.chipsEnd)}>
       <span className={styles.chipsLabel} aria-hidden="true">{label}</span>
       {children}
     </div>

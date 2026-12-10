@@ -39,7 +39,8 @@
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 /* A form's fields sit apart; a label sits close above its input. */
@@ -257,6 +258,10 @@ a.brand:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.chipsEnd {
+  margin-left: auto;
 }
 
 .chipsLabel {

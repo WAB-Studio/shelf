@@ -116,16 +116,18 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
               <NoteGroup grid label={label} colour={folderColour(group)} href={open || group === "" ? undefined : href(filter, { folder: group })}>
                 {shown.map((note) => row(note, group))}
               </NoteGroup>
-              {children.length > 0 ? (
-                <Chips label={t("subfolders", { folder: relativeTo(group, filter.folder) })}>
-                  {children.map((child) => (
-                    <Chip key={child} href={href(filter, { folder: child })}>{relativeTo(child, group)}</Chip>
-                  ))}
-                </Chips>
-              ) : null}
-              {shown.length < inGroup.length ? (
+              {shown.length < inGroup.length || children.length > 0 ? (
                 <Row>
-                  <ButtonLink href={href(filter, { folder: group })}>{t("seeAll", { folder: relativeTo(group, filter.folder) || t("noFolder") })}</ButtonLink>
+                  {shown.length < inGroup.length ? (
+                    <ButtonLink href={href(filter, { folder: group })}>{t("seeAll", { folder: relativeTo(group, filter.folder) || t("noFolder") })}</ButtonLink>
+                  ) : null}
+                  {children.length > 0 ? (
+                    <Chips end label={t("subfolders", { folder: relativeTo(group, filter.folder) })}>
+                      {children.map((child) => (
+                        <Chip key={child} href={href(filter, { folder: child })}>{relativeTo(child, group)}</Chip>
+                      ))}
+                    </Chips>
+                  ) : null}
                 </Row>
               ) : null}
             </Stack>
