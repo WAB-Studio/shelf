@@ -688,6 +688,7 @@
     "filteredEmptyDescription": "No movement matches these filters in the chosen period.",
     "clearFilters": "Clear filters",
     "filtersLabel": "Filters",
+    "filtersCount": "Filters · {count}",
     "searchLabel": "Search",
     "searchPlaceholder": "Description or amount",
     "rangeFrom": "From",

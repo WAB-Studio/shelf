@@ -1,10 +1,12 @@
 "use client";
 
+import { useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { useOwnerLabel } from "@/components/fund/owner-mark";
 import { accountNamesById } from "@/lib/fund/account-names";
 import {
+  Button,
   FilterBar,
   FilterChip,
   FilterDate,
@@ -60,8 +62,9 @@ type ActiveChip = {
 };
 
 /**
- * The laptop's filter row (RF-23, RF-89, RF-31): a labelled control per filter,
- * then a chip per narrowing already applied. Nothing is stored here — the caller
+ * The laptop's filter row (RF-23, RF-89, RF-31): the search and a «Filtros · N»
+ * button that opens a labelled control per filter, then a chip per narrowing
+ * already applied. The controls start folded (redesign board); the chips stay. Nothing is stored here — the caller
  * receives a whole new filter set and writes it to the URL, so a filtered view
  * stays shareable and the rows are narrowed in Postgres.
  */
@@ -80,6 +83,9 @@ export function MovementsFilterBar({
   const tc = useTranslations("categories");
   const tKey = useTranslations();
   const format = useFormatter();
+
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   function set(patch: Partial<MovementsFilters>) {
     onChange({ ...filters, ...patch });
@@ -223,139 +229,155 @@ export function MovementsFilterBar({
   }
 
   return (
-    <FilterBar
-      grid
-      chips={
-        chips.length > 0 &&
-        chips.map((chip) => (
-          <FilterChip key={chip.key} label={chip.label} active onRemove={() => set(chip.clear)} />
-        ))
-      }
-    >
-      <FilterSearch
-        label={t("searchLabel")}
-        placeholder={t("searchPlaceholder")}
-        value={filters.q ?? ""}
-        onValueChange={(value) => set({ q: value || null })}
-        maxLength={MOVEMENT_SEARCH_MAX}
-      />
-
-      <FilterSelect
-        label={t("typeLabel")}
-        value={filters.type}
-        onValueChange={(value) => set({ type: value as MovementType })}
-        items={types}
-      />
-
-      <FilterSelect
-        label={t("accountLabel")}
-        value={filters.account ?? ANY}
-        onValueChange={(value) =>
-          set({ account: value === ANY ? null : value })
+    <>
+      <FilterBar
+        chips={
+          chips.length > 0 &&
+          chips.map((chip) => (
+            <FilterChip key={chip.key} label={chip.label} active onRemove={() => set(chip.clear)} />
+          ))
         }
-        items={[
-          { value: ANY, label: t("allAccounts") },
-          ...options.accounts.map((account) => ({
-            value: account.id,
-            label: accountNames.get(account.id) ?? account.name,
-          })),
-        ]}
-      />
-
-      <FilterSelect
-        label={t("categoryLabel")}
-        value={filters.category ?? ANY}
-        onValueChange={(value) =>
-          set({ category: value === ANY ? null : value })
-        }
-        items={[
-          { value: ANY, label: t("allCategories") },
-        ]}
-        scoped={{
-          fund: itemsOf("group"),
-          personal: itemsOf("personal"),
-          fundHeading: tc("selectFundHeading"),
-          personalHeading: tc("selectPersonalHeading"),
-        }}
-      />
-
-      {/* The ledger spans both scopes, so the read filter offers every label —
-          unlike the write pickers, which narrow to one (RF-89). */}
-      {tags.length > 0 && (
-        <FilterSelect
-          label={t("labelFilterLabel")}
-          value={filters.label ?? ANY}
-          onValueChange={(value) =>
-            set({ label: value === ANY ? null : value })
-          }
-          items={[
-            { value: ANY, label: t("allLabels") },
-            ...tags.map((label) => ({
-              value: label.id,
-              label: label.name,
-            })),
-          ]}
+      >
+        <FilterSearch
+          label={t("searchLabel")}
+          placeholder={t("searchPlaceholder")}
+          value={filters.q ?? ""}
+          onValueChange={(value) => set({ q: value || null })}
+          maxLength={MOVEMENT_SEARCH_MAX}
+          width={380}
         />
-      )}
+        <Button
+          type="button"
+          variant={open || chips.length > 0 ? "soft" : "surface"}
+          color="gray"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((was) => !was)}
+        >
+          {t("filtersCount", { count: chips.length })}
+        </Button>
+      </FilterBar>
 
-      {persons.length > 0 && (
-        <FilterSelect
-          label={t("forPersonLabel")}
-          value={filters.person ?? ANY}
-          onValueChange={(value) => set({ person: value === ANY ? null : value })}
-          items={[
-            { value: ANY, label: t("allPersons") },
-            { value: NO_PERSON, label: t("forPersonNone") },
-            ...persons.map((person) => ({ value: person.id, label: person.name })),
-          ]}
-        />
-      )}
+      <div id={panelId} hidden={!open}>
+        <FilterBar grid>
+          <FilterSelect
+            label={t("typeLabel")}
+            value={filters.type}
+            onValueChange={(value) => set({ type: value as MovementType })}
+            items={types}
+          />
 
-      {options.members.length > 0 && (
-        <FilterSelect
-          label={t("createdBy")}
-          value={filters.member ?? ANY}
-          onValueChange={(value) =>
-            set({ member: value === ANY ? null : value })
-          }
-          items={[
-            { value: ANY, label: t("allMembers") },
-            ...options.members.map((member) => ({
-              value: member.userId,
-              label: member.name,
-            })),
-          ]}
-        />
-      )}
+          <FilterSelect
+            label={t("accountLabel")}
+            value={filters.account ?? ANY}
+            onValueChange={(value) =>
+              set({ account: value === ANY ? null : value })
+            }
+            items={[
+              { value: ANY, label: t("allAccounts") },
+              ...options.accounts.map((account) => ({
+                value: account.id,
+                label: accountNames.get(account.id) ?? account.name,
+              })),
+            ]}
+          />
 
-      {options.fundMembers.length > 0 && (
-        <FilterSelect
-          label={t("madeByLabel")}
-          value={filters.madeBy ?? ANY}
-          onValueChange={(value) => set({ madeBy: value === ANY ? null : value })}
-          items={[
-            { value: ANY, label: t("allMembers") },
-            { value: HOUSEHOLD_MAKER, label: t("madeByNone") },
-            ...[...options.fundMembers, ...options.formerMembers].map((member) => ({
-              value: member.id,
-              label: member.name,
-            })),
-          ]}
-        />
-      )}
+          <FilterSelect
+            label={t("categoryLabel")}
+            value={filters.category ?? ANY}
+            onValueChange={(value) =>
+              set({ category: value === ANY ? null : value })
+            }
+            items={[
+              { value: ANY, label: t("allCategories") },
+            ]}
+            scoped={{
+              fund: itemsOf("group"),
+              personal: itemsOf("personal"),
+              fundHeading: tc("selectFundHeading"),
+              personalHeading: tc("selectPersonalHeading"),
+            }}
+          />
 
-      <FilterDate
-        label={t("rangeFrom")}
-        value={filters.from ?? ""}
-        onValueChange={(value) => set({ from: value || null })}
-      />
+          {/* The ledger spans both scopes, so the read filter offers every label —
+              unlike the write pickers, which narrow to one (RF-89). */}
+          {tags.length > 0 && (
+            <FilterSelect
+              label={t("labelFilterLabel")}
+              value={filters.label ?? ANY}
+              onValueChange={(value) =>
+                set({ label: value === ANY ? null : value })
+              }
+              items={[
+                { value: ANY, label: t("allLabels") },
+                ...tags.map((label) => ({
+                  value: label.id,
+                  label: label.name,
+                })),
+              ]}
+            />
+          )}
 
-      <FilterDate
-        label={t("rangeTo")}
-        value={filters.to ?? ""}
-        onValueChange={(value) => set({ to: value || null })}
-      />
+          {persons.length > 0 && (
+            <FilterSelect
+              label={t("forPersonLabel")}
+              value={filters.person ?? ANY}
+              onValueChange={(value) => set({ person: value === ANY ? null : value })}
+              items={[
+                { value: ANY, label: t("allPersons") },
+                { value: NO_PERSON, label: t("forPersonNone") },
+                ...persons.map((person) => ({ value: person.id, label: person.name })),
+              ]}
+            />
+          )}
 
-    </FilterBar>
+          {options.members.length > 0 && (
+            <FilterSelect
+              label={t("createdBy")}
+              value={filters.member ?? ANY}
+              onValueChange={(value) =>
+                set({ member: value === ANY ? null : value })
+              }
+              items={[
+                { value: ANY, label: t("allMembers") },
+                ...options.members.map((member) => ({
+                  value: member.userId,
+                  label: member.name,
+                })),
+              ]}
+            />
+          )}
+
+          {options.fundMembers.length > 0 && (
+            <FilterSelect
+              label={t("madeByLabel")}
+              value={filters.madeBy ?? ANY}
+              onValueChange={(value) => set({ madeBy: value === ANY ? null : value })}
+              items={[
+                { value: ANY, label: t("allMembers") },
+                { value: HOUSEHOLD_MAKER, label: t("madeByNone") },
+                ...[...options.fundMembers, ...options.formerMembers].map((member) => ({
+                  value: member.id,
+                  label: member.name,
+                })),
+              ]}
+            />
+          )}
+
+          <FilterDate
+            label={t("rangeFrom")}
+            value={filters.from ?? ""}
+            onValueChange={(value) => set({ from: value || null })}
+          />
+
+          <FilterDate
+            label={t("rangeTo")}
+            value={filters.to ?? ""}
+            onValueChange={(value) => set({ to: value || null })}
+          />
+
+        </FilterBar>
+      </div>
+    </>
   );
 }
