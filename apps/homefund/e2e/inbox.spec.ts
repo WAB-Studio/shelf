@@ -83,7 +83,12 @@ function band(page: Page): Locator {
   return page.locator("main > div > .rt-Box").filter({ visible: true });
 }
 
-// The table's row menu names the row it belongs to, so one delivery among many
+// The laptop's grouped card rows («Listos para anotar», «Les falta algo», «Ya registrados»): one list item per delivery.
+function inboxRows(page: Page): Locator {
+  return page.locator("section[aria-labelledby^='inbox-group-']").getByRole("listitem");
+}
+
+// The row menu names the row it belongs to, so one delivery among many
 // is reached by its own name and never by a position in the queue.
 function rowActions(page: Page, name: string): Locator {
   return page.getByRole("button", {
@@ -93,7 +98,7 @@ function rowActions(page: Page, name: string): Locator {
 }
 
 test.describe("the inbox queue", () => {
-  // The dense table renders from `lg` up and the card list below it; both
+  // The grouped rows render from `lg` up and the card list below it; both
   // projects drive both bands at the width the artboard states rather than
   // skipping one of them (RNF-08), following `debts.spec.ts`'s own precedent.
   test.describe("the laptop band", () => {
@@ -105,26 +110,22 @@ test.describe("the inbox queue", () => {
       await seedQueue([complete, incomplete]);
       await page.goto("/es/inbox");
 
-      const table = page.getByRole("table", { name: ingest.title });
-      await expect(table).toBeVisible();
-
-      const trustedRow = table.getByRole("row").filter({ hasText: TRUSTED });
-      const unreadableRow = table
-        .getByRole("row")
-        .filter({ hasText: UNREADABLE });
+      const trustedRow = inboxRows(page).filter({ hasText: TRUSTED });
+      const unreadableRow = inboxRows(page).filter({ hasText: UNREADABLE });
       await expect(trustedRow).toHaveCount(1);
       await expect(unreadableRow).toHaveCount(1);
 
-      // Each gap is named, and named in amber: that colour is what tells the
-      // two rows apart at a glance.
+      // The two rows sit in their own groups: ready to record, and missing something.
+      await expect(page.getByRole("region", { name: ingest.group.ready })).toContainText(TRUSTED);
+      await expect(page.getByRole("region", { name: ingest.group.missing })).toContainText(UNREADABLE);
+
+      // Each gap is named as its own amber dashed button, which opens the prefilled form.
       for (const missing of [
         ingest.amountMissing,
         ingest.accountMissing,
         ingest.categoryMissing,
       ]) {
-        const field = unreadableRow.getByText(missing, { exact: true });
-        await expect(field).toBeVisible();
-        await expect(field).toHaveAttribute("data-accent-color", "amber");
+        await expect(unreadableRow.getByRole("button", { name: missing, exact: true })).toBeVisible();
       }
     });
 
@@ -144,7 +145,7 @@ test.describe("the inbox queue", () => {
 
       await page.goto("/es/inbox");
       await expect(
-        page.getByRole("table", { name: ingest.title }).getByText(via),
+        inboxRows(page).getByText(via),
       ).toBeVisible();
 
       await page.setViewportSize({ width: 390, height: 800 });
@@ -169,6 +170,8 @@ test.describe("the inbox queue", () => {
       });
 
       await page.goto("/es/inbox");
+      // «Mensajes que no entraron» opens folded into one row.
+      await page.getByText(ingest.refusedSummary.replace("{count}", "1"), { exact: true }).filter({ visible: true }).click();
       await expect(page.getByText(text, { exact: true })).toBeVisible();
       await expect(page.getByText(`Código de confirmación: ${code}`)).toBeVisible();
     });
@@ -180,8 +183,7 @@ test.describe("the inbox queue", () => {
       const [deliveryId, incompleteId] = await seedQueue([complete, incomplete]);
       await page.goto("/es/inbox");
 
-      const table = page.getByRole("table", { name: ingest.title });
-      const trustedRow = table.getByRole("row").filter({ hasText: TRUSTED });
+      const trustedRow = inboxRows(page).filter({ hasText: TRUSTED });
 
       await rowActions(page, TRUSTED).click();
       await page
@@ -244,7 +246,7 @@ test.describe("the inbox queue", () => {
       await expect(reviewButton(page)).toHaveCount(1);
 
       // Each gap is named, and named in amber: that colour is what tells the two
-      // cards apart at a glance. Scoped to the visible band: the laptop table
+      // cards apart at a glance. Scoped to the visible band: the laptop rows
       // names the same gaps in the same words.
       for (const missing of [
         ingest.amountMissing,

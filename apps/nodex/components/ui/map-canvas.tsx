@@ -5,7 +5,7 @@ import { Minus, Plus, Scan } from "lucide-react";
 
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import type { Point, Positions } from "@/lib/map/layout";
-import { drawScene, fitView, hitTest, mapInsets, radiusOf, type Scene, type View } from "./map-draw";
+import { drawScene, fitView, hitTest, type Ink, mapInsets, radiusOf, type Scene, type View } from "./map-draw";
 import styles from "./map.module.css";
 
 const PHONE = 700;
@@ -14,6 +14,13 @@ const PHONE = 700;
 function fontsOf(canvas: HTMLCanvasElement) {
   const style = getComputedStyle(canvas);
   return { sans: style.fontFamily, display: style.getPropertyValue("--font-display").trim() || style.fontFamily };
+}
+
+// Reads the theme's inks off the canvas too, so the drawing follows light and dark (app/theme.css).
+function inkOf(canvas: HTMLCanvasElement): Ink {
+  const style = getComputedStyle(canvas);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return { line: read("--cb-map-line"), accent: read("--cb-accent"), ink: read("--cb-ink"), body: read("--cb-body"), pendingText: read("--cb-map-pending"), island: read("--cb-map-island"), darken: (parseFloat(read("--cb-folder-darken")) || 0) / 100 };
 }
 
 // Keeps the canvas's backing store at its CSS size times the pixel ratio and calls `onSize` after each change.
@@ -51,7 +58,7 @@ function paint(canvas: HTMLCanvasElement, scene: Omit<Scene, "fonts" | "width" |
   const ratio = canvas.width / Math.max(canvas.getBoundingClientRect().width, 1);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   const width = canvas.width / ratio;
-  drawScene(ctx, { ...scene, width, height: canvas.height / ratio, compact: width < PHONE, fonts: fontsOf(canvas) });
+  drawScene(ctx, { ...scene, width, height: canvas.height / ratio, compact: width < PHONE, fonts: fontsOf(canvas), ink: inkOf(canvas) });
 }
 
 type MapCanvasProps = {
@@ -178,6 +185,15 @@ export function MapCanvas(props: MapCanvasProps) {
     // `reveal` reads only refs; it runs when the chosen note changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.selectedId]);
+
+  // The system's light or dark flips the class on <html> (app/layout.tsx) first; the map then repaints in the new inks.
+  useEffect(() => {
+    const scheme = matchMedia("(prefers-color-scheme: light)");
+    scheme.addEventListener("change", draw);
+    return () => scheme.removeEventListener("change", draw);
+    // `draw` reads only refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useSized(ref, () => {
     if (!live.current.fitted) {

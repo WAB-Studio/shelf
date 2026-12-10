@@ -1,8 +1,12 @@
+/* A white card of rows, a lavender band of column names on top. */
 .table {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-bottom: 1px solid var(--rl-line);
+  overflow: hidden;
+  border: 1px solid var(--rl-card-line);
+  border-radius: 20px;
+  background: var(--rl-raised);
 }
 
 .head {
@@ -13,8 +17,13 @@
   display: block;
 }
 
+/* The day's name: Nunito in earth brown. */
 .day {
-  padding: var(--space-4) 0 var(--space-1);
+  padding: var(--space-4) var(--space-4) var(--space-1);
+  color: var(--rl-earth);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .row {
@@ -32,7 +41,25 @@
   column-gap: var(--space-3);
   align-items: center;
   min-height: 52px;
-  padding-block: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* The word: Nunito 18 in the heading ink. */
+.word {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--rl-heading);
+}
+
+.times,
+.time {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.time {
+  color: var(--rl-muted);
 }
 
 .cell {
@@ -42,7 +69,7 @@
 /* The desktop's cells sit a gutter in from the table's edge; what hangs under the line follows them. */
 @media (min-width: 1024px) {
   .extra {
-    padding-inline: var(--space-4);
+    padding-inline: 22px;
   }
 }
 
@@ -88,37 +115,40 @@
 }
 
 .cover:focus-visible::after {
-  outline: 2px solid var(--rl-accent);
+  outline: 3px solid var(--rl-accent);
   outline-offset: -2px;
   border-radius: 8px;
 }
 
 @media (min-width: 1024px) {
   .table {
-    --columns: 300px minmax(0, 1fr) 140px 80px 90px 44px;
+    --columns: minmax(0, 2.1fr) minmax(0, 2fr) 130px 90px 70px 48px;
   }
 
   .head {
     display: grid;
     grid-template-columns: var(--columns);
     column-gap: var(--space-4);
-    padding: 0 var(--space-4) 10px;
-    color: var(--rl-muted-quiet);
-    font-size: 11px;
+    align-items: center;
+    padding: 12px 22px;
+    background: var(--rl-tint-3);
+    color: var(--rl-muted);
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
   .day {
-    padding: 22px var(--space-4) var(--space-2);
+    padding: 14px 22px 6px;
   }
 
   .line {
+    box-sizing: border-box;
     grid-template-columns: var(--columns);
     grid-template-areas: none;
     column-gap: var(--space-4);
-    padding: 0 var(--space-4);
+    padding: 12px 22px;
   }
 
   .word,
@@ -139,6 +169,14 @@
   }
 
   .row:hover > .line {
-    background: var(--rl-raised);
+    background: var(--rl-tint-3);
   }
+}
+
+/* The day's label keeps the band's own type, not MetaLabel's capitals. Tripled to outrank it. */
+.day.day.day > * {
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
+  text-transform: none;
 }

@@ -4,10 +4,10 @@
   max-width: 560px;
   margin-inline: auto;
   aspect-ratio: 5 / 4;
-  border: 1px solid var(--rl-line);
-  border-radius: var(--radius-5);
+  border: 1px solid var(--rl-card-line);
+  border-radius: 28px;
   background: var(--rl-raised);
-  box-shadow: var(--rl-shadow);
+  box-shadow: var(--rl-shadow-card);
 }
 
 @media (min-width: 700px) {
@@ -20,12 +20,12 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 18px;
   min-height: 100%;
   padding: var(--space-5);
-  text-align: center;
+  text-align: start;
   animation: turn-in 320ms ease-out both;
 }
 
@@ -79,13 +79,11 @@
   .card {
     max-width: none;
     aspect-ratio: auto;
-    border-radius: 22px;
   }
 
   .face {
-    min-height: 360px;
-    padding: 56px 48px;
-    gap: 12px;
+    min-height: 0;
+    padding: 30px 36px;
   }
 }
 
@@ -94,4 +92,11 @@
     max-width: 620px;
     margin-inline: auto;
   }
+}
+
+/* The back's divider between the word and its answer: dashed lavender, as the board turns the card. */
+.face :global(.rt-Separator) {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--rl-border);
 }

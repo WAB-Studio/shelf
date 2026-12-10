@@ -163,7 +163,7 @@ function RosterCard({
   const isPending = member.userId === null && member.inviteEmail !== null;
 
   return (
-    <Card>
+    <Card size="3">
       <Flex align="center" gap="3">
         <Disc
           size={36}

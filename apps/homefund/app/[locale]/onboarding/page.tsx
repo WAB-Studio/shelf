@@ -47,7 +47,7 @@ export default async function OnboardingPage(
       <main>
         <OnboardingStepper current={1} />
         <Flex direction="column" gap="2">
-          <Heading size="7">{t("title")}</Heading>
+          <Heading size="8">{t("title")}</Heading>
           <Text color="gray">{t("subtitle")}</Text>
         </Flex>
         <CreateFundForm />

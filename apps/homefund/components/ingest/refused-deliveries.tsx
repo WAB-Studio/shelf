@@ -2,13 +2,17 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Card, Flex, Heading, RawText, Separator, Text } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
+
+import { Flex, RawText, Separator, Text } from "@/components/ui";
 import type { RefusedDeliveryRow } from "@/db/queries/ingest-review";
 import { TIME_ZONE } from "@/lib/locales";
 
+import styles from "./inbox-rows.module.css";
+
 /**
  * The messages the channel refused before any person saw them (RF-196), each with
- * why: nothing is lost, and nothing waits in the queue.
+ * why: nothing is lost, and nothing waits in the queue. Folded into one row until asked for.
  */
 export function RefusedDeliveries({ rows }: { rows: RefusedDeliveryRow[] }) {
   const t = useTranslations("ingest");
@@ -17,14 +21,15 @@ export function RefusedDeliveries({ rows }: { rows: RefusedDeliveryRow[] }) {
   if (rows.length === 0) return null;
 
   return (
-    <Card>
-      <Flex direction="column" gap="4">
-        <Flex direction="column" gap="1">
-          <Heading size="3">{t("refusedTitle")}</Heading>
-          <Text size="2" color="gray">
-            {t("refusedCount", { count: rows.length })}
-          </Text>
-        </Flex>
+    <details className={styles.fold}>
+      <summary className={styles.foldSummary}>
+        <span>{t("refusedSummary", { count: rows.length })}</span>
+        <ChevronDown size={16} aria-hidden className={styles.foldChevron} />
+      </summary>
+      <Flex direction="column" gap="4" className={styles.foldBody}>
+        <Text size="2" color="gray">
+          {t("refusedCount", { count: rows.length })}
+        </Text>
 
         {rows.map((row, index) => (
           <Flex key={row.id} direction="column" gap="1">
@@ -45,6 +50,6 @@ export function RefusedDeliveries({ rows }: { rows: RefusedDeliveryRow[] }) {
           </Flex>
         ))}
       </Flex>
-    </Card>
+    </details>
   );
 }

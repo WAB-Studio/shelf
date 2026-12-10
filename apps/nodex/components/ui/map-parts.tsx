@@ -105,9 +105,9 @@ export function MapCard({ label, closeLabel, onClose, children }: { label: strin
 
 // The folder in its colour; `pending` is the amber of a link no note answers.
 export function FolderChip({ folder, pending, children }: { folder?: string; pending?: boolean; children: ReactNode }) {
-  const colour = pending ? "#FCD34D" : folderColour(folder ?? "");
+  const colour = pending ? "var(--cb-map-pending)" : folderColour(folder ?? "");
   return (
-    <span className={styles.folderChip} data-pending={pending || undefined} style={{ color: colour, ["--chip" as string]: colour }}>
+    <span className={styles.folderChip} data-pending={pending || undefined} style={{ ["--chip" as string]: colour }}>
       <span className={styles.chipDot} />
       {children}
     </span>

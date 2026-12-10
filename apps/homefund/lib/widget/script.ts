@@ -9,7 +9,7 @@ var KEY = "homefund-widget-key";
 var CACHE = "homefund-widget-cache";
 var PRIVATE = "homefund-widget-private";
 
-var INK = Color.dynamic(new Color("#1f1d2b"), new Color("#f4f2ff"));
+var INK = Color.dynamic(new Color("#221f3d"), new Color("#ecebf5"));
 var GRAY = new Color("#8e8ea0");
 var RED = new Color("#e5484d");
 var AMBER = new Color("#f5a524");
@@ -133,7 +133,7 @@ function render(data, family, stale, hidden) {
     return widget;
   }
 
-  widget.backgroundColor = Color.dynamic(new Color("#ffffff"), new Color("#110c20"));
+  widget.backgroundColor = Color.dynamic(new Color("#f3f0f5"), new Color("#141322"));
   if (family === "small") {
     widget.setPadding(14, 14, 14, 14);
     text(widget, "HomeFund", 11, GRAY, true);

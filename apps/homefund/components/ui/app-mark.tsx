@@ -1,26 +1,18 @@
-import { PiggyBank } from "lucide-react";
-import { Flex } from "@radix-ui/themes";
+import Image from "next/image";
 
-// The app's logo tile: the violet rounded square with the lime piggy bank. Sized
-// from one prop so the login screen and any header share the same mark.
+// The app's logo tile: the ant on its lime square. Sized from one prop so the
+// login screen and any header share the same mark; decorative, the app's name
+// always sits beside it or in the page title.
 export function AppMark({ size = 60 }: { size?: number }) {
   return (
-    <Flex
-      align="center"
-      justify="center"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.3,
-        backgroundColor: "var(--accent-9)",
-      }}
-    >
-      <PiggyBank
-        size={size * 0.5}
-        color="var(--brand-lime)"
-        strokeWidth={1.9}
-        aria-hidden
-      />
-    </Flex>
+    <Image
+      src="/brand/homefund.svg"
+      alt=""
+      width={size}
+      height={size}
+      unoptimized
+      priority
+      style={{ display: "block", flexShrink: 0, borderRadius: size * 0.22 }}
+    />
   );
 }

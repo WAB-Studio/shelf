@@ -117,7 +117,7 @@
   container-type: inline-size;
   background-color: var(--brand-ink);
   border: 1px solid transparent;
-  border-radius: 20px;
+  border-radius: var(--hf-card-radius);
 }
 
 /* Lime on the ink: 14.31:1. */
@@ -136,9 +136,9 @@
 }
 
 
-/* Dark: the ink card would vanish into the ground, so it lifts to a violet
-   surface with its own border. */
+/* Dark: the ink card would vanish into the ground, so it lifts to the raised
+   indigo surface with its own border. */
 :global(.dark) .card[data-featured] {
-  background-color: #2a1a5e;
-  border-color: #4b3a8f;
+  background-color: var(--hf-card-raised);
+  border-color: var(--hf-line-strong);
 }

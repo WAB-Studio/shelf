@@ -48,7 +48,7 @@ export default async function OnboardingAccountsPage(
       <main>
         <OnboardingStepper current={2} />
         <Flex direction="column" gap="2">
-          <Heading size="7">{t("title")}</Heading>
+          <Heading size="8">{t("title")}</Heading>
           <Text color="gray">{t("subtitle")}</Text>
         </Flex>
         <OnboardingAccountsStep accounts={accounts} groupName={group.name} />

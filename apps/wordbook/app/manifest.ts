@@ -13,10 +13,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     description: t("description"),
     start_url: "/",
     display: "standalone",
-    // Matches app/theme.css (docs/wordbook/DESIGN.md «Gris frío y azul»): the launch splash reads the
-    // dark ground and the status bar the blue accent, as the app itself does.
-    background_color: "#121418",
-    theme_color: "#2d5ba8",
+    // Matches app/theme.css (the lavender and forest green redesign): the launch splash reads the
+    // dark ground and the status bar the green accent, as the app itself does.
+    background_color: "#161513",
+    theme_color: "#2f6b45",
     lang: "es",
     icons: [
       {

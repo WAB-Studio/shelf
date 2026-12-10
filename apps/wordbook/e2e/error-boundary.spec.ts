@@ -100,7 +100,7 @@ test("a corrupt row crashes /registro, and the bar stays reachable", async ({ pa
   expect(await page.evaluate(() => (window as unknown as { __probe?: string }).__probe)).toBe("still-here");
 });
 
-test("the sidebar stays too, past 1024px", async ({ page }) => {
+test("the header stays too, past 1024px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await seedCorruptRow(page);

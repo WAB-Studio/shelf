@@ -5,14 +5,14 @@ import { folderColour, ROOT_COLOUR } from "./theme";
 
 test("the named folders and the root keep their colours", () => {
   assert.equal(folderColour(""), ROOT_COLOUR);
-  assert.equal(folderColour("Equipos"), "#5EEAD4");
-  assert.equal(folderColour("Personal"), "#7DB2FF");
-  assert.equal(folderColour("Compras"), "#FDBA74");
-  assert.equal(folderColour("Diario"), "#C4B5FD");
-  assert.equal(folderColour("Ideas"), "#F9A8D4");
-  assert.equal(folderColour("Proyectos"), "#86EFAC");
-  assert.equal(folderColour("Finanzas"), "#FDE047");
-  assert.equal(folderColour("Trabajo"), "#67E8F9");
+  assert.equal(folderColour("Equipos"), "#8FBFA9");
+  assert.equal(folderColour("Personal"), "#9DB4D6");
+  assert.equal(folderColour("Compras"), "#D9B98A");
+  assert.equal(folderColour("Diario"), "#B6A9D6");
+  assert.equal(folderColour("Ideas"), "#D6A9C2");
+  assert.equal(folderColour("Proyectos"), "#A3C79A");
+  assert.equal(folderColour("Finanzas"), "#D6CB8F");
+  assert.equal(folderColour("Trabajo"), "#A9C0C6");
 });
 
 test("any other folder takes an extra colour fixed by its name alone", () => {
@@ -23,7 +23,7 @@ test("any other folder takes an extra colour fixed by its name alone", () => {
 });
 
 test("a subfolder wears its top folder's colour", () => {
-  assert.equal(folderColour("Compras/Teclado"), "#FDBA74");
+  assert.equal(folderColour("Compras/Teclado"), "#D9B98A");
   assert.equal(folderColour("Viajes/Japón"), folderColour("Viajes"));
 });
 

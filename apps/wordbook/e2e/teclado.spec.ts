@@ -58,7 +58,7 @@ test("the served page asks for a layout viewport that resizes under the keyboard
   expect(content).toContain("interactive-widget=resizes-content");
 });
 
-test("with nothing mocked, the bar sits exactly where it does today, bar and sidebar alike", async ({
+test("with nothing mocked, the bar sits exactly where it does today, bar and header alike", async ({
   page,
 }) => {
   await deleteTranslator(page);
@@ -74,15 +74,14 @@ test("with nothing mocked, the bar sits exactly where it does today, bar and sid
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await afterFrames(page);
-  const sidebarBox = await navBox(page);
-  // docs/wordbook/DESIGN.md "Viewport": the 240px band, full height — the
-  // desktop rule sets `inset-block: 0` outright and never reads the
+  const headerBox = await navBox(page);
+  // docs/wordbook/DESIGN.md (2026-12-10): the 64px header across the top —
+  // the desktop rule sets `inset-block: 0 auto` outright and never reads the
   // variable at all, mocked or not.
-  expect(sidebarBox.x).toBe(0);
-  expect(sidebarBox.width).toBeGreaterThan(238);
-  expect(sidebarBox.width).toBeLessThan(242);
-  expect(sidebarBox.y).toBe(0);
-  expect(sidebarBox.height).toBe(800);
+  expect(headerBox.x).toBe(0);
+  expect(headerBox.y).toBe(0);
+  expect(headerBox.width).toBe(1280);
+  expect(headerBox.height).toBe(64);
 });
 
 test("an open keyboard the browser does not resize the layout for still clears the bar off the keys", async ({

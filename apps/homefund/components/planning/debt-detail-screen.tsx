@@ -308,7 +308,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
   const tiles = isLoan ? (loanNextTile === null ? (paymentTile === null ? [] : [paymentTile]) : [loanNextTile]) : cardTiles;
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader
         title={account.name}
         meta={
@@ -363,7 +363,7 @@ export function DebtDetailScreen({ data }: { data: DebtDetailData }) {
       {isLoan && schedule !== null && <LoanScheduleSection schedule={schedule} currency={currency} />}
       {isLoan && schedule === null && (
         <Flex direction="column" gap="1" px={{ initial: "0", md: "6" }}>
-          <Heading as="h2" size="3">
+          <Heading as="h2" size="4">
             {tSchedule("title")}
           </Heading>
           <Text size="2" color="gray">
@@ -496,7 +496,7 @@ function SettlementSection({
   return (
     <>
       <Flex direction="column" px={{ initial: "0", md: "6" }}>
-        <Heading as="h2" size="3">
+        <Heading as="h2" size="4">
           {t("title")}
         </Heading>
       </Flex>

@@ -33,7 +33,7 @@
 
 .row:hover,
 .active {
-  background: var(--rl-sidebar);
+  background: var(--rl-tint-3);
 }
 
 .text {

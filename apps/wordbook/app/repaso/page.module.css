@@ -1,0 +1,23 @@
+/* The board's two columns from 1024px: the card, and the feathers beside it, level with the card's top. */
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.main {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .side {
+    padding-top: 58px;
+  }
+}

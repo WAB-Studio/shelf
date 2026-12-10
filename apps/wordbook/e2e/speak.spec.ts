@@ -168,7 +168,7 @@ test("RL-26: pressing the speak control fires no network request of its own", as
   expect(decoration.length).toBeLessThanOrEqual(2);
 });
 
-test("RL-26 at 360px, dark: 44px tap target, accent glyph #8db4f2", async ({ page }) => {
+test("RL-26 at 360px, dark: 44px tap target, accent glyph #8fcfa6", async ({ page }) => {
   await deleteTranslator(page);
   await captureSpeech(page);
   await page.setViewportSize({ width: 360, height: 740 });
@@ -186,10 +186,10 @@ test("RL-26 at 360px, dark: 44px tap target, accent glyph #8db4f2", async ({ pag
   expect(Math.round(box!.height)).toBe(44);
 
   const colour = await speakButton.evaluate((el) => getComputedStyle(el).color);
-  expect(colour).toBe("rgb(141, 180, 242)");
+  expect(colour).toBe("rgb(143, 207, 166)");
 });
 
-test("RL-26 at 1280px, light: 44px tap target, accent glyph #2d5ba8", async ({ page }) => {
+test("RL-26 at 1280px, light: 44px tap target, accent glyph #2f6b45", async ({ page }) => {
   await deleteTranslator(page);
   await captureSpeech(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -207,5 +207,5 @@ test("RL-26 at 1280px, light: 44px tap target, accent glyph #2d5ba8", async ({ p
   expect(Math.round(box!.height)).toBe(44);
 
   const colour = await speakButton.evaluate((el) => getComputedStyle(el).color);
-  expect(colour).toBe("rgb(45, 91, 168)");
+  expect(colour).toBe("rgb(47, 107, 69)");
 });

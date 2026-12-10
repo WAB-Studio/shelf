@@ -182,12 +182,12 @@ export function DataScreen({
     : [];
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader title={t("screen.title")} />
 
-      <Card size="2">
+      <Card size="3">
         <Flex direction="column" gap="3">
-          <Heading as="h2" size="3">{t("screen.exportHeading")}</Heading>
+          <Heading as="h2" size="4">{t("screen.exportHeading")}</Heading>
 
           <Flex>
             <Button asChild>
@@ -249,9 +249,9 @@ export function DataScreen({
         </Flex>
       </Card>
 
-      <Card size="2">
+      <Card size="3">
         <Flex direction="column" gap="3">
-          <Heading as="h2" size="3">{t("screen.templateHeading")}</Heading>
+          <Heading as="h2" size="4">{t("screen.templateHeading")}</Heading>
           <Text size="2" color="gray">
             {t("screen.templateDescription")}
           </Text>
@@ -264,9 +264,9 @@ export function DataScreen({
         </Flex>
       </Card>
 
-      <Card size="2">
+      <Card size="3">
         <Flex direction="column" gap="4">
-          <Heading as="h2" size="3">{t("screen.importHeading")}</Heading>
+          <Heading as="h2" size="4">{t("screen.importHeading")}</Heading>
           <Text size="2" color="gray">
             {t("screen.importDescription")}
           </Text>

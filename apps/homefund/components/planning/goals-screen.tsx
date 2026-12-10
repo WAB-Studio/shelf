@@ -206,7 +206,7 @@ export function GoalsScreen({
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader
         figureFirst
         title={t("title")}
@@ -384,7 +384,7 @@ function GoalCard({
       : format.dateTime(civilDateToDate(goal.targetDate), { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <Card>
+    <Card size="3">
       <Flex direction="column" gap="3">
         <Flex align="center" gap="3">
           <Flex direction="column" flexGrow="1" minWidth="0">

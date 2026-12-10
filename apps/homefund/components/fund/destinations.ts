@@ -58,8 +58,8 @@ export type Destination = {
 // daily, so it holds a tab and its count; Planeación and Reportes lead the settings sheet.
 export const TAB_KEYS = ["home", "movements", "inbox"] as const;
 
-// The sidebar's own list, in the order the desktop design fixes.
-// Planeación opens in place: a laptop has the height to offer its screens directly.
+// The desktop header's pills, in the order the desktop design fixes.
+// Planeación opens in place: a laptop has the width to offer its screens directly.
 export const PRIMARY_KEYS = [
   "home",
   "movements",
@@ -71,8 +71,7 @@ export const PRIMARY_KEYS = [
   "inbox",
 ] as const;
 
-// Planeación's own four, in the order the sidebar and `PlanningSubNav`'s chips
-// both keep.
+// Planeación's own four, in the order the header keeps.
 export const PLANNING_KEYS = [
   "budgets",
   "goals",
@@ -80,29 +79,26 @@ export const PLANNING_KEYS = [
   "debts",
 ] as const;
 
-// What the sidebar keeps under its rule, above the Ajustes row: the three lists a
-// person keeps up. The rest lives in the Ajustes sheet.
-export const SIDEBAR_SECONDARY_KEYS = ["accounts", "categories", "labels"] as const;
+// The header's «Más» menu: the three lists a person keeps up. The rest lives in
+// the Ajustes sheet.
+export const MORE_KEYS = ["accounts", "categories", "labels"] as const;
 
-// The Ajustes sheet. The phone has no rail, so its sheet leads with Planeación's
-// four and Reportes, then the lists; the sidebar's sheet holds only what the rail
-// leaves out.
+// The Ajustes sheet. The phone has no header pills, so its sheet leads with
+// Planeación's four and Reportes, then the lists; the header's sheet holds only
+// what the pills and «Más» leave out.
 export const SHEET_KEYS = {
   phone: {
     lead: ["budgets", "goals", "upcoming", "debts", "reports"],
     rest: ["accounts", "categories", "labels", "members", "createFund", "webhooks", "recipients", "data"],
   },
-  sidebar: {
+  header: {
     lead: [],
     rest: ["members", "createFund", "webhooks", "recipients", "data"],
   },
 } as const satisfies Record<string, { lead: readonly DestinationKey[]; rest: readonly DestinationKey[] }>;
 
-/**
- * The fund's own settings sit outside the catalogue: on a laptop the chevron beside
- * the fund name reaches them. Only the phone, which has no rail, leads its sheet with
- * this row (`FUND_SETTINGS`).
- */
+// The fund's own settings sit outside the catalogue: both Ajustes sheets lead
+// with this row (`FUND_SETTINGS`).
 export const GROUP_SETTINGS_HREF = "/settings/group";
 
 export const FUND_SETTINGS = {
@@ -111,9 +107,9 @@ export const FUND_SETTINGS = {
   icon: Settings,
 } as const;
 
-// Every path under /settings the sidebar names itself; any other one lights Ajustes.
-export function isSidebarSettingsPath(pathname: string): boolean {
-  return SIDEBAR_SECONDARY_KEYS.some((key) => isCurrent(pathname, CATALOGUE[key].href));
+// Every path under /settings the «Más» menu names; any other one lights Ajustes.
+export function isMorePath(pathname: string): boolean {
+  return MORE_KEYS.some((key) => isCurrent(pathname, CATALOGUE[key].href));
 }
 
 // One group per user with no switching (RF-55), so every destination is a fixed

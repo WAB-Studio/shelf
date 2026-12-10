@@ -35,13 +35,13 @@ const NO_VALUE = "—";
 // give up what it and the gaps take, so the debt's own track keeps its width.
 const WIDTHS = {
   debt: "minmax(0, 1fr)",
-  availableCredit: "112px",
-  monthlyInterest: "92px",
-  minimum: "96px",
-  cutOff: "64px",
-  dueDate: "68px",
+  availableCredit: "130px",
+  monthlyInterest: "110px",
+  minimum: "230px",
+  cutOff: "76px",
+  dueDate: "80px",
   owed: "196px",
-  menu: "36px",
+  menu: "52px",
 } as const;
 
 // Every figure is end-aligned against the next column's start, so the gap is

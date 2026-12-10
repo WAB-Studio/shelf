@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MoreHorizontal, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -23,6 +23,9 @@ import {
   Menu,
   MetaLabel,
   Segments,
+  Chip,
+  Card,
+  LeadRow,
   Separator,
   Skeleton,
   Table,
@@ -234,9 +237,7 @@ const StudyRowItem = memo(function StudyRowItem({
       </Table.Cell>
       <Table.Cell column="state">
         {learning ? (
-          <Text size="2" accent>
-            {t("study.stateLearning")}
-          </Text>
+          <Chip>{t("study.stateLearning")}</Chip>
         ) : (
           <Text size="2" muted="quietest">
             {t("study.stateNone")}
@@ -280,7 +281,9 @@ function StudySkeleton() {
   );
 }
 
-export function HistoryList() {
+// `head` (the title and the record's actions) and `aside` (the way into the review) share the lead
+// card row with the filter, as the Registro board draws them.
+export function HistoryList({ head, aside }: { head?: ReactNode; aside?: ReactNode }) {
   const t = useTranslations("log");
   const router = useRouter();
   // The text lives in the URL so the back link from a word finds it; the
@@ -446,12 +449,28 @@ export function HistoryList() {
     [remove],
   );
 
+  function framed(controls: ReactNode, body: ReactNode) {
+    return (
+      <Flex direction="column" gap="6">
+        <LeadRow aside={aside}>
+          <Card>
+            <Flex direction="column" gap="4">
+              {head}
+              {controls}
+            </Flex>
+          </Card>
+        </LeadRow>
+        {body}
+      </Flex>
+    );
+  }
+
   if (state.kind === "loading") {
-    return <StudySkeleton />;
+    return framed(null, <StudySkeleton />);
   }
 
   if (state.kind === "empty") {
-    return (
+    return framed(null, (
       <Flex direction="column" gap="3" align="start">
         <Text size="4" weight="bold">
           {t("study.emptyTitle")}
@@ -463,14 +482,14 @@ export function HistoryList() {
           {t("study.emptyAction")}
         </Button>
       </Flex>
-    );
+    ));
   }
 
   if (state.kind === "failed") {
     // No red in this palette (docs/wordbook/DESIGN.md "Failure"): a hairline
     // sets the break off, full-weight ink says it, the accent lives in
     // retry — the same treatment as install-status.tsx and phrase-answer.tsx.
-    return (
+    return framed(null, (
       <Flex direction="column" gap="3" align="start">
         <Separator size="4" />
         <Text size="2" weight="bold">
@@ -489,7 +508,7 @@ export function HistoryList() {
           {t("study.failedAction")}
         </Button>
       </Flex>
-    );
+    ));
   }
 
   const filtering = query.trim() !== "";
@@ -508,16 +527,16 @@ export function HistoryList() {
     );
   }
 
-  return (
-    <Flex direction="column" gap="5">
+  return framed(
       <Flex direction="column" gap="3">
-        <Flex align="center" gap="4" wrap="wrap">
+        <Flex direction="column" gap="4">
           <TextField.Root
             ref={filterField}
             size="3"
             value={query}
             onChange={(event) => change(event.target.value)}
-            filter
+            pill
+            edge
             aria-label={t("study.filterLabel")}
             placeholder={t("study.filterPlaceholder")}
             autoCapitalize="none"
@@ -561,9 +580,9 @@ export function HistoryList() {
             {t("study.filterCount", { shown: visible.length, total: state.totalWords, kind })}
           </Text>
         )}
-      </Flex>
+      </Flex>,
 
-      {visible.length === 0 ? (
+      visible.length === 0 ? (
         <Text size="2" muted>
           {filtering ? t("study.filterNone", { query: query.trim(), kind }) : t("study.segmentNone")}
         </Text>
@@ -610,13 +629,12 @@ export function HistoryList() {
           </Table.Root>
           {visible.length > shownRows && (
             <Flex justify="center">
-              <Button size="3" variant="soft" onClick={() => setShownRows(shownRows + PAGE_ROWS)}>
+              <Button size="3" variant="outline" heavy onClick={() => setShownRows(shownRows + PAGE_ROWS)}>
                 {t("study.more", { count: visible.length - shownRows })}
               </Button>
             </Flex>
           )}
         </Flex>
-      )}
-    </Flex>
+      ),
   );
 }

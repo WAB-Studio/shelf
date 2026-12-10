@@ -151,7 +151,7 @@ test("the person picks the days in Ajustes and the choice is kept", async ({ con
   try {
     await signInAs(context, session);
     await page.goto("/es");
-    // RF-356: the choice lives in the Ajustes sheet, which both the sidebar's row and the phone's tab open.
+    // RF-356: the choice lives in the Ajustes sheet, which both the header's Ajustes button and the phone's tab open.
     await page.getByRole("button", { name: es.nav.settings, exact: true }).filter({ visible: true }).click();
 
     const select = page.getByRole("dialog").getByRole("combobox", { name: es.session.label });

@@ -107,7 +107,7 @@ export function MembersScreen({
       {/* The laptop's band and table, and the phone's header, tabs and cards:
           exactly one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
-        <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
           <ScreenHeader
             title={t("title")}
             meta={t("listMeta", { count: members.length })}
@@ -158,7 +158,7 @@ export function MembersScreen({
       </Box>
 
       <Box display={{ initial: "block", lg: "none" }}>
-        <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
           {/* Add would create an active member, so the archived tab offers none; RF-100 keeps it from anyone but the leader. */}
           <ScreenHeader
             title={t("title")}
@@ -199,7 +199,7 @@ export function MembersScreen({
                 const hasMenu = member.archivedAt ? canManage : canEdit;
 
                 return (
-                  <Card key={member.id} size="2">
+                  <Card key={member.id} size="3">
                     <Flex justify="between" align="center" gap="3">
                       <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
                         <Flex align="center" gap="2" wrap="wrap">

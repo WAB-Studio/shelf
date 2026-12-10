@@ -1,15 +1,23 @@
-/* docs/wordbook/DESIGN.md: 11px / 600 / 0.12em / uppercase / accent — a plain
-   label, not a chip. Doubled to outrank `.rt-Text:where(.rt-r-size-N)`. */
+/* The part of speech: a leaf-green chip, as the review card draws it. Doubled to outrank
+   `.rt-Text:where(.rt-r-size-N)`. */
 .label.label {
-  font-size: 11px;
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--rl-leaf);
+  color: var(--rl-leaf-ink);
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--rl-accent);
+  letter-spacing: 0;
 }
 
-/* docs/wordbook/DESIGN.md "PalabraConFlexion": the offer label's own colour —
-   apagado, never the accent, so it reads as a pointer and not a category. */
+/* docs/wordbook/DESIGN.md "PalabraConFlexion": the offer label stays plain muted text, never a chip,
+   so it reads as a pointer and not a category. */
 .muted.muted {
+  padding: 0;
+  background: none;
   color: var(--rl-muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }

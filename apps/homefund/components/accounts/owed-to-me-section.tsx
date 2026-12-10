@@ -90,7 +90,7 @@ export function OwedToMeSection({ owed }: { owed: OwedCurrency[] }) {
             {t("sectionTitle")}
           </Text>
           {people.map((person) => (
-            <Card key={person.key}>
+            <Card key={person.key} size="3">
               <Flex justify="between" align="start" gap="3">
                 <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
                   <Text weight="medium">{person.name}</Text>

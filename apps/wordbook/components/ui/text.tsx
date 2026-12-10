@@ -3,10 +3,10 @@ import { Text as ThemesText, type TextProps } from "@radix-ui/themes";
 import styles from "./text.module.css";
 
 // The one door onto Radix Themes' Text, so a headword's translation or
-// definition can opt into Fraunces without a screen writing its own class
+// definition can opt into Nunito without a screen writing its own class
 // (docs/wordbook/DESIGN.md "Type").
 type SerifProps = {
-  // Sets the family to Fraunces, the app's one serif; the size and weight stay whatever `size`
+  // Sets the family to Nunito, the display face; the size and weight stay whatever `size`
   // and `weight` already say.
   serif?: boolean;
   // `translation`: 21px / 1.5, a translation line. `breakTitle`/`breakBody`:
@@ -22,7 +22,7 @@ type SerifProps = {
   // Radix step. `generatedMark`: the small «GENERADA» pill beside the
   // generated label — bordered, never a coloured badge
   // (docs/wordbook/DESIGN.md "Metadata labels"). `lead`: the entry's main
-  // translation, Fraunces 30px. `pendingHint`: the one line
+  // translation, Nunito 32px. `pendingHint`: the one line
   // `PalabraGenerandoOscuroMovil` draws while the network is still out,
   // 14px italic — the translation above is already whole and this line
   // only holds the block's place.

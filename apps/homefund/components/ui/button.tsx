@@ -30,12 +30,11 @@ function withTap(tap: boolean, className: string | undefined): string | undefine
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps & TapProp>(
-  function Button({ tap = true, grow, inline, className, style, radius = "full", ...props }, ref) {
-    // Pill-shaped by default: the brand's button (DESIGN.md «Violeta y lima»).
+  function Button({ tap = true, grow, inline, className, style, ...props }, ref) {
+    // The theme's control radius (10px) unless a caller asks for a pill.
     return (
       <ThemesButton
         ref={ref}
-        radius={radius}
         {...props}
         style={grow ? { flex: 1, ...style } : style}
         className={inline ? (className ? `${styles.inline} ${className}` : styles.inline) : withTap(tap, className)}
@@ -45,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps & TapProp>(
 );
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps & TapProp>(
-  function IconButton({ tap = true, className, radius = "full", ...props }, ref) {
-    return <ThemesIconButton ref={ref} radius={radius} {...props} className={withTap(tap, className)} />;
+  function IconButton({ tap = true, className, ...props }, ref) {
+    return <ThemesIconButton ref={ref} {...props} className={withTap(tap, className)} />;
   },
 );

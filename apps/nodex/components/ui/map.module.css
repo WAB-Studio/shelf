@@ -75,9 +75,11 @@
   gap: 10px;
   padding: 0 16px;
   border: 1px solid var(--cb-panel-edge);
-  border-radius: 23px;
-  background: rgba(23, 29, 38, 0.85);
-  color: var(--cb-muted);
+  border-color: var(--cb-input-edge);
+  border-radius: 14px;
+  background: var(--cb-input);
+  box-shadow: 0 6px 18px var(--cb-shadow);
+  color: var(--cb-accent);
 }
 
 .searchInput {
@@ -103,8 +105,9 @@
   padding: 6px;
   list-style: none;
   border: 1px solid var(--cb-panel-edge);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--cb-panel);
+  box-shadow: 0 8px 24px var(--cb-shadow);
 }
 
 .result {
@@ -147,8 +150,9 @@
   flex-direction: column;
   gap: 10px;
   border: 1px solid var(--cb-panel-edge);
-  border-radius: 20px;
-  background: rgba(19, 25, 34, 0.95);
+  border-radius: 18px;
+  background: var(--cb-panel);
+  box-shadow: 0 8px 24px var(--cb-shadow);
 }
 
 .grip {
@@ -182,27 +186,29 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  gap: 8px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--cb-folder-bg);
+  color: var(--cb-folder-ink);
   font-size: 12px;
 }
 
 .chipDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .cardTitle,
 .cardTitlePending {
   margin: 0;
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-display), serif;
   font-size: 21px;
   line-height: 26px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--cb-ink);
 }
@@ -214,7 +220,7 @@
 .lead {
   margin: 0;
   display: none;
-  color: #b4bccb;
+  color: var(--cb-muted);
   line-height: 22px;
   white-space: pre-line;
 }
@@ -240,10 +246,10 @@
   white-space: nowrap;
   min-height: 32px;
   padding: 6px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--cb-raised);
-  color: var(--cb-ink);
+  border: 1px solid var(--cb-input-edge);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--cb-body);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -279,8 +285,13 @@
 }
 
 @media (min-width: 700px) {
+  /* Under the 64 px header. */
+  .stage {
+    top: 64px;
+  }
+
   .top {
-    left: 104px;
+    left: 32px;
     right: 104px;
     top: 22px;
   }
@@ -297,11 +308,10 @@
     top: 96px;
     bottom: auto;
     width: 340px;
-    max-height: calc(100dvh - 308px);
-    padding: 24px;
+    max-height: calc(100dvh - 372px);
+    padding: 22px;
     gap: 14px;
-    border-radius: 20px;
-    background: var(--cb-panel);
+    border-radius: 18px;
   }
 
   .grip {
@@ -325,7 +335,7 @@
 
   .bottom {
     top: auto;
-    left: 104px;
+    left: 32px;
     right: 32px;
     bottom: 28px;
   }

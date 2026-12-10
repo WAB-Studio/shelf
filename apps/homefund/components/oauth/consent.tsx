@@ -28,7 +28,7 @@ export function Consent({ client, email, request }: { client: string; email: str
         <Flex direction="column" gap="4" width="100%" maxWidth="28rem">
           <AppMark size={56} />
           <Flex direction="column" gap="2">
-            <Heading size="6">{t("heading", { client })}</Heading>
+            <Heading size="8">{t("heading", { client })}</Heading>
             <Text color="gray">
               {t.rich("returnsTo", {
                 address: returnHost(request.redirect_uri),
@@ -36,7 +36,7 @@ export function Consent({ client, email, request }: { client: string; email: str
               })}
             </Text>
           </Flex>
-          <Card>
+          <Card size="3">
             <Flex direction="column" gap="2">
               <Text weight="medium">{t("mayLabel")}</Text>
               {MAY.map((key) => (

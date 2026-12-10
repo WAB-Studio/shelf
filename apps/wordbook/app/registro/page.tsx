@@ -23,21 +23,21 @@ export default async function RecordPage() {
     <Page measure="table">
       <SyncOnOpen />
       <SyncOnDelete />
-      <Flex direction="column" gap="5">
-        <Flex justify="between" align="start" gap="3" wrap="wrap">
-          <PageTitle>{t("title")}</PageTitle>
-          <Flex gap="3" align="start" wrap="wrap">
-            <DownloadMenu />
-            {/* RL-68: the review draws its words from this record. */}
-            <ReviewLink />
-          </Flex>
-        </Flex>
-
-        {/* The question «Vaciar el registro» opens, under the header it was asked from. */}
-        <ClearPanel hasReader={reader !== null} />
-
-        <HistoryList />
-      </Flex>
+      {/* The board's lead: the title, the record's actions and its filter on one card, the parrot's way
+          into the review beside it (RL-68: the review draws its words from this record). */}
+      <HistoryList
+        head={
+          <>
+            <Flex justify="between" align="start" gap="3" wrap="wrap">
+              <PageTitle>{t("title")}</PageTitle>
+              <DownloadMenu />
+            </Flex>
+            {/* The question «Vaciar el registro» opens, under the header it was asked from. */}
+            <ClearPanel hasReader={reader !== null} />
+          </>
+        }
+        aside={<ReviewLink />}
+      />
     </Page>
   );
 }

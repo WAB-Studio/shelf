@@ -95,6 +95,8 @@ test("lists both movements, narrows to one by kind and restores them on clear", 
   // The kind the control names is derived from the accounts the movement
   // carries — never stored, never chosen (RF-19).
   if (desktop) {
+    // The filters sit folded behind «Filtros · N» (the redesign); only the search shows.
+    await page.getByRole("button", { name: transactions.filtersCount.replace("{count}", "0"), exact: true }).click();
     await page.getByLabel(transactions.typeLabel, { exact: true }).click();
     await page
       .getByRole("option", { name: transactions.filterIncome, exact: true })

@@ -65,7 +65,7 @@ export default async function WelcomePage(
           />
         </Disc>
 
-        <Heading size="6" align="center">
+        <Heading size="8" align="center">
           {t("title", { fund: group.name })}
         </Heading>
 

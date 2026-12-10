@@ -1,0 +1,121 @@
+/* The desktop header of the boards: 64px, full width, a line under it, pinned
+   while the page scrolls under it (the root column grows with its content, so
+   the sticky box never runs out of parent). Colours and radii come from the
+   theme's `--hf-*` tokens (app/theme.css). Below Radix's `sm` breakpoint the
+   bottom bar owns navigation. */
+.header {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .header {
+    display: flex;
+  }
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  align-items: center;
+  gap: 20px;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--hf-line);
+  background-color: var(--hf-page);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  color: var(--hf-text);
+  text-decoration: none;
+}
+
+.brandName {
+  font-family: var(--heading-font-family);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The pills scroll sideways on a narrow window rather than wrap the header. */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--hf-control-radius);
+  background: none;
+  color: var(--hf-soft);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background-color: var(--gray-a3);
+  color: var(--hf-text);
+}
+
+.pill[data-current],
+.pill[data-current]:hover {
+  background-color: var(--hf-lime);
+  color: var(--hf-on-lime);
+  font-weight: 600;
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--hf-lime-text);
+  outline-offset: 2px;
+}
+
+/* The Bandeja count: amber, in the figures face. */
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--amber-a4);
+  color: var(--hf-amber);
+  font-family: var(--code-font-family);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pill[data-current] .count {
+  background-color: var(--hf-on-lime);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.actions > :first-child {
+  margin-right: 8px;
+}

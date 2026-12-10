@@ -138,7 +138,7 @@ test("all three routes still draw the bar at 360px, with no horizontal overflow"
     const viewport = page.viewportSize();
     expect(box).not.toBeNull();
     expect(viewport).not.toBeNull();
-    // The bar, not the sidebar: it sits in the viewport's lower half.
+    // The bar, not the header: it sits in the viewport's lower half.
     expect(box!.y).toBeGreaterThan(viewport!.height / 2);
 
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -219,8 +219,8 @@ test("returning through the bar does not record the restored query again", async
 
 // RNL-03 / docs/wordbook/DESIGN.md "Viewport": the bar's labels are 11px / 600 /
 // 0.12em / uppercase and read as one even run of letters at both widths — the
-// bar at 360 and the side rail at 1280 draw the same `<span>`.
-// The bar's labels; the sidebar from 1024px sets its own, tested below.
+// bar at 360 and the header at 1280 draw the same `<span>`.
+// The bar's labels; the header from 1024px sets its own, tested below.
 const LABEL_WIDTHS = [360] as const;
 
 type LabelMeasure = {
@@ -240,11 +240,13 @@ type LabelMeasure = {
 
 async function measureLabels(page: import("@playwright/test").Page): Promise<LabelMeasure[]> {
   return page.evaluate(async () => {
-    await document.fonts.load('600 11px "IBM Plex Sans"');
     await document.fonts.ready;
     const nav = document.querySelector("nav");
     if (!nav) throw new Error("no nav");
-    const labels = [...nav.querySelectorAll("a span")].filter((span) => span.children.length === 0 && span.textContent);
+    // Drawn labels only: the header's «Todas las apps» is in the tree but not drawn on the bar.
+    const labels = [...nav.querySelectorAll("a span")].filter(
+      (span) => span.children.length === 0 && span.textContent && span.getClientRects().length > 0,
+    );
     return labels.map((label) => {
       const style = getComputedStyle(label);
       const spacing = parseFloat(style.letterSpacing) || 0;
@@ -339,22 +341,27 @@ for (const width of LABEL_WIDTHS) {
   });
 }
 
-test("the sidebar's labels read as 15px sentence-case words and its rows keep 44px", async ({ page }) => {
+test("the header's labels read as 14px sentence-case words, Todas las apps among them, and its controls keep 44px", async ({ page }) => {
   await page.addInitScript(() => {
     delete (window as unknown as { Translator?: unknown }).Translator;
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/registro");
   await drawn(page);
-  for (const label of await measureLabels(page)) {
-    expect(label.fontSize, label.text).toBe("15px");
+  const labels = await measureLabels(page);
+  expect(labels.map((label) => label.text)).toEqual([messages.nav.search, messages.nav.log, messages.nav.account, messages.nav.nexus]);
+  for (const label of labels) {
+    expect(label.fontSize, label.text).toBe("14px");
     expect(label.textTransform, label.text).toBe("none");
     expect(label.lineTops, label.text).toHaveLength(1);
   }
   for (const link of await page.getByRole("navigation", { name: messages.nav.label }).getByRole("link").all()) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  const theme = await page.getByRole("radiogroup", { name: messages.theme.label }).boundingBox();
+  const navBox = await page.getByRole("navigation", { name: messages.nav.label }).boundingBox();
+  expect(navBox!.y).toBe(0);
+  expect(navBox!.height).toBe(64);
+  const theme = await page.getByRole("button", { name: messages.theme.toDark }).or(page.getByRole("button", { name: messages.theme.toLight })).boundingBox();
   expect(theme!.height).toBeGreaterThanOrEqual(44);
 });
 

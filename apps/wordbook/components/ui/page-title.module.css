@@ -1,15 +1,15 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1.12;
-  color: var(--rl-ink);
+  color: var(--rl-heading);
   overflow-wrap: anywhere;
 }
 
 /* The session screens' own title, a step under the 40px of a list. */
 .compact.compact {
-  font-size: 32px;
+  font-size: 28px;
 }
