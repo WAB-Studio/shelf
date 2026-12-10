@@ -235,6 +235,7 @@
     "nexus": "Todas las apps",
     "quickEntry": "Anotar un gasto",
     "record": "Registrar",
+    "more": "Más",
     "pending": "{count, plural, one {# pendiente} other {# pendientes}}",
     "members": "Miembros",
     "accounts": "Cuentas",

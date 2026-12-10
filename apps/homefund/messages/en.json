@@ -235,6 +235,7 @@
     "nexus": "All apps",
     "quickEntry": "Record a movement",
     "record": "Record",
+    "more": "More",
     "pending": "{count, plural, one {# waiting} other {# waiting}}",
     "members": "Members",
     "accounts": "Accounts",

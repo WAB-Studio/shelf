@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { AppSidebar } from "@/components/fund/app-sidebar";
+import { AppHeader } from "@/components/fund/app-header";
 import { InstallHint } from "@/components/fund/install-hint";
 import { PrivacyToggle } from "@/components/fund/privacy-toggle";
 import { AppTabs } from "@/components/fund/app-tabs";
@@ -41,7 +41,7 @@ function routeOf(pathname: string, locale: string): string {
  * under it inherits it without a second check. There is no fund to switch (RF-55):
  * the caller's optional group is resolved once here and named in the shell.
  *
- * The sidebar owns navigation from `sm` up and the bottom bar owns it below; the
+ * The header owns navigation from `sm` up and the bottom bar owns it below; the
  * two never render together.
  */
 export default async function AppLayout(props: LayoutProps<"/[locale]">) {
@@ -76,20 +76,27 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
   const withoutFund = !group && needsGroup;
 
   const fundName = group?.name ?? t("appName");
+  const personName = summary.memberName ?? user.email.split("@")[0];
 
   return (
     <MovementEntryProvider options={options}>
-      <Flex flexGrow="1">
-        <AppSidebar
-          fundName={fundName}
+      <Flex direction="column" flexGrow="1">
+        <AppHeader
+          appName={t("appName")}
           hasGroup={group !== null}
-          personName={summary.memberName ?? user.email.split("@")[0]}
-          role={summary.role}
+          personName={personName}
+          personHint={
+            summary.role
+              ? tNav("personHintRole", {
+                  role: tNav(summary.role === "leader" ? "roleLeader" : "roleMember"),
+                })
+              : tNav("personHint")
+          }
           pendingCount={summary.inboxPending}
           keepSignedIn={keepSignedIn}
         />
         <Flex direction="column" flexGrow="1" minWidth="0">
-          {/* The sidebar names the fund from `sm` up, so the bar is the phone's alone. */}
+          {/* The header names the app from `sm` up, so this bar is the phone's alone. */}
           <Box display={{ initial: "block", sm: "none" }}>
             <Flex asChild align="center" gap="3" px="4" pt="4" pb="1">
               <header>

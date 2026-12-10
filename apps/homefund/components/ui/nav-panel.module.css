@@ -11,6 +11,11 @@
   border-bottom-right-radius: 0;
 }
 
+.content.content[data-side="right"] {
+  inset: 0 0 0 auto;
+  border-radius: var(--radius-6) 0 0 var(--radius-6);
+}
+
 /* Radix's Presence needs a real `animation` to time the exit against; a
    `transition` never fires on first paint and gives no unmount to wait for. */
 @media (prefers-reduced-motion: no-preference) {
@@ -38,5 +43,31 @@
 
   .content[data-state="closed"] {
     animation: nav-panel-slide-out 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes nav-panel-slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes nav-panel-slide-out-right {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  .content[data-side="right"][data-state="open"] {
+    animation-name: nav-panel-slide-in-right;
+  }
+
+  .content[data-side="right"][data-state="closed"] {
+    animation-name: nav-panel-slide-out-right;
   }
 }
