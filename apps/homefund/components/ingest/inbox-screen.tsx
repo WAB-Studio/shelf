@@ -361,9 +361,10 @@ export function InboxScreen({
           {ready.length > 0 && (
             <Flex align="center" gap="3" wrap="wrap">
               {chosenInputs.length === 0 ? (
+                // Size 2: at size 3 the reskin's wider face pushes the one-line label past a 360 px screen.
                 <Button
                   type="button"
-                  size="3"
+                  size="2"
                   variant="ghost"
                   color="gray"
                   onClick={() => setSelected(new Set(ready.map((delivery) => delivery.id)))}
