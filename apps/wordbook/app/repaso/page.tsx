@@ -1,3 +1,4 @@
+import { FeathersPanel } from "@/components/review/feathers-panel";
 import { ReviewSession } from "@/components/review/review-session";
 import { Page } from "@/components/ui";
 
@@ -7,6 +8,7 @@ export default function ReviewPage() {
   return (
     <Page measure="session">
       <ReviewSession />
+      <FeathersPanel />
     </Page>
   );
 }

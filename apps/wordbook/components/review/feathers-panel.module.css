@@ -1,0 +1,52 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-5);
+  background: var(--rl-tint-3);
+  color: var(--rl-ink);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-4);
+  font-weight: 800;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  height: var(--space-8);
+  padding-left: var(--space-2);
+}
+
+/* The seven feathers fan out from their quills, oldest on the left. */
+.feather {
+  width: var(--space-5);
+  height: var(--space-8);
+  margin-left: calc(var(--space-2) * -1);
+  transform-origin: bottom center;
+}
+
+.vane {
+  fill: var(--rl-raised);
+  stroke: var(--rl-ink);
+  stroke-opacity: 0.3;
+}
+
+.filled .vane {
+  fill: var(--rl-accent);
+}
+
+.quill {
+  stroke: var(--rl-ink);
+  stroke-opacity: 0.35;
+}
+
+.line {
+  margin: 0;
+  font-size: var(--font-size-2);
+  color: var(--rl-ink-secondary);
+}

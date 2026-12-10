@@ -435,6 +435,11 @@
     "openCount": "Repasar {count}",
     "exit": "Salir",
     "bubbleTitle": "¡A repetir!",
-    "bubbleBody": "Hoy toca repaso."
+    "bubbleBody": "Hoy toca repaso.",
+    "feathers": {
+      "title": "{count, plural, one {# pluma} other {# plumas}}",
+      "week": "{count} de 7 días con repaso esta semana: una pluma por cada día",
+      "line": "Una pluma por cada día que repasas."
+    }
   }
 }
