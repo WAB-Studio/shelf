@@ -291,7 +291,7 @@
   }
 
   .top {
-    left: 104px;
+    left: 32px;
     right: 104px;
     top: 22px;
   }
@@ -335,7 +335,7 @@
 
   .bottom {
     top: auto;
-    left: 104px;
+    left: 32px;
     right: 32px;
     bottom: 28px;
   }

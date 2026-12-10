@@ -186,6 +186,15 @@ export function MapCanvas(props: MapCanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.selectedId]);
 
+  // The system's light or dark flips the class on <html> (app/layout.tsx) first; the map then repaints in the new inks.
+  useEffect(() => {
+    const scheme = matchMedia("(prefers-color-scheme: light)");
+    scheme.addEventListener("change", draw);
+    return () => scheme.removeEventListener("change", draw);
+    // `draw` reads only refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useSized(ref, () => {
     if (!live.current.fitted) {
       live.current.fitted = true;
