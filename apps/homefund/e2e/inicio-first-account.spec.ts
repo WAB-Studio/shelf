@@ -42,7 +42,7 @@ test("shows the first-account guide at 1280 px with no fund", async ({ page }) =
 test("Ajustes keeps «Crear un fondo» reachable with no fund, at 1280 px", async ({ page }) => {
   await page.goto("/es/settings/accounts");
 
-  // RF-355: the row lives in the Ajustes sheet, which the sidebar's row opens.
+  // RF-355: the row lives in the Ajustes sheet, which the header's Ajustes button opens.
   await page.getByRole("button", { name: messages.nav.settings, exact: true }).filter({ visible: true }).click();
   const entry = page.getByRole("dialog").getByRole("link", { name: messages.nav.createFund, exact: true });
   await expect(entry).toBeVisible();

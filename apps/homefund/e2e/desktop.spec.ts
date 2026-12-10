@@ -1,8 +1,8 @@
 /**
  * One browser pass over the whole desktop slice (plan module 39): the facts no
  * per-screen spec reaches because they are about the shell and the 14 tables
- * together, not about any one of them — every route lights its own row in the
- * sidebar, every table clears 8 rows without its container scrolling, a row
+ * together, not about any one of them — every route lights its own pill in the
+ * header, every table clears 8 rows without its container scrolling, a row
  * menu names its own row, a filter select carries a visible label, and the
  * additive pattern actually hides the desktop subtree at 360px rather than
  * merely repainting it.
@@ -45,11 +45,11 @@ function actionsFor(name: string): string {
 
 /**
  * The desktop shell's own landmark, present on every route under `(app)` and
- * `display: none` below `md` (`components/fund/app-sidebar.tsx`) — the one node
+ * `display: none` below `sm` (`components/fund/app-header.tsx`) — the one node
  * the additive pattern adds to literally every route, so it stands for "the
  * desktop subtree" generically rather than one sibling file at a time.
  */
-function sidebar(page: Page): Locator {
+function headerNav(page: Page): Locator {
   return page.getByRole("navigation", { name: nav.title });
 }
 
@@ -90,10 +90,10 @@ test.afterAll(async () => {
   await clearGroup();
 });
 
-// The sidebar's own `href` for the row this pass expects lit, matched on the
+// The header's own `href` for the pill this pass expects lit, matched on the
 // attribute rather than the link's translated name: the inbox row also carries
 // the pending-count badge's `VisuallyHidden` text once a delivery is waiting
-// (`components/fund/app-sidebar.tsx`), which this file's own seed always
+// (`components/fund/app-header.tsx`), which this file's own seed always
 // leaves waiting, so a name match would fail on the one row it seeds against.
 //
 // `null` names three routes no `NavList` row claims — two are a finding, one is
@@ -105,7 +105,7 @@ test.afterAll(async () => {
 type RouteCase = {
   label: string;
   path: () => string;
-  sidebarHref: string | null;
+  pillHref: string | null;
   table?: {
     title: string;
     rowName: string;
@@ -114,40 +114,41 @@ type RouteCase = {
 
 function routes(): RouteCase[] {
   return [
-    { label: "/", path: () => "/", sidebarHref: "/" },
+    { label: "/", path: () => "/", pillHref: "/" },
     {
       label: "/movements",
       path: () => "/movements",
-      sidebarHref: "/movements",
+      pillHref: "/movements",
       table: { title: messages.transactions.listTitle, rowName: named("Movimiento escritorio", 0) },
     },
-    { label: "/reports", path: () => "/reports", sidebarHref: "/reports" },
-    { label: "/settings/accounts", path: () => "/settings/accounts", sidebarHref: "/settings/accounts" },
+    { label: "/reports", path: () => "/reports", pillHref: "/reports" },
+    // By design: Cuentas lives under «Más», a menu rather than a pill, so no pill lights.
+    { label: "/settings/accounts", path: () => "/settings/accounts", pillHref: null },
   ];
 }
 
-test.describe("at 1280, the sidebar and its smoke routes", () => {
+test.describe("at 1280, the header and its smoke routes", () => {
   test.skip(
     ({ viewport }) => viewport?.width !== 1280,
-    "the sidebar and the desktop tables render from md up",
+    "the header and the desktop tables render from md up",
   );
 
   for (const route of routes()) {
-    test(`${route.label} lights its own sidebar row and clears its table`, async ({
+    test(`${route.label} lights its own header pill and clears its table`, async ({
       page,
     }) => {
       await page.goto(`/es${route.path()}`);
-      await expect(sidebar(page)).toBeVisible();
+      await expect(headerNav(page)).toBeVisible();
 
-      if (route.sidebarHref === null) {
+      if (route.pillHref === null) {
         // Named beside each route in `routes()`, not asserted here — see the
         // comment there for which is a finding and which is by design.
-        await expect(sidebar(page).locator('[aria-current="page"]')).toHaveCount(0);
+        await expect(headerNav(page).locator('[aria-current="page"]')).toHaveCount(0);
       } else {
         // The root's own href renders bare (`/es`, not `/es/`) — the one
         // destination whose path is not simply the locale plus its own href.
-        const href = route.sidebarHref === "/" ? "/es" : `/es${route.sidebarHref}`;
-        const lit = sidebar(page).locator(`a[href="${href}"]`);
+        const href = route.pillHref === "/" ? "/es" : `/es${route.pillHref}`;
+        const lit = headerNav(page).locator(`a[href="${href}"]`);
         await expect(lit).toHaveAttribute("aria-current", "page");
       }
 
