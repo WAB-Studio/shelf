@@ -56,7 +56,7 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
               <Flex direction="column" gap="3">
                 <AppMark size={72} />
                 <Flex direction="column" gap="2">
-                  <Heading size="9">{t("common.appName")}</Heading>
+                  <Heading size="8">{t("common.appName")}</Heading>
                   <Text size="4">
                     {t.rich("auth.tagline", {
                       mark: (chunks) => <Highlight>{chunks}</Highlight>,
@@ -72,7 +72,7 @@ export default async function LoginPage(props: PageProps<"/[locale]/login">) {
                   <Callout.Text>{t(linkNotice)}</Callout.Text>
                 </Callout.Root>
               )}
-              <Card>
+              <Card size="3">
                 <LoginForm next={firstValue(searchParams.next)} />
               </Card>
               <Text size="2" color="gray">

@@ -50,7 +50,7 @@ export function PersonScreen({ name, charged, ledgers }: { name: string; charged
   const format = useFormatter();
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader title={t("personTitle", { name })} back={{ href: "/settings/labels", label: t("personBack") }} />
       {ledgers.length === 0 ? (
         <EmptyState title={t("personNothing", { name })} description={charged ? t("personHowToReturn", { name }) : undefined} />
@@ -75,19 +75,19 @@ export function PersonScreen({ name, charged, ledgers }: { name: string; charged
               ))
             : t.rich("personSummaryUncharged", { name, spent: () => money(ledger.spentCents) });
           return (
-            <Card key={ledger.currency}>
+            <Card key={ledger.currency} size="3">
               <Flex direction="column" gap="4">
                 <Text size="3" weight="medium">
                   {summary}
                 </Text>
                 <Flex direction="column" gap="1">
-                  <Heading as="h2" size="2">
+                  <Heading as="h2" size="4">
                     {t("personSpentHeading", { name })}
                   </Heading>
                   <Lines lines={ledger.spent} currency={currency} sign={1} />
                 </Flex>
                 <Flex direction="column" gap="1">
-                  <Heading as="h2" size="2">
+                  <Heading as="h2" size="4">
                     {t("personReturnedHeading")}
                   </Heading>
                   {ledger.returned.length === 0 ? (

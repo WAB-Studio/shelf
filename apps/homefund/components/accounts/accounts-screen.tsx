@@ -317,7 +317,7 @@ export function AccountsScreen({
       {/* The laptop's band, filters and table, and the phone's header, tabs and
           cards: exactly one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
-        <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
           <ScreenHeader
             title={t("title")}
             actions={
@@ -449,7 +449,7 @@ export function AccountsScreen({
           {/* The table has no room for a purchase list, so each account that has
               one gets the card's own section beneath it. */}
           {withPending.map((account) => (
-            <Card key={account.id} size="2">
+            <Card key={account.id} size="3">
               <Flex direction="column" gap="3">
                 <Text weight="medium">{account.name}</Text>
                 <ForeignEstimates
@@ -464,7 +464,7 @@ export function AccountsScreen({
       </Box>
 
       <Box display={{ initial: "block", lg: "none" }}>
-        <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
           <ScreenHeader
             title={t("title")}
             actions={
@@ -700,7 +700,7 @@ function AccountCard({
   const freePart = freePartToShow(account.balances, account.totalBalances);
 
   return (
-    <Card size="2">
+    <Card size="3">
       <Flex direction="column" gap="3">
       <Flex justify="between" align="start" gap="3">
         <Flex direction="column" gap="1" flexGrow="1" minWidth="0">

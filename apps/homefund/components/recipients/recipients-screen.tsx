@@ -52,7 +52,7 @@ export function RecipientsScreen({
   });
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader
         title={t("title")}
         actions={
@@ -68,7 +68,7 @@ export function RecipientsScreen({
       ) : (
         <Flex direction="column" gap="2">
           {recipients.map((row) => (
-            <Card key={row.id} size="2">
+            <Card key={row.id} size="3">
               <Flex justify="between" align="center" gap="3">
                 <Flex direction="column" minWidth="0">
                   <Text weight="medium" truncate>

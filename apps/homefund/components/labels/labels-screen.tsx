@@ -132,7 +132,7 @@ export function LabelsScreen({
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       {/* One entry point for both scopes: the dialog itself offers the placement
           choice a leader has and locks it for anyone else. */}
       <ScreenHeader title={t("title")} actions={addButton("personal")} />
@@ -284,7 +284,7 @@ function LabelCard({
   const tKey = useTranslations();
 
   return (
-    <Card size="2">
+    <Card size="3">
       <Flex justify="between" align="center" gap="3">
         <Flex align="center" gap="2" minWidth="0">
           {/* `color` is a nullable column; a row stored without one keeps its

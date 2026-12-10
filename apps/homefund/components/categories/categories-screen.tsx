@@ -264,7 +264,7 @@ export function CategoriesScreen({
     return (
       <Flex direction="column" gap="3">
         {nodes.map((category) => (
-          <Card key={category.id} size="2">
+          <Card key={category.id} size="3">
             <Flex direction="column" gap="3">
               <Flex justify="between" align="center" gap="3">
                 <Flex align="center" gap="2" minWidth="0">
@@ -361,7 +361,7 @@ export function CategoriesScreen({
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader title={t("title")} actions={addButton} />
       <SegmentedControl.Root value={kind} onValueChange={onKindChange}>
         <SegmentedControl.Item value="expense">
@@ -377,7 +377,7 @@ export function CategoriesScreen({
         <Flex direction="column" gap="5">
           <Flex direction="column" gap="3">
             {hasFund && (
-              <Heading as="h2" size="3">
+              <Heading as="h2" size="4">
                 {t("personalSection")}
               </Heading>
             )}
@@ -396,7 +396,7 @@ export function CategoriesScreen({
           {hasFund && (
             <Flex direction="column" gap="3">
               <Flex direction="column" gap="1">
-                <Heading as="h2" size="3">
+                <Heading as="h2" size="4">
                   {t("fundSection", { name: groupName })}
                 </Heading>
                 {!canManageGroup && (
