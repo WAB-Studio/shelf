@@ -79,6 +79,7 @@
     inset-inline: 0;
     inset-block: 0 auto;
     box-sizing: border-box;
+    z-index: 5;
     height: var(--rl-header-height);
     max-width: none;
     margin-inline: 0;

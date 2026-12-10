@@ -213,3 +213,16 @@ body {
   /* Interface copy is Inter; titles, headwords and buttons opt into Nunito. */
   --default-font-family: var(--font-sans);
 }
+
+/* The progress track reads as lavender, as the review board draws it. */
+.radix-themes .rt-ProgressRoot {
+  --progress-height: 12px;
+  background: var(--rl-tint-5);
+}
+
+/* From 1024px the 64px header is fixed over the top: a jump to an anchor lands under it. */
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: var(--rl-header-height);
+  }
+}

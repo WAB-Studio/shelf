@@ -73,7 +73,7 @@ export default async function AccountPage({
           <TabBody account={<AccountPanel reader={reader} />} info={<AccountInfo />} />
         </Card>
 
-        {/* RNL-07 on the phone: the bar has no foot, so the theme lives here; the sidebar carries it from 1024px.
+        {/* RNL-07 on the phone: the bar has no foot, so the theme lives here; the header carries it as an icon from 1024px.
             The way up to Nexus shares the theme's row, so it adds no height under the fixed bar. */}
         <Flex direction="column" gap="2" align="start" display={{ initial: "flex", md: "none" }}>
           <MetaLabel>{tTheme("label")}</MetaLabel>
