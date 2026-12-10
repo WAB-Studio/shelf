@@ -2,6 +2,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { heldTransactions } from "@repo/mcp-commands/held";
 import { createSupabaseServerClient, sessionUser, verifiedClaims, type SessionUser } from "@repo/supabase-auth";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
@@ -43,7 +44,10 @@ export async function getPerson(): Promise<Person | null> {
  * query returns everyone's rows instead of failing.
  */
 export async function withTimeDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  const session = acting.getStore() ?? (await verifiedClaims(createClient));
+  const acted = acting.getStore();
+  const joined = held.join(acted?.user.id, fn);
+  if (joined) return joined;
+  const session = acted ?? (await verifiedClaims(createClient));
 
   return withSettledTransaction<Transaction, T>(
     session,
@@ -53,4 +57,13 @@ export async function withTimeDb<T>(fn: (tx: Transaction) => Promise<T>): Promis
     (tx, statement) => tx.execute(statement),
     fn,
   );
+}
+
+const held = heldTransactions<Transaction>();
+
+/** Runs `fn` in one transaction every `withTimeDb` inside it joins as a savepoint: an MCP command and its answer commit together. */
+export function withHeldDb<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  const who = acting.getStore()?.user.id;
+  if (who === undefined) throw new Error("withHeldDb called outside actAs");
+  return withTimeDb((tx) => held.hold(tx, who, () => fn(tx)));
 }

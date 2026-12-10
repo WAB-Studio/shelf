@@ -2,14 +2,16 @@ import { getTranslations } from "next-intl/server";
 
 import { BarRows, type BarRow } from "@/components/screens/app-rows";
 import { AutoRefresh } from "@/components/screens/auto-refresh";
+import { BlockList } from "@/components/screens/block-list";
 import { ClaudeLine, ProjectBars, SitesBlock } from "@/components/screens/claude-internet";
 import { ClassSection, Overview } from "@/components/screens/overview";
 import { Columns, Period, Section, Stack, Text, TextLink } from "@/components/ui";
 import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp, readableApp } from "@/lib/app-names";
+import { untrackedOf, withBlocks } from "@/lib/blocks";
 import { claudeScreen } from "@/lib/daily";
 import type { AppTime } from "@/lib/queries";
-import { appsBetween, claudeBetween, claudeSessionsBetween, devicesBetween, pagesBetween, sitesBetween, uploadSpan, windowsBetween } from "@/lib/queries";
+import { appsBetween, blocksBetween, claudeBetween, claudeSessionsBetween, devicesBetween, pagesBetween, sitesBetween, uploadSpan, windowsBetween } from "@/lib/queries";
 import { withTimeDb } from "@/lib/session";
 import { sum } from "@/lib/totals";
 import { projectsOf } from "@/lib/vscode-project";
@@ -36,12 +38,13 @@ export async function DayView({ day }: { day: string }) {
         claudeBetween(day, day, tx),
         devicesBetween(day, day, tx),
         uploadSpan(tx),
+        blocksBetween(day, day, tx),
       ]),
     ),
     calendarWords(),
     getTranslations("time.today"),
   ]);
-  const [raw, sites, pages, windows, sessions, claudeDays, devices, span] = reads;
+  const [raw, sites, pages, windows, sessions, claudeDays, devices, span, blocks] = reads;
   const claude = claudeDays[0];
   const apps = words.apps(raw);
   // Windows come under the readable name of their app, two processes with one name together.
@@ -51,17 +54,18 @@ export async function DayView({ day }: { day: string }) {
     if (name !== null) titlesOf.set(name, [...(titlesOf.get(name) ?? []), one]);
   }
   const projects = projectsOf(windows);
-  const total = sum(apps);
+  // A block's tracked seconds are already in its app's: only the rest adds to the day.
+  const total = sum(apps) + untrackedOf(blocks);
   const tSystem = words.system;
   const browserKind = mainSiteClass(sites, pages);
-  const classes = timeByClass(apps, sites, tSystem, pages);
+  const classes = withBlocks(timeByClass(apps, sites, tSystem, pages), blocks);
   const date = t("title", { weekday: words.weekday(day), date: words.dayShort(day) });
   const hrefOf = (target: string) => (target === today ? "/" : `/dia/${target}`);
 
   // Before the first upload there is nothing to read: no empty sections stand in for it.
   const firstUse = apps.length === 0 && span.lastReceived === null;
   // A past day nothing arrived on has nothing to open.
-  const emptyPast = !isToday && apps.length === 0 && sites.length === 0;
+  const emptyPast = !isToday && apps.length === 0 && sites.length === 0 && blocks.length === 0;
 
   const windowRow = (title: (typeof windows)[number]): BarRow => ({
     key: title.app + title.title,
@@ -135,6 +139,7 @@ export async function DayView({ day }: { day: string }) {
           middle={apps.length > 0 ? <ClassSection total={total} classes={classes} words={words} /> : undefined}
           aside={
             <>
+              <BlockList blocks={blocks} words={words} />
               <SitesBlock isToday={isToday} sites={sites} pages={pages} hasSites={span.hasSites} words={words} />
               {projects.length > 0 ? (
                 <Section panel title={t("projects")} figure={words.duration(sum(projects))}>

@@ -167,5 +167,11 @@
     "study": "Study",
     "system": "System",
     "other": "Other"
+  },
+  "blocks": {
+    "title": "Meetings and study",
+    "meeting": "Meeting · {when}",
+    "study": "Study · {when}",
+    "bar": "{title}: {duration}"
   }
 }

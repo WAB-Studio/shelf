@@ -3,6 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { BROWSER_PROCESSES } from "@/lib/app-names";
+import type { Block, NewBlock } from "@/lib/blocks";
 import { EDITOR_PROCESSES } from "@/lib/vscode-project";
 import { withTimeDb, type Transaction } from "@/lib/session";
 
@@ -170,6 +171,29 @@ export async function claudeSessionsBetween(from: string, to: string, tx?: Trans
        order by seconds desc, session`),
   );
   return rows.map((row) => ({ ...row, first: new Date(row.first), last: new Date(row.last) }));
+}
+
+// The blocks Nexus logged in the range (RT-37), in the order they started.
+export async function blocksBetween(from: string, to: string, tx?: Transaction): Promise<Block[]> {
+  const rows = await within(tx, (tx) =>
+    tx.execute<Omit<Block, "startedAt"> & { startedAt: string }>(sql`
+      select id, to_char(day, 'YYYY-MM-DD') as day, kind, title, started_at as "startedAt", seconds, tracked_seconds as tracked, project
+        from timelog.time_blocks
+       where day between ${from}::date and ${to}::date
+       order by started_at, id`),
+  );
+  return rows.map((row) => ({ ...row, startedAt: new Date(row.startedAt) }));
+}
+
+// The person is `auth.uid()`, the column's default: the insert policy refuses any other.
+export async function insertBlock(block: NewBlock, tx?: Transaction): Promise<string> {
+  const [row] = await within(tx, (tx) =>
+    tx.execute<{ id: string }>(sql`
+      insert into timelog.time_blocks (kind, title, started_at, day, seconds, tracked_seconds, project)
+      values (${block.kind}, ${block.title}, ${block.startedAt.toISOString()}, ${block.day}::date, ${block.seconds}, ${block.tracked}, ${block.project})
+      returning id`),
+  );
+  return row.id;
 }
 
 // Each day's apps over a range, for the export's top app. Rows per day, not a day's whole list at a time.
