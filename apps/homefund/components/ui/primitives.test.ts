@@ -133,18 +133,18 @@ const textOf = (markup: string) => markup.replace(/<[^>]*>/g, "");
 test("Money with no tone renders the markup it always has", () => {
   assert.equal(
     money({ minor: 15_000_000, currency: "COP" }),
-    '<span style="font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap">$ 150.000</span>',
+    '<span style="font-size:13.5px;font-weight:500;letter-spacing:-0.01em;font-family:var(--code-font-family);font-variant-numeric:tabular-nums;white-space:nowrap">$ 150.000</span>',
   );
   assert.equal(
     money({ minor: -2_500, currency: "USD", size: "figure" }),
-    '<span style="font-size:23px;font-weight:700;letter-spacing:-0.025em;font-variant-numeric:tabular-nums;white-space:nowrap">\u2212US$ 25,00</span>',
+    '<span style="font-size:23px;font-weight:500;letter-spacing:-0.025em;font-family:var(--code-font-family);font-variant-numeric:tabular-nums;white-space:nowrap">\u2212US$ 25,00</span>',
   );
 });
 
-test("Money in credit inks the income jade and never writes a sign", () => {
+test("Money in credit inks the income lime and never writes a sign", () => {
   for (const signed of [true, false] as const) {
     const out = money({ minor: 15_000_000, currency: "COP", tone: "credit", signed });
-    assert.match(out, /color:var\(--jade-11\)/);
+    assert.match(out, /color:var\(--lime-11\)/);
     assert.equal(textOf(out), "$ 150.000");
   }
   assert.doesNotMatch(textOf(money({ minor: 2_500, currency: "USD", tone: "credit" })), /[+\u2212-]/);
@@ -152,7 +152,7 @@ test("Money in credit inks the income jade and never writes a sign", () => {
 
 test("Money in credit draws no sign even when signed is always and the amount is negative", () => {
   const out = money({ minor: -2_500, currency: "USD", tone: "credit", signed: "always" });
-  assert.match(out, /color:var\(--jade-11\)/);
+  assert.match(out, /color:var\(--lime-11\)/);
   assert.equal(textOf(out), "US$ 25,00");
 });
 
@@ -165,7 +165,7 @@ test("Money draws its words inside its one span, in its ink", () => {
     words: { before: "A favor ", after: "" },
   });
   assert.equal(out.match(/<span/g)?.length, 1);
-  assert.match(out, /^<span[^>]*color:var\(--jade-11\)[^>]*>A favor \$ 150\.000<\/span>$/);
+  assert.match(out, /^<span[^>]*color:var\(--lime-11\)[^>]*>A favor \$ 150\.000<\/span>$/);
 
   const wrapped = money({
     minor: 10_500_000,
