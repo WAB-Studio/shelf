@@ -55,7 +55,7 @@ export function MonthStandouts({
   return (
     <Flex direction="column" gap="3" asChild>
       <section>
-        <Heading as="h2" size="4">
+        <Heading as="h2" size="5">
           {t("standoutTitle", { month: monthName })}
         </Heading>
 

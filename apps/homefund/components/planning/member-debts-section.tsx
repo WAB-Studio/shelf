@@ -59,7 +59,7 @@ export function MemberDebtsSection({ data }: { data: MemberDebtsData }) {
   return (
     <Flex direction="column" gap="3">
       <Flex justify="between" align="center" gap="2" wrap="wrap">
-        <Heading as="h2" size="4">
+        <Heading as="h2" size="5">
           {t("title")}
         </Heading>
         <Flex gap="2" wrap="wrap">

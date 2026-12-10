@@ -75,12 +75,12 @@ type Line = {
 
 // The amount's right edge is one for every row: each row reserves the same action and menu tracks.
 const WIDTHS = {
-  date: "96px",
+  date: "112px",
   name: "minmax(0, 1fr)",
-  account: "160px",
-  amount: "130px",
-  action: "150px",
-  menu: "44px",
+  account: "230px",
+  amount: "140px",
+  action: "180px",
+  menu: "60px",
 } as const;
 
 /**
@@ -348,7 +348,7 @@ export function UpcomingScreen({
       header: t("columns.date"),
       width: WIDTHS.date,
       cell: (line) => (
-        <Text size="2" weight="medium" color={line.late ? "red" : undefined}>
+        <Text size="2" weight="bold" color={line.late ? "red" : undefined}>
           {dayLabel(line.date)}
         </Text>
       ),
