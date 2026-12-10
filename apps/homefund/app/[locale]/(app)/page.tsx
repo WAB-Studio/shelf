@@ -311,7 +311,7 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
 
   return (
     <Page gutter="flush-md">
-      <Box display={{ initial: "none", md: "block" }}>
+      <Box display={{ initial: "none", md: "block" }} width="100%" maxWidth="880px" mx="auto">
         <ScreenHeader title={td("title")} />
       </Box>
 
