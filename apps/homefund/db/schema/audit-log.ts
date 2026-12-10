@@ -44,18 +44,15 @@ export const auditLog = finances.table(
     // belong to, or one they themselves caused — the last surfaces the unscoped child rows to their
     // actor alone. No write policy accompanies it: the log stays append-only to the trigger (RF-44).
     //
-    // Left as the same three-branch `or`, `is_group_member(group_id)` included: with an index behind
-    // every branch (below), Postgres plans it as a `BitmapOr` of three Bitmap Index Scans, the group
-    // one filtered to `group_id is not null` and rechecked against the function per candidate row —
-    // never a Seq Scan. Rewriting the group branch as `group_id in (select group_id from group_members
-    // where user_id = auth.uid() and archived_at is null)` was measured and discarded: `in` compiles
-    // to `= any(hashed SubPlan)`, which cannot join a `BitmapOr` with the other two branches, so
-    // Postgres drops the *whole* `or` back to a Seq Scan with a Filter — the trap this migration closes,
-    // reopened by the fix meant to close it further.
+    // The group branch compares against one InitPlan, the caller's only live group
+    // (`group_members_user_unique`), so it reads what `is_group_member(group_id)` read and each branch
+    // stays a plain `=` its partial index answers: a `BitmapOr` of three Bitmap Index Scans with no
+    // per-row function. `group_id in (select ...)` was measured and discarded (0037): it compiles to
+    // `= any(hashed SubPlan)`, which cannot join a `BitmapOr`, and drops the whole `or` to a Seq Scan.
     pgPolicy("audit_log_select_scope", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${table.ownerUserId} = ${authUid} or (${table.groupId} is not null and (select private.is_group_member(${table.groupId}))) or ${table.actorUserId} = ${authUid})`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or ${table.actorUserId} = ${authUid})`,
     }),
   ],
 ).enableRLS();

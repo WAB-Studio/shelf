@@ -95,7 +95,7 @@ export const accounts = finances.table(
       name: "accounts_holder_member_fk",
       // The migration narrows this to `set null (holder_member_id)`: the group column stays.
     }).onDelete("set null"),
-    index("accounts_holder_member_id_idx").on(table.holderMemberId),
+    index("accounts_holder_member_id_idx").on(table.holderMemberId, table.groupId),
     index("accounts_group_id_idx").on(table.groupId),
     index("accounts_owner_user_id_idx").on(table.ownerUserId),
     // `external_ref` is unique within a scope, so re-importing the same row updates instead of duplicating (RF-51).
@@ -109,7 +109,7 @@ export const accounts = finances.table(
     pgPolicy("accounts_select_group", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${table.ownerUserId} = ${authUid} or (select private.is_group_member(coalesce(${table.groupId}, private.owner_group_id(${table.ownerUserId})))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids()))))`,
     }),
     // Write is bounded to own-or-shared; the leader holds no write exception here.
     // The INSERT WITH CHECK reads the NEW row's own columns inline: can_write_account looks the row up by
@@ -119,18 +119,12 @@ export const accounts = finances.table(
       to: authenticatedRole,
       withCheck: sql`(${table.ownerUserId} = ${authUid} or (${table.isShared} and (select private.is_group_member(${table.groupId}))))`,
     }),
+    // The second branch: the leader re-shares a group account a leader un-shared; `can_write_account` is false for it.
     pgPolicy("accounts_update_writable", {
       for: "update",
       to: authenticatedRole,
-      using: sql`(select private.can_write_account(${table.id}))`,
-      withCheck: sql`(select private.can_write_account(${table.id}))`,
-    }),
-    // The leader re-shares a group account a leader un-shared; `can_write_account` is false for it.
-    pgPolicy("accounts_update_leader_reshare", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`(${table.groupId} is not null and not ${table.isShared} and (select private.is_group_leader(${table.groupId})))`,
-      withCheck: sql`(${table.groupId} is not null and (select private.is_group_leader(${table.groupId})))`,
+      using: sql`((select private.can_write_account(${table.id})) or (${table.groupId} is not null and not ${table.isShared} and (select private.is_group_leader(${table.groupId}))))`,
+      withCheck: sql`((select private.can_write_account(${table.id})) or (${table.groupId} is not null and (select private.is_group_leader(${table.groupId}))))`,
     }),
     pgPolicy("accounts_delete_writable", {
       for: "delete",
