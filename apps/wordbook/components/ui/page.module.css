@@ -59,10 +59,10 @@
     padding-inline: 40px;
   }
 
-  /* The review: the card's column and the margin beside it, 1080px of content. */
+  /* The review: one card at a time in a 720px column. */
   .page.page.session {
     width: 100%;
-    max-width: calc(1080px + 80px);
+    max-width: calc(720px + 80px);
     padding-inline: 40px;
     padding-top: calc(var(--rl-header-height) + 32px);
   }

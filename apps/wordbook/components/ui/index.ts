@@ -57,6 +57,8 @@ export { DueCard } from "./due-card";
 
 export { LeadRow } from "./lead-row";
 
+export { Quote } from "./quote";
+
 export { TapTarget } from "./tap-target";
 export { NexusLink } from "./nexus-link";
 
