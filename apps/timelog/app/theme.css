@@ -21,8 +21,8 @@
   --tl-tone-social: #9a93ad;
   --tl-tone-shopping: #a8a27e;
   --tl-tone-study: #8fa38a;
-  --tl-tone-system: #77736b;
-  --tl-tone-other: #5e5b54;
+  --tl-tone-system: #8c887f;
+  --tl-tone-other: #6f6b63; /* graphics clear 3:1 on raised in both faces; text clears AA */
   --tl-tone-claude: #c99474;
   --tl-tone-claude-web: #dcc2aa;
   --tl-tone-claude-app: #a8704f;
@@ -51,8 +51,8 @@
     --tl-tone-social: #7f7898;
     --tl-tone-shopping: #8a8150;
     --tl-tone-study: #66825f;
-    --tl-tone-system: #8a857b;
-    --tl-tone-other: #a39e93;
+    --tl-tone-system: #6f6a61;
+    --tl-tone-other: #948f84;
     --tl-tone-claude: #a5623c;
     --tl-tone-claude-web: #cf9c78;
     --tl-tone-claude-app: #6f3a1e;
