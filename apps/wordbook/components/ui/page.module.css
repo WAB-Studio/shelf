@@ -60,11 +60,16 @@
   }
 
   /* The review: one card at a time in a 720px column. */
-  .page.page.session {
+  .page.page.session,
+  .page.page.sessionAside {
     width: 100%;
     max-width: calc(720px + 80px);
     padding-inline: 40px;
     padding-top: calc(var(--rl-header-height) + 32px);
+  }
+
+  .page.page.sessionAside {
+    max-width: calc(1080px + 80px);
   }
 }
 

@@ -23,6 +23,7 @@ import {
   type ReviewGrade,
 } from "@/lib/review/schedule";
 import { answerRanked, answerSenses, pickSense } from "@/lib/review/sense";
+import { recordReviewDay } from "@/lib/review/review-days";
 import { readCards, readSenseChoice, saveCard } from "@/lib/review/store";
 import { gapOutWord } from "@/lib/word/mark-word";
 import { TranslationList } from "@/components/translations/translation-list";
@@ -323,6 +324,7 @@ export function ReviewSession() {
       // A word asked for alone is not one of the day's new entries: it takes no slot of the daily cap.
       const next = rate(item.row.key, item.card, grade, now, state.focus === null ? undefined : "");
       await saveCard(next);
+      void recordReviewDay(now);
       // A word asked for alone has no queue to wait for: only a minute's «Otra vez» comes back to it.
       const stays = staysInSession(next, now, state.focus === null ? undefined : ON_DEMAND_REQUEUE_MS);
       setState((prev) => {
