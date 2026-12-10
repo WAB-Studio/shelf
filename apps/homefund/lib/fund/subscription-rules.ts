@@ -51,8 +51,15 @@ function near(cents: number, reference: number): boolean {
   return Math.abs(cents - reference) * 100 <= reference * AMOUNT_TOLERANCE_PERCENT;
 }
 
-function priceChangeOf(previous: number, last: number): Subscription["priceChange"] {
-  if (Math.abs(last - previous) * 100 <= previous * PRICE_CHANGE_PERCENT) return null;
+function moved(previous: number, last: number): boolean {
+  return Math.abs(last - previous) * 100 > previous * PRICE_CHANGE_PERCENT;
+}
+
+// A price changed only when the two charges before the last held one price (RF-371): two charges alone, or charges that
+// keep following an exchange rate or an interest, name no price to compare with.
+function priceChangeOf(ordered: SeriesCharge[]): Subscription["priceChange"] {
+  const [before, previous, last] = ordered.slice(-3).map((charge) => charge.cents);
+  if (ordered.length < 3 || moved(before, previous) || !moved(previous, last)) return null;
   return last > previous ? "up" : "down";
 }
 
@@ -86,7 +93,7 @@ export function readSubscription(charges: SeriesCharge[], today: string): Subscr
     lastDate: last.date,
     lastCents: last.cents,
     previousCents: previous.cents,
-    priceChange: priceChangeOf(previous.cents, last.cents),
+    priceChange: priceChangeOf(ordered),
     nextExpected,
     active: addCivilDays(nextExpected, rule.graceDays) >= today,
   };

@@ -128,6 +128,27 @@ test("a cent or two of exchange rate is not a new price", () => {
   assert.equal(cloud?.priceChange, null);
 });
 
+test("two charges, or charges that follow an exchange rate, name no price that changed (RF-371)", () => {
+  const twoCharges = readSubscription(
+    [
+      { date: "2026-10-01", cents: 39_890_00 },
+      { date: "2026-11-01", cents: 38_880_00 },
+    ],
+    TODAY,
+  );
+  assert.equal(twoCharges?.priceChange, null);
+  const drifting = readSubscription(
+    [
+      { date: "2026-08-06", cents: 14_100_00 },
+      { date: "2026-09-06", cents: 14_700_00 },
+      { date: "2026-10-06", cents: 14_300_00 },
+      { date: "2026-11-06", cents: 14_000_00 },
+    ],
+    TODAY,
+  );
+  assert.equal(drifting?.priceChange, null);
+});
+
 test("a confirmed subscription's rule starts on the next charge still to come", () => {
   assert.equal(firstRunOf("2026-12-08", "monthly", TODAY), "2026-12-08");
   assert.equal(firstRunOf("2026-11-17", "monthly", TODAY), "2026-12-17");

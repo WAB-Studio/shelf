@@ -5,6 +5,7 @@ import {
   ABOVE_USUAL_FACTOR,
   ABOVE_USUAL_MEDIAN_FACTOR,
   ABOVE_USUAL_P90_PERCENT,
+  USUAL_MAX_PER_MONTH_PERCENT,
   USUAL_MIXED_FACTOR,
   USUAL_MIN_CENTS,
   USUAL_MIN_LINES,
@@ -20,8 +21,14 @@ export function usualMedianSql(amount: SQL): SQL {
   return sql`percentile_disc(0.5) within group (order by ${amount})`;
 }
 
-// A `having` clause: a usual rests on at least this many lines.
-export const hasUsualHistorySql: SQL = sql`count(*) >= ${USUAL_MIN_LINES}::int`;
+// A `having` clause: a usual rests on at least this many lines, and only on a history that repeats like a bill.
+export function hasUsualHistorySql(month: SQL): SQL {
+  return sql`count(*) >= ${USUAL_MIN_LINES}::int and ${repeatsLikeABillSql(sql`count(*)`, sql`count(distinct ${month})`)}`;
+}
+
+function repeatsLikeABillSql(count: SQL, months: SQL): SQL {
+  return sql`${count} * 100 <= ${USUAL_MAX_PER_MONTH_PERCENT}::int * ${months}`;
+}
 
 // A line is above usual when it passes the factor times the usual.
 export function isAboveUsualSql(amount: SQL, median: SQL): SQL {
@@ -35,6 +42,7 @@ export function isAboveUsualSql(amount: SQL, median: SQL): SQL {
 export function aboveUsualMovementsSql(range: { start: string; endExclusive: string; historyStart: string }): SQL {
   const floors = Object.entries(USUAL_MIN_CENTS).map(([currency, cents]) => sql`when ${currency} then ${cents}::bigint`);
   const quartiles = sql`count(*)::int as n,
+        ${repeatsLikeABillSql(sql`count(*)`, sql`count(distinct date_trunc('month', occurred_at))`)} as repeats,
         percentile_disc(0.25) within group (order by amount_cents) as low,
         percentile_disc(0.5) within group (order by amount_cents) as mid,
         percentile_disc(0.75) within group (order by amount_cents) as high,
@@ -72,6 +80,7 @@ export function aboveUsualMovementsSql(range: { start: string; endExclusive: str
       select m.id as transaction_id, m.category_id, m.amount_cents, m.currency, m.from_account_id,
         m.recurring_rule_id,
         case when d.n is not null then 'description' else 'category' end as basis,
+        coalesce(d.repeats, c.repeats) as repeats,
         coalesce(d.n, c.n) as n, coalesce(d.low, c.low) as low, coalesce(d.mid, c.mid) as mid,
         coalesce(d.high, c.high) as high, coalesce(d.p90, c.p90) as p90, coalesce(d.p95, c.p95) as p95
       from expense_tx m
@@ -79,14 +88,15 @@ export function aboveUsualMovementsSql(range: { start: string; endExclusive: str
       left join usual_category c on c.category_id = m.category_id and c.currency = m.currency
       where m.occurred_at >= ${range.start}::date and (d.n is not null or c.n is not null)
     ),
-    -- A mixed category is no basis; nothing stands out that a rule or a planned payment already expects (its own,
-    -- or one for this amount on this account).
+    -- A history paid many times a month (a shop) or a mixed category is no basis; nothing stands out that a rule or
+    -- a planned payment already expects (its own, or one for this amount on this account).
     above_usual as (
       select x.transaction_id, x.category_id, x.amount_cents, x.basis, x.n, x.low, x.mid, x.high
       from compared x
       where x.amount_cents * 100 > x.p90 * ${ABOVE_USUAL_P90_PERCENT}::int
         and x.amount_cents >= ${ABOVE_USUAL_MEDIAN_FACTOR}::int * x.mid
         and x.amount_cents >= case x.currency ${sql.join(floors, sql` `)} else ${USUAL_MIN_CENTS.COP}::bigint end
+        and x.repeats
         and (x.basis = 'description' or x.p95 <= ${USUAL_MIXED_FACTOR}::int * x.mid)
         and x.recurring_rule_id is null
         and not exists (select 1 from recurring_rules r

@@ -24,6 +24,11 @@ export const ABOVE_USUAL_MEDIAN_FACTOR = 2;
 // (a weekly market trip among daily bread) are part of what the category is, and none of them is a surprise.
 export const USUAL_MIXED_FACTOR = 3;
 
+// An amount is compared only with a history that repeats like a bill (RF-371): at most this percent of one movement
+// per month it shows up in. A shop, the market or a restaurant is paid many times a month for whatever was bought,
+// so no amount there is a surprise.
+export const USUAL_MAX_PER_MONTH_PERCENT = 150;
+
 // Below this amount (minor units) nothing stands out, whatever it is compared with; a currency not listed uses COP's.
 export const USUAL_MIN_CENTS: Record<string, number> = { COP: 5_000_000, USD: 1_500 };
 

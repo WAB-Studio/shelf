@@ -156,7 +156,7 @@ export function patternsSql(w: Window): SQL {
       having count(*) >= ${MIN_OCCURRENCES}
     ),
     -- RF-155's «above usual»: a line over three times its category's median in the six months
-    -- before its month, once that median rests on three lines.
+    -- before its month, once that median rests on three lines of a history that repeats like a bill (RF-371).
     cells as (
       select category_id, currency, month,
         to_char(to_date(month, 'YYYY-MM') - make_interval(months => ${USUAL_WINDOW_MONTHS}::int), 'YYYY-MM') as from_month
@@ -169,7 +169,7 @@ export function patternsSql(w: Window): SQL {
       join lines h using (category_id, currency)
       where h.month < c.month and h.month >= c.from_month
       group by 1, 2, 3
-      having ${hasUsualHistorySql}
+      having ${hasUsualHistorySql(sql`h.month`)}
     ),
     outliers as (
       select distinct on (l.transaction_id) l.transaction_id, l.occurred_at, l.currency, l.category_id,
