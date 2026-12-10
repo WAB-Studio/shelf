@@ -96,6 +96,7 @@ export function UpcomingScreen({
   payment,
   unreviewedCount,
   options,
+  summary,
 }: {
   payments: PlannedPaymentRow[];
   rules: RecurringRuleRow[];
@@ -104,6 +105,8 @@ export function UpcomingScreen({
   payment: Pick<DebtsScreenData, "withTerms" | "withoutTerms" | "payFrom">;
   unreviewedCount: number;
   options: TransactionFormOptions;
+  // «Este mes pagas», drawn on the server: it moved here from Inicio.
+  summary?: ReactNode;
 }) {
   const t = useTranslations("upcoming");
   const tKey = useTranslations();
@@ -460,6 +463,8 @@ export function UpcomingScreen({
   return (
     <Flex direction="column" gap="4">
       <ScreenHeader title={t("title")} actions={addButton} />
+
+      {summary}
 
       {/* Generated movements land marked automatic until confirmed (RF-31); the banner leads to the ledger to
           review them and stays hidden at zero. */}

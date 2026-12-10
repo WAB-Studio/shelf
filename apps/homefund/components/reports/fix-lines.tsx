@@ -23,7 +23,7 @@ function percent(spentCents: number, limitCents: number): number {
  * deliveries in Bandeja, cuotas paid short, a payment past its day, a budget over or near its limit, a late goal,
  * automatic movements to confirm, a charge that repeated and accounts not counted. Nothing when nothing is odd.
  */
-export function FixList({ items }: { items: FixItem[] }) {
+function FixList({ items }: { items: FixItem[] }) {
   const t = useTranslations("dashboard");
   const format = useFormatter();
   const shortDate = (date: string) => format.dateTime(civilDateToDate(date), { day: "numeric", month: "short" });
