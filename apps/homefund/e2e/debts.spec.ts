@@ -92,7 +92,7 @@ function pesos(cents: number): number {
  * locator that does not name a band matches twice and dies on strict mode.
  */
 function band(page: Page): Locator {
-  return page.locator("main > div > .rt-Box").filter({ visible: true });
+  return page.locator("main > div > :is(.rt-Box, .rt-Flex)").filter({ visible: true });
 }
 
 test.beforeAll(async () => {

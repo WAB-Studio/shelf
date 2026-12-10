@@ -61,7 +61,12 @@ test.describe("dashboard band", () => {
     expect(await page.locator(`[data-card="month"]`).count()).toBe(0);
     expect(await page.locator(`[data-card="cash"]`).count()).toBe(0);
 
-    expect(await computed(card(page, "net"), "border-top-left-radius")).toBe("20px");
+    // The card radius of the skin, as the browser resolves its token.
+    const cardRadius = await page.evaluate(() =>
+      getComputedStyle(document.querySelector(".radix-themes")!).getPropertyValue("--hf-card-radius").trim(),
+    );
+    expect(cardRadius).not.toBe("");
+    expect(await computed(card(page, "net"), "border-top-left-radius")).toBe(cardRadius);
 
     const figure = card(page, "net").locator(".rt-Heading").first();
     await expect(figure).toBeVisible();
