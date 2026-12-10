@@ -60,8 +60,8 @@ export function SilencedShapes({ shapes }: { shapes: SilencedShapeRow[] }) {
   return (
     <Card>
       <Flex direction="column" gap="4">
-        <Flex direction="column" gap="1">
-          <Heading size="3">{t("silencedTitle")}</Heading>
+        <Flex align="baseline" gap="3" wrap="wrap">
+          <Heading size="3" as="h2">{t("silencedTitle")}</Heading>
           <Text size="2" color="gray">
             {t("silencedCount", { count: shapes.length })}
           </Text>

@@ -276,47 +276,67 @@ export function InboxScreen({
       {/* The laptop's band and table, and the phone's own heading and delivery
           cards: exactly one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
-        <Flex direction="column" gap="4">
-          <ScreenHeader title={t("title")} />
-          {deliveries.length === 0 ? (
-            emptyState("start")
-          ) : (
-            <>
-          {ready.length > 0 && (
-            <Flex align="center" gap="3" wrap="wrap">
-              {chosenInputs.length === 0 ? (
+        <Flex direction="column" gap="5">
+          <ScreenHeader
+            title={t("title")}
+            meta={
+              deliveries.length > 0
+                ? t("headerMeta", { count: deliveries.length, ready: ready.length })
+                : undefined
+            }
+            actions={
+              ready.length > 0 ? (
                 <Button
                   type="button"
                   size="3"
-                  variant="ghost"
-                  color="gray"
-                  onClick={() => setSelected(new Set(ready.map((delivery) => delivery.id)))}
+                  disabled={acceptSelected.isPending}
+                  onClick={() => acceptSelected.execute({ items: ready.map((delivery) => readyOf(delivery)!) })}
                 >
-                  {t("selectReady", { count: ready.length })}
+                  {acceptSelected.isPending && <Spinner />}
+                  {t("acceptAllReady", { count: ready.length })}
                 </Button>
-              ) : (
-                <>
-                  <Text size="2" color="gray">
-                    {t("selectedCount", { count: chosenInputs.length })}
-                  </Text>
-                  <Button
-                    type="button"
-                    size="3"
-                    disabled={acceptSelected.isPending}
-                    onClick={() => acceptSelected.execute({ items: chosenInputs })}
-                  >
-                    {acceptSelected.isPending && <Spinner />}
-                    {t("acceptSelected", { count: chosenInputs.length })}
-                  </Button>
-                  <Button type="button" size="3" variant="ghost" color="gray" onClick={() => setSelected(new Set())}>
-                    {t("clearSelection")}
-                  </Button>
-                </>
-              )}
-            </Flex>
-          )}
+              ) : undefined
+            }
+          />
+          {deliveries.length === 0 ? (
+            emptyState("start")
+          ) : (
             <InboxTable
               rows={tableRows}
+              readyActions={
+                ready.length > 0 && (
+                  <Flex align="center" gap="3" wrap="wrap">
+                    {chosenInputs.length === 0 ? (
+                      <Button
+                        type="button"
+                        size="2"
+                        variant="ghost"
+                        onClick={() => setSelected(new Set(ready.map((delivery) => delivery.id)))}
+                      >
+                        {t("selectReady", { count: ready.length })}
+                      </Button>
+                    ) : (
+                      <>
+                        <Text size="2" color="gray">
+                          {t("selectedCount", { count: chosenInputs.length })}
+                        </Text>
+                        <Button
+                          type="button"
+                          size="2"
+                          disabled={acceptSelected.isPending}
+                          onClick={() => acceptSelected.execute({ items: chosenInputs })}
+                        >
+                          {acceptSelected.isPending && <Spinner />}
+                          {t("acceptSelected", { count: chosenInputs.length })}
+                        </Button>
+                        <Button type="button" size="2" variant="ghost" color="gray" onClick={() => setSelected(new Set())}>
+                          {t("clearSelection")}
+                        </Button>
+                      </>
+                    )}
+                  </Flex>
+                )
+              }
               onAccept={acceptOrReview}
               onReview={setReviewId}
               onReject={askReject}
@@ -326,7 +346,6 @@ export function InboxScreen({
                 if (delivery) saveNumber(delivery);
               }}
             />
-            </>
           )}
         </Flex>
       </Box>
