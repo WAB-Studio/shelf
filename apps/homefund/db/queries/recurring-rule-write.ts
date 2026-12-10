@@ -101,6 +101,21 @@ export async function openRecurringRule({
 }
 
 /**
+ * A rule whose amount the server already holds in integer cents, as a confirmed subscription's last charge (RF-370):
+ * the same category guard and refusals as the form's, with no amount string to read.
+ */
+export async function openRecurringRuleInCents(
+  rule: Parameters<typeof createRecurringRule>[0],
+): Promise<{ recurringRuleId: string }> {
+  await assertCategoryFits(rule);
+  try {
+    return await createRecurringRule(rule);
+  } catch (error) {
+    return mapRecurringRuleError(error);
+  }
+}
+
+/**
  * Rewrites a rule's definition (RF-29). `is_active` is the pause/resume path's to
  * write. `next_run_on` travels, and the database refuses one at or before the last
  * period the rule booked. A denied edit reports as no row.

@@ -249,7 +249,8 @@
     "roleMember": "Member",
     "personHint": "Settings and sign-out",
     "personHintRole": "{role} · Settings",
-    "personOpens": "Settings for {name}"
+    "personOpens": "Settings for {name}",
+    "subscriptions": "Subscriptions"
   },
   "members": {
     "invitationEyebrow": "Invitation",
@@ -1164,6 +1165,38 @@
     },
     "loanOverdue": "Instalment {number} overdue · {amount} · was due {date}"
   },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "emptyTitle": "No subscriptions yet",
+    "emptyDescription": "When the same merchant charges you the same each month or each year, it shows here with its next charge.",
+    "columns": {
+      "next": "Next charge",
+      "name": "Name",
+      "account": "Account",
+      "amount": "Last charge"
+    },
+    "cadence": {
+      "monthly": "Every month",
+      "yearly": "Every year"
+    },
+    "status": {
+      "confirmed": "Confirmed"
+    },
+    "price": {
+      "up": "Went up · was {before}",
+      "down": "Went down · was {before}"
+    },
+    "act": {
+      "confirm": "Confirm",
+      "dismiss": "Not a subscription"
+    },
+    "confirmed": "Done: it is now in «Coming up».",
+    "dismissed": "It will not show again.",
+    "errors": {
+      "invalid": "That subscription is gone. Reload the page.",
+      "noCategory": "The last charge has no category. Give it one and confirm again."
+    }
+  },
   "recurringRules": {
     "title": "Recurring",
     "pausedFailed": "Paused: the transaction could not be generated. Check the rule and resume it.",
@@ -2045,7 +2078,11 @@
     "selectedCount": "{count, plural, one {# chosen} other {# chosen}}",
     "acceptSelected": "Record {count}",
     "clearSelection": "Clear the selection",
-    "group": { "ready": "Ready to record", "missing": "Missing something", "recorded": "Already recorded" },
+    "group": {
+      "ready": "Ready to record",
+      "missing": "Missing something",
+      "recorded": "Already recorded"
+    },
     "headerMeta": "{count, plural, one {# notice} other {# notices}} · {ready} ready",
     "acceptAllReady": "Record {count, plural, one {the ready one} other {the # ready}}",
     "refusedSummary": "Messages that did not come in · {count}",
@@ -2148,7 +2185,7 @@
       "reviewMonth": "«Review the month»: the movements that stand out in a closed month by fixed rules (an amount far above what the person pays at the same place or in the same category, with its usual range, two equal on one day, an amount read from words, a reconciliation gap), and whether each is already marked fine.",
       "monthParam": "The month, YYYY-MM. Absent, the last closed month.",
       "alertChannels": "Says whether the bank alerts are arriving, account by account (the person's own bank accounts and cards, and any account that already received an alert): accountId, accountName, lastAlertAt (when the last one arrived, UTC), lastVia (email or phone: SMS, notification or shortcut), alertsLast30Days, daysSince and status: active (an alert in the last {days} days), silent (it had alerts and has had none for {days} days or more while another account still receives: that account's channel probably broke), quiet (none for {days} days or more but no account receives: it points at no account in particular) or never (no alert has ever arrived: suggest reconciling it every month with the statement, reconcile_account). Use it when the person asks why an expense is missing or a reconcile does not close. It only reads.",
-      "spendingPatterns": "The person's spending patterns, over their personal accounts and the fund's they see, in the last closed months (12 when months is absent) plus the current one, by fixed rules: spending (spending by category and month, in cents and per currency), recurring (charges that repeat with the same description on the same account, monthly or weekly: typical amount, how many times, last charge, next expected and whether it is still running), outliers (expenses over {factor} times their category's usual in the {window} months before) and growing (categories whose recent monthly average is over {growth} % of the months before). Currencies are never added together: compare each on its own. Use it when the person asks where their money goes, which subscriptions they have or how to spend less: find the patterns, explain them with figures and propose concrete actions (cancel or renegotiate a charge, set a budget, check an unusual expense). It only reads: nothing changes until the person asks.",
+      "spendingPatterns": "The person's spending patterns, over their personal accounts and the fund's they see, in the last closed months (12 when months is absent) plus the current one, by fixed rules: spending (spending by category and month, in cents and per currency), recurring (charges that repeat with the same description on the same account, monthly or yearly: typical amount, how many times, last charge, next expected and whether it is still running), outliers (expenses over {factor} times their category's usual in the {window} months before) and growing (categories whose recent monthly average is over {growth} % of the months before). Currencies are never added together: compare each on its own. Use it when the person asks where their money goes, which subscriptions they have or how to spend less: find the patterns, explain them with figures and propose concrete actions (cancel or renegotiate a charge, set a budget, check an unusual expense). It only reads: nothing changes until the person asks.",
       "monthsParam": "How many closed months to read, 1 to 24. Absent, 12.",
       "previewStatement": "Step 1 of importing a bank statement: says what each line would do, writing nothing. Each line: «new» (will be created), «matches» (already recorded by hand or as a transfer's other side; only linked), «already_imported» (skipped) or «invalid» (with its reason). «proposal» is the account the person used before for that description: ask them before passing it as counterAccountId. A transfer with an account in another currency carries «counter»: ask the person how much arrived (or left) in that account, pass it as counterAmountCents and confirm the resulting rate with them. Always pass «statement» (periodStart and cutOffDate as the statement prints them, and its printed closing balance, required and signed like the account: a debt's is negative): the cut-off date is how a re-import finds the same statement, and every line must fall inside the period. «removals» lists what a re-import of that statement would drop because its lines no longer name it («deletes» removes the movement, «unlinks» only this statement's link to it): show it to the person. Show the summary to the person before step 2. Only for the statement a bank printed, of a bank, card or loan account: a cash account is refused, and so are five or more expenses of one day with no bank reference (it looks like a receipt: use record_movement with splits). Never for chat messages, receipts or loading a history.",
       "importStatement": "Step 2: imports exactly what preview_statement showed, with its previewKey. All or nothing: if a line changed, or what the preview said about it, or one is invalid, nothing is written and it asks for a new preview. Repeating it never duplicates movements: what was imported shows as «already_imported». Re-importing a statement replaces its rows: lines it no longer names are removed (as the preview's «removals» said), new ones are added and unchanged ones keep their category, labels and notes.",
@@ -2252,7 +2289,8 @@
       "deletePlannedPayment": "Deletes a planned payment (from list_planned_payments), ONE row per call, like the screen's «Delete» button. The movement a paid payment made is not deleted: it stays like any other. Returns before: the row as its list_* reads it, to schedule it again with create_planned_payment. It does not undo itself: CONFIRM with the person which one you delete, naming it, before calling it; never delete several at once or without their yes for each.",
       "deleteRecurringRule": "Deletes a recurring movement (from list_recurring_rules), ONE row per call, like the screen's «Delete» button. The movements it already generated are not deleted. Returns before: the row as its list_* reads it, to create it again with create_recurring_rule. It does not undo itself: CONFIRM with the person which one you delete, naming it, before calling it; never delete several at once or without their yes for each.",
       "deleteMemberDebt": "Deletes a debt entry between members (id from list_member_debts) (from list_member_debts), ONE row per call, like the screen's «Delete» button. A payment always goes; a debt only while the debtor's other debts to the same creditor in that currency still cover their payments, and it is refused otherwise. Returns before: the row as its list_* reads it, to record it again with record_member_debt. It does not undo itself: CONFIRM with the person which one you delete, naming it, before calling it; never delete several at once or without their yes for each.",
-      "unlinkThirdPartyCredit": "Deletes the link of a credit somebody else pays, «Stop following» (liabilityAccountId from list_third_party_credits) (from list_third_party_credits), ONE row per call, like the screen's «Delete» button. Both accounts and every movement stay; the internal «Me debe» account is archived. Returns before: the row as its list_* reads it, to link it again with link_third_party_credit. It does not undo itself: CONFIRM with the person which one you delete, naming it, before calling it; never delete several at once or without their yes for each."
+      "unlinkThirdPartyCredit": "Deletes the link of a credit somebody else pays, «Stop following» (liabilityAccountId from list_third_party_credits) (from list_third_party_credits), ONE row per call, like the screen's «Delete» button. Both accounts and every movement stay; the internal «Me debe» account is archived. Returns before: the row as its list_* reads it, to link it again with link_third_party_credit. It does not undo itself: CONFIRM with the person which one you delete, naming it, before calling it; never delete several at once or without their yes for each.",
+      "listSubscriptions": "The person's subscriptions: charges from one merchant on the same account and currency, for a similar amount (±10 %), every month or every year, with at least two charges, still running and not dismissed by the person. Each has id, name, accountName, currency, cadence (monthly or yearly), lastDate and lastCents (the last charge, in cents), previousCents (the charge before), priceChange (up, down, or null when the price did not change), nextExpected (the next expected charge), occurrences and status (detected, or confirmed when a rule already records it). Use it to warn before a renewal or when a price rises. It only reads."
     },
     "deferralProposal": "Defer in {count} instalments",
     "warnings": {
@@ -2659,7 +2697,8 @@
       "deletePlannedPayment": "Delete a planned payment",
       "deleteRecurringRule": "Delete a recurring movement",
       "deleteMemberDebt": "Delete a debt entry between members",
-      "unlinkThirdPartyCredit": "Stop following a credit someone else pays"
+      "unlinkThirdPartyCredit": "Stop following a credit someone else pays",
+      "listSubscriptions": "View subscriptions"
     }
   },
   "oauth": {
