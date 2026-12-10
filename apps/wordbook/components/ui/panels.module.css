@@ -62,7 +62,7 @@
   .side {
     grid-area: side;
     position: sticky;
-    top: var(--space-6);
+    top: calc(var(--rl-header-height) + var(--space-6));
   }
 
   .deskOnly,

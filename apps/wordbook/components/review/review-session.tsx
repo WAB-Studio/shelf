@@ -42,6 +42,7 @@ import {
   PageTitle,
   PosLabel,
   Progress,
+  Quote,
   Separator,
   Skeleton,
   TapTarget,
@@ -465,28 +466,21 @@ export function ReviewSession() {
     <Frame progress={{ value: Math.round((done / total) * 100), label: t("progress", { current: repeat ? done : Math.min(done + 1, total), total }) }}>
       {state.missing !== null && <Text muted>{t("wordMissing", { word: state.missing })}</Text>}
       <FlashCard face={revealedAt === null ? "front" : "back"}>
-        {(card === null || repeat) && (
-          <Text size="2" muted="quietest">
-            {repeat ? t("repeat") : t(isPhraseRow(row) ? "newPhrase" : "newWord")}
-          </Text>
-        )}
+        <MetaLabel>{card === null && !repeat ? t(isPhraseRow(row) ? "newPhrase" : "newWord") : t("repeat")}</MetaLabel>
         <Headword size={revealedAt === null && !isPhraseRow(row) ? "hero" : "default"}>{cardFront(row)}</Headword>
         {revealedAt === null ? (
           phrase !== null && (
-            <Flex direction="column" gap="1" align="center">
-              <MetaLabel>{t("hintTitle")}</MetaLabel>
-              <Text size="3" english>
-                {gapOutWord(phrase, forms)}
-              </Text>
-            </Flex>
+            <Quote caption={t("hintTitle")}>{gapOutWord(phrase, forms)}</Quote>
           )
         ) : (
-          <Flex direction="column" gap="2" align="center">
-            <Separator size="2" />
+          <Flex direction="column" gap="3" align="stretch">
+            <Separator size="4" />
             {drawn !== null ? (
               <>
-                <PosLabel>{tWord(`pos.${drawn.pos}`)}</PosLabel>
-                <TranslationList items={drawn.translations} lead centred />
+                <Flex align="baseline" gap="3" wrap="wrap">
+                  <PosLabel>{tWord(`pos.${drawn.pos}`)}</PosLabel>
+                  <TranslationList items={drawn.translations} lead />
+                </Flex>
                 {drawn.definition !== null && (
                   <Text size="2" muted="secondary" english>
                     {drawn.definition}
@@ -497,9 +491,9 @@ export function ReviewSession() {
               <Text variant="lead">{back}</Text>
             )}
             {phrase !== null && (
-              <Text size="3" english>
+              <Quote caption={t("hintTitle")}>
                 <MarkedWord text={phrase} forms={forms} />
-              </Text>
+              </Quote>
             )}
             {formsLine !== null && (
               <Text size="2" muted>
@@ -529,6 +523,7 @@ export function ReviewSession() {
                   tall
                   block
                   variant={grade === "good" ? "solid" : "soft"}
+                  honey={grade === "again"}
                   disabled={saving}
                   onClick={() => void answer(grade, Date.now())}
                 >

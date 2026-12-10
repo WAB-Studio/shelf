@@ -36,64 +36,45 @@
   }
 }
 
-/* docs/wordbook/DESIGN.md "Viewport": the sidebar (bottom-nav.module.css)
-   takes a fixed band (`--rl-sidebar-width`) on the left from 1024px up. No bottom bar to
-   clear any more, so the 45px reserve above goes back to a plain 6-token
-   pad; the reading column centres in what is left of the viewport, not in
-   the viewport itself, so the offset feeds the same calc that centres it.
-   `100%`, not `100vw`: a percentage margin resolves against the containing
-   block's own used width, which a browser already shrinks for a reserved
-   scrollbar; `vw` is the raw initial containing block and does not. */
+/* From 1024px the bar is the fixed 64px header across the top (bottom-nav.module.css): no bottom
+   bar to clear, so the 45px reserve becomes the header's height above, and every column centres in
+   the whole viewport. */
 @media (min-width: 1024px) {
   .page.page {
-    padding-bottom: var(--space-6);
-    margin-inline-start: calc(var(--rl-sidebar-width) + (100% - var(--rl-sidebar-width) - 620px) / 2);
-    margin-inline-end: 0;
+    padding-top: calc(var(--rl-header-height) + 36px);
+    padding-bottom: 48px;
+    margin-inline: auto;
   }
 
-  /* `full` takes whatever width is left of the sidebar, not a centred
-     620px column — three classes to outrank both rules above.
-     `width: auto` is the load-bearing half: the 660px rule above sets
-     `width: 100%`, and 100% of the viewport pushed by the sidebar overflows by
-     exactly the sidebar's own band at every desktop width. */
-  .page.page.full,
-  .page.page.table {
-    margin-inline-start: var(--rl-sidebar-width);
+  /* `width: auto` is the load-bearing half: the 660px rule above sets `width: 100%`. */
+  .page.page.full {
     width: auto;
+    padding-inline: 40px;
   }
 
-  /* Registro's table: 1100px of content, so the header's buttons sit over the table's edge. */
+  /* Registro: 1100px of content, the board's measure. */
   .page.page.table {
-    max-width: calc(1100px + 2 * var(--space-6));
+    width: 100%;
+    max-width: calc(1100px + 80px);
+    padding-inline: 40px;
   }
 
-  /* The review's column: 680px of content centred in what the sidebar leaves, whatever the width. The
-     padding sits inside the cap, so it is added to it. */
+  /* The review: one card at a time in a 720px column. */
   .page.page.session {
-    --session: calc(680px + 2 * var(--space-6));
-    width: auto;
-    max-width: var(--session);
-    margin-inline-end: 0;
-    margin-inline-start: max(
-      var(--rl-sidebar-width),
-      calc(var(--rl-sidebar-width) + (100% - var(--rl-sidebar-width) - var(--session)) / 2)
-    );
+    width: 100%;
+    max-width: calc(720px + 80px);
+    padding-inline: 40px;
+    padding-top: calc(var(--rl-header-height) + 32px);
   }
 }
 
-/* docs/wordbook/DESIGN.md: from 1280px a screen of two panels takes everything
-   the sidebar leaves; `Panels` centres its own 1120px inside it. Three classes to outrank the
-   centred reading column above. `margin` is Buscar's own: the column and the margin sit 56px from
-   the sidebar and the top. */
+/* From 1280px a screen of two panels takes the width; `Panels` caps its own 1120px inside it.
+   `margin` is Buscar's own: the column and the margin. */
 @media (min-width: 1280px) {
   .page.page.panels,
   .page.page.margin {
-    margin-inline-start: var(--rl-sidebar-width);
-    width: auto;
-    max-width: none;
-  }
-
-  .page.page.margin {
-    padding: 40px 56px;
+    width: 100%;
+    max-width: calc(1120px + 80px);
+    padding-inline: 40px;
   }
 }

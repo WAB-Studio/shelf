@@ -1,8 +1,7 @@
-/* The key word a line is about: ink on the accent's soft ground, never a second hue
-   (docs/wordbook/DESIGN.md «Gris frío y azul»). */
+/* The key word a line is about: ink on honey, as the review card marks it. */
 .mark {
-  padding: 0 0.16em;
-  border-radius: 0.2em;
-  background: var(--rl-tint-4);
+  padding: 0 0.2em;
+  border-radius: 6px;
+  background: var(--rl-honey);
   color: var(--rl-ink);
 }

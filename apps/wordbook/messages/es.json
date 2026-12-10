@@ -385,7 +385,9 @@
   "theme": {
     "label": "Tema",
     "light": "Claro",
-    "dark": "Oscuro"
+    "dark": "Oscuro",
+    "toDark": "Cambiar al tema oscuro",
+    "toLight": "Cambiar al tema claro"
   },
   "review": {
     "title": "Repaso",
@@ -431,6 +433,8 @@
     "waitingIn": "Vuelve una en {minutes} min",
     "reviewNow": "Repasar ya",
     "openCount": "Repasar {count}",
-    "exit": "Salir"
+    "exit": "Salir",
+    "bubbleTitle": "¡A repetir!",
+    "bubbleBody": "Hoy toca repaso."
   }
 }

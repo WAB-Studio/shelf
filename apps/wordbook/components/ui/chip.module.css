@@ -1,0 +1,9 @@
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--rl-honey);
+  color: var(--rl-honey-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
