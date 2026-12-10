@@ -1,0 +1,54 @@
+# Deploys only the apps that changed on main, through each Vercel project's Deploy Hook.
+# Vercel's own Git deploys are off (git.deploymentEnabled in each app's vercel.json), so an
+# unchanged app creates no deployment and doesn't count toward the daily limit.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Apps to deploy, comma-separated (homefund,nodex,timelog,wordbook) or all"
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Pick the apps that changed
+        id: pick
+        env:
+          INPUT_APPS: ${{ github.event.inputs.apps }}
+        run: |
+          apps="homefund nodex timelog wordbook"
+          if [ -n "$INPUT_APPS" ]; then
+            [ "$INPUT_APPS" = "all" ] && picked="$apps" || picked="$(echo "$INPUT_APPS" | tr ',' ' ')"
+          else
+            shared=$(git diff --name-only HEAD^ HEAD -- packages package.json package-lock.json vercel.json | head -1)
+            picked=""
+            for a in $apps; do
+              if [ -n "$shared" ] || [ -n "$(git diff --name-only HEAD^ HEAD -- "apps/$a" | head -1)" ]; then picked="$picked $a"; fi
+            done
+          fi
+          echo "apps=$picked" >> "$GITHUB_OUTPUT"
+          echo "Deploying:${picked:- none}"
+      - name: Call the Deploy Hooks
+        env:
+          APPS: ${{ steps.pick.outputs.apps }}
+          HOOK_HOMEFUND: ${{ secrets.VERCEL_HOOK_HOMEFUND }}
+          HOOK_NODEX: ${{ secrets.VERCEL_HOOK_NODEX }}
+          HOOK_TIMELOG: ${{ secrets.VERCEL_HOOK_TIMELOG }}
+          HOOK_WORDBOOK: ${{ secrets.VERCEL_HOOK_WORDBOOK }}
+        run: |
+          for a in $APPS; do
+            var="HOOK_$(echo "$a" | tr a-z A-Z)"; url="${!var}"
+            if [ -z "$url" ]; then echo "::error::Missing secret VERCEL_HOOK_$(echo "$a" | tr a-z A-Z)"; exit 1; fi
+            curl -fsS -X POST "$url" > /dev/null && echo "$a: deploy started"
+          done
