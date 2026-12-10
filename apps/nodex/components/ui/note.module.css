@@ -350,7 +350,7 @@
   --wiki: var(--cb-wiki-line);
   color: var(--cb-wiki) !important;
   text-decoration: none;
-  border-bottom: 1px dotted var(--wiki);
+  border-bottom: 1px dotted color-mix(in srgb, var(--wiki), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .pending {
@@ -418,7 +418,7 @@
   width: 8px;
   height: 8px;
   border-radius: 3px;
-  background: var(--chip);
+  background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .segmentedField {

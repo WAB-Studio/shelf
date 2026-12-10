@@ -199,7 +199,7 @@
   width: 8px;
   height: 8px;
   border-radius: 3px;
-  background: var(--chip);
+  background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .cardTitle,

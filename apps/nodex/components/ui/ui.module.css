@@ -292,7 +292,7 @@ a.brand:hover {
   width: 8px;
   height: 8px;
   border-radius: 3px;
-  background: var(--chip);
+  background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .chip[aria-current="true"] {
@@ -343,7 +343,7 @@ a.brand:hover {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: var(--group);
+  background: color-mix(in srgb, var(--group), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .noteRow {
