@@ -3,14 +3,16 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { BarRows, type BarRow } from "@/components/screens/app-rows";
+import { BlockList } from "@/components/screens/block-list";
 import { ClaudeLine, ProjectBars, SiteBars } from "@/components/screens/claude-internet";
 import { ClassSection, Overview } from "@/components/screens/overview";
 import { Between, Columns, DayRows, Period, Section, Stack, Text, TextLink } from "@/components/ui";
 import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp } from "@/lib/app-names";
+import { untrackedOf, withBlocks } from "@/lib/blocks";
 import { claudeScreen } from "@/lib/daily";
 import { withTimeDb } from "@/lib/session";
-import { appsByDay, claudeBetween, claudeSessionsBetween, dayTotals, editorWindowsBetween, pagesBetween, sitesBetween, uploadSpan } from "@/lib/queries";
+import { appsByDay, blocksBetween, claudeBetween, claudeSessionsBetween, dayTotals, editorWindowsBetween, pagesBetween, sitesBetween, uploadSpan } from "@/lib/queries";
 import { fill, sum } from "@/lib/totals";
 import { projectsOf } from "@/lib/vscode-project";
 import { appsOfWeek, askedWeek, clampWeek, weekMinutes, weekSteps, type WeekApp } from "@/lib/week";
@@ -38,8 +40,8 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const { semana } = await searchParams;
   const asked = askedWeek(semana, today);
   const sunday = addDays(asked, 6);
-  const [[span, totals, byDay, claude, sites, pages, windows, sessions], words, t, tToday, tSites] = await Promise.all([
-    withTimeDb((tx) => Promise.all([uploadSpan(tx), dayTotals(asked, sunday, tx), appsByDay(asked, sunday, tx), claudeBetween(asked, sunday, tx), sitesBetween(asked, sunday, tx), pagesBetween(asked, sunday, tx), editorWindowsBetween(asked, sunday, tx), claudeSessionsBetween(asked, sunday, tx)])),
+  const [[span, totals, byDay, claude, sites, pages, windows, sessions, blocks], words, t, tToday, tSites] = await Promise.all([
+    withTimeDb((tx) => Promise.all([uploadSpan(tx), dayTotals(asked, sunday, tx), appsByDay(asked, sunday, tx), claudeBetween(asked, sunday, tx), sitesBetween(asked, sunday, tx), pagesBetween(asked, sunday, tx), editorWindowsBetween(asked, sunday, tx), claudeSessionsBetween(asked, sunday, tx), blocksBetween(asked, sunday, tx)])),
     calendarWords(),
     getTranslations("time.week"),
     getTranslations("time.today"),
@@ -48,13 +50,14 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const monday = clampWeek(asked, span.firstDay, today);
   if (monday !== asked) redirect(`/semana?semana=${monday}`);
   const steps = weekSteps(monday, span.firstDay, today);
-  const days = fill(monday, sunday, totals);
+  // A block's tracked seconds are already in its app's: only the rest adds to its day.
+  const days = fill(monday, sunday, totals).map((one) => ({ ...one, seconds: one.seconds + untrackedOf(blocks.filter((block) => block.day === one.day)) }));
   const { minutes, total } = weekMinutes(days.map((one) => one.seconds));
   const longestDay = Math.max(1, ...minutes);
   const weekApps = appsOfWeek(byDay, days.map((one) => one.day), words.system);
   const apps = weekApps.map((one) => ({ app: one.app, seconds: one.total }));
   const browserKind = mainSiteClass(sites, pages);
-  const classes = timeByClass(apps, sites, words.system, pages);
+  const classes = withBlocks(timeByClass(apps, sites, words.system, pages), blocks);
   const projects = projectsOf(windows);
   const screenSeconds = claude.reduce((sumOf, one) => sumOf + claudeScreen(one), 0);
   const agentSeconds = claude.reduce((sumOf, one) => sumOf + one.code, 0);
@@ -129,6 +132,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
             middle={apps.length === 0 ? undefined : <ClassSection total={total * 60} classes={classes} words={words} />}
             aside={
               <>
+                <BlockList blocks={blocks} words={words} withDay />
                 {sites.length > 0 ? (
                   <Section panel title={tSites("title")} figure={words.duration(sum(sites))}>
                     <SiteBars sites={sites} words={words} />

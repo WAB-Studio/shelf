@@ -134,12 +134,21 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   «Por clase», then Sitios, Proyectos and Claude; under 1100 they stack in that order. The top line holds ‹ title › and
   «Actualizado hace…»; the total is no longer written beside the title. Durations are set in the sans with tabular figures; a
   site's bar takes its site's class colour. Extends RT-34. (2026-11-19, variant «A · Tablero»: «A es el mejor»)
-- [x] **RT-36** An upload and the MCP server name their person by a key or by an invited person's Supabase access token,
-  never by a cookie. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads and
-  reads nothing. A token (`Authorization: Bearer <token>`, the shared project's email sign-in) opens both as that person, as
-  their key does: signature, expiry, issuer, audience and role are checked, and an address off RT-08's list is refused. The
-  MCP server answers a day's apps, a week's days and apps, and a range of days' totals, and writes nothing. Successor of
-  RT-03 and RT-07. (2026-12-09, the user: one sign-in in Nexus Desktop for every app)
+- [ ] **RT-37** An upload and the MCP server name their person by a key or by an invited person's Supabase access token,
+  never by a cookie. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads,
+  reads and writes nothing. A token (`Authorization: Bearer <token>`, the shared project's email sign-in) opens both as that
+  person, as their key does: signature, expiry, issuer, audience and role are checked, and an address off RT-08's list is
+  refused. The MCP server answers a day's apps, a week's days and apps, a range of days' totals and
+  the person's projects (`list_projects`: the VS Code-family folders of RT-23 seen in the last 90 days, by name, `archived` when
+  unseen in the last 30), and writes one thing: a block (`log_block`), a meeting or a study session Nexus logs by its title
+  alone, its start, its seconds, an optional project and the seconds TimeLog already tracked during it (in the meeting app or
+  studyAid's window). Those tracked seconds are relabelled into the block, never added again. A transcript, notes or any field
+  beyond these is refused. A block answers its `nexus/commandId` once. Successor of RT-36. (2026-12-10, Nexus Desktop's
+  meetings and study hours)
+- [ ] **RT-38** «Hoy», a day and «Semana» list the day's or week's blocks (RT-37) under «Reuniones y estudio», each its title,
+  start and time, a meeting in the colour of «Reuniones y trabajo» and a study session in that of «Estudio». A block adds to the
+  day's total and to its class only the seconds TimeLog had not tracked, so a day never counts them twice. Extends RT-29, RT-30
+  and RT-32. (2026-12-10)
 
 ### Non-functional requirements
 
@@ -163,6 +172,7 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 - [ ] **RT-31** — A tenth class, Estudio, joins RT-28's nine: the person's own study time. A page whose title names studyAid («… · studyAid» or exactly «studyAid», any case) is Estudio whatever its host, so a host's seconds split by its pages: the study pages' seconds (at most the host's) go to Estudio and the rest keep the host's class. These sites are Estudio: wordbookapp.vercel.app (more specific than `*.vercel.app`, which stays Programar), duolingo.com, ankiweb.net, coursera.org, udemy.com, platzi.com, khanacademy.org; the Anki app is too. The class strip, the legend and the week's heatmap use it, with pages on both screens. A screen that has sites but no pages falls back to the host's class. Extends RT-28. (2026-11-19, «con la nueva studyaid no tiene sentido contarla como programar») _Retired 2026-11-19, by the user («sí»). Successor: RT-32._
 - [x] **RT-03** — An upload names its person by a key, never by a session. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads and reads nothing. _Retired 2026-12-09, by the user: a key is no longer the only way in. Successor: RT-36 (an invited person's Supabase access token also opens the upload and the MCP server; the key path is unchanged)._
 - [x] **RT-07** — The MCP server answers with the same key: a day's apps, a week's days and apps, and a range of days' totals. It writes nothing. (P5, 3a) _Retired 2026-12-09, by the user: a key is no longer the only way in. Successor: RT-36 (an invited person's Supabase access token also opens the upload and the MCP server; the key path is unchanged)._
+- [x] **RT-36** — An upload and the MCP server name their person by a key or by an invited person's Supabase access token, never by a cookie. A key is shown once, kept as its hash, named by the person, and can be revoked; a revoked key uploads and reads nothing. A token (`Authorization: Bearer <token>`, the shared project's email sign-in) opens both as that person, as their key does: signature, expiry, issuer, audience and role are checked, and an address off RT-08's list is refused. The MCP server answers a day's apps, a week's days and apps, and a range of days' totals, and writes nothing. Successor of RT-03 and RT-07. (2026-12-09, the user: one sign-in in Nexus Desktop for every app) _Retired 2026-12-10, by the user's delegation: the MCP server now writes Nexus's blocks. Successor: RT-37._
 
 ---
 

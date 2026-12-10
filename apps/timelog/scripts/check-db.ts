@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
+import { claimCommand, saveCommand } from "@repo/mcp-commands";
 import { withSettledTransaction } from "@repo/supabase-auth/settled-transaction";
 
 import { BROWSER_PROCESSES } from "../lib/app-names";
@@ -290,7 +291,7 @@ test("a person cannot add a key for, or revoke a key of, another (RNT-01)", asyn
 
 test("a person reads no allowed email, and anon reads no table of the app (RNT-01)", async () => {
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`select email from timelog.allowed_emails`)), denied);
-  for (const table of ["access_keys", "allowed_emails", "app_seconds", "site_seconds", "claude_code_seconds", "window_seconds", "page_seconds", "claude_sessions"]) {
+  for (const table of ["access_keys", "allowed_emails", "app_seconds", "site_seconds", "claude_code_seconds", "window_seconds", "page_seconds", "claude_sessions", "time_blocks", "mcp_commands"]) {
     await assert.rejects(
       db.begin(async (tx) => {
         await tx`set local role anon`;
@@ -313,4 +314,32 @@ test("an upload under a verified session writes that person's days alone, and no
   assert.deepEqual(await appsOf(beto, on), []);
 
   await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`select timelog.replace_days_for(${beto.id}, 'pc', '[]'::jsonb)`)), denied);
+});
+
+test("a person logs and reads their own blocks alone, by title, never more tracked than the block lasted (RT-37, RNT-01)", async () => {
+  const insert = (tracked: number) =>
+    sql`insert into timelog.time_blocks (kind, title, started_at, day, seconds, tracked_seconds) values ('meeting', 'Sync', now(), '2026-10-26', 600, ${tracked})`;
+  await asPerson(ana, (tx) => tx.execute(insert(400)));
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(insert(700))), (error) => /time_blocks_tracked_range/.test(causeOf(error)));
+  await assert.rejects(
+    asPerson(ana, (tx) => tx.execute(sql`insert into timelog.time_blocks (user_id, kind, title, started_at, day, seconds) values (${beto.id}, 'study', 'x', now(), '2026-10-26', 60)`)),
+    denied,
+  );
+  const seen = (who: Person) => asPerson(who, (tx) => tx.execute<{ title: string }>(sql`select title from timelog.time_blocks`)).then((rows) => rows.map((row) => row.title));
+  assert.deepEqual(await seen(ana), ["Sync"]);
+  assert.deepEqual(await seen(beto), []);
+  await assert.rejects(asPerson(ana, (tx) => tx.execute(sql`update timelog.time_blocks set seconds = 1`)), denied);
+});
+
+test("a command id is claimed once per person and answers its first result after (RT-37)", async () => {
+  const commandId = randomUUID();
+  const claim = (who: Person) => asPerson(who, (tx) => claimCommand((statement) => tx.execute(statement), "timelog", commandId, "log_block"));
+  const answer = { content: [{ type: "text" as const, text: "{}" }] };
+  await asPerson(ana, async (tx) => {
+    const exec = (statement: Parameters<typeof tx.execute>[0]) => tx.execute(statement);
+    assert.equal(await claimCommand(exec, "timelog", commandId, "log_block"), null);
+    await saveCommand(exec, "timelog", commandId, answer);
+  });
+  assert.deepEqual(await claim(ana), { tool: "log_block", result: JSON.stringify(answer) });
+  assert.equal(await claim(beto), null);
 });
