@@ -271,8 +271,7 @@ async function noOverflow(page: Page): Promise<void> {
         .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""} «${(el.textContent ?? "").slice(0, 40)}»`),
     };
   });
-  expect(overflow, culprits.join("
-")).toBeLessThanOrEqual(0);
+  expect(overflow, culprits.join(" | ")).toBeLessThanOrEqual(0);
 }
 
 function mobileOnly(project: string): boolean {
