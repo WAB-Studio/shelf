@@ -14,7 +14,7 @@
   position: relative;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--hf-control-radius);
 }
 
 .step.step::after {

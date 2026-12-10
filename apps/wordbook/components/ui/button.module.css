@@ -32,7 +32,29 @@
 }
 
 /* `tall`: a control that holds a name and a line under it. Doubled for the same reason as `.tap`. */
+
+/* The redesign's buttons: rounded rectangles in Nunito, not pills. Doubled to outrank Radix's own
+   radius and font. */
+.tap.tap {
+  border-radius: var(--rl-radius-control);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
 .tall.tall {
-  min-height: 64px;
-  border-radius: 16px;
+  min-height: 72px;
+  border-radius: 18px;
+}
+
+/* The soft grades sit on lavender with a hairline; «Otra vez» on honey. Doubled to outrank
+   `.rt-variant-soft`. */
+.tall.tall:not(:global(.rt-variant-solid)) {
+  box-shadow: inset 0 0 0 1px var(--rl-border);
+  color: var(--rl-heading);
+}
+
+.honey.honey.honey {
+  background: var(--rl-honey-soft);
+  box-shadow: inset 0 0 0 1px var(--rl-honey-edge);
+  color: var(--rl-honey-soft-ink);
 }

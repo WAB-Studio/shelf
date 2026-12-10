@@ -1,0 +1,161 @@
+/* The Bandeja board: deliveries as grouped card rows instead of a dense table. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gray-11);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 170px auto 32px;
+  column-gap: 14px;
+  align-items: start;
+  padding: 14px 12px 14px 16px;
+  border-radius: var(--hf-card-radius);
+  border: 1px solid var(--gray-a4);
+  background-color: var(--color-panel-solid);
+}
+
+.check {
+  padding-top: 2px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.merchant {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip,
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.chip {
+  background-color: var(--gray-a3);
+  color: var(--gray-12);
+}
+
+/* A field the message did not give: amber, dashed, and it opens the prefilled form. */
+.ask {
+  background-color: var(--amber-a2);
+  border: 1px dashed var(--amber-9);
+  color: var(--amber-11);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ask:hover {
+  background-color: var(--amber-a3);
+}
+
+.messageLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--gray-11);
+}
+
+.oneLine {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.via {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.toggle {
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  color: var(--accent-11);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.raw {
+  padding: 10px 12px;
+  border-radius: var(--radius-3);
+  border: 1px solid var(--gray-a4);
+  background-color: var(--gray-a2);
+  font-family: var(--code-font-family);
+  font-size: 13px;
+  color: var(--gray-12);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.amount {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.menu {
+  margin-top: -5px;
+}

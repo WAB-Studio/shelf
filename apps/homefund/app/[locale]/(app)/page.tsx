@@ -5,8 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { notFound, unstable_rethrow } from "next/navigation";
 
 import { DashboardSummary } from "@/components/reports/dashboard-summary";
-import { PaysLine } from "@/components/reports/home-lines";
-import { FixLines } from "@/components/reports/fix-lines";
 import {
   RecentMovements,
   rowColor,
@@ -23,7 +21,6 @@ import {
   ButtonLink,
   Card,
   CategoryTile,
-  Columns,
   EmptyState,
   Figures,
   Flex,
@@ -35,12 +32,8 @@ import {
   Text,
   TextLink,
 } from "@/components/ui";
-import { listBudgetsWithStatus } from "@/db/queries/budgets";
-import { listReconcileAges } from "@/db/queries/account-reconciliations";
-import { getHomeAhead, listMonthAdjustments, listRepeatedCharges, listShortInstalments } from "@/db/queries/home-lines";
+import { listMonthAdjustments } from "@/db/queries/home-lines";
 import { getOwedToMe } from "@/db/queries/owed-to-me";
-import { getMonthReviewPending } from "@/db/queries/month-review";
-import { listGoalsWithProgress } from "@/db/queries/savings-goals";
 import { getPendingInvitation } from "@/db/queries/group-members";
 import { getUserGroup } from "@/db/queries/groups";
 import { getDashboardData } from "@/db/queries/reports/dashboard";
@@ -50,7 +43,6 @@ import { listTransactions } from "@/db/queries/transactions";
 import type { TransactionListRow } from "@/db/queries/transactions";
 import { requireUser, withSharedTransaction } from "@/db/session";
 import { currentMonthRange, todayInBogota } from "@/lib/dates";
-import { isStale } from "@/lib/reconcile-age";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import type { Locale } from "@/lib/locales";
@@ -60,7 +52,7 @@ import { tagFigure } from "@/lib/privacy";
 import { accountNamesById } from "@/lib/fund/account-names";
 import { categoryNamesById } from "@/lib/fund/category-names";
 import { narrateTransfers, transferSidesById } from "@/lib/transactions/transfer-words";
-import { fixItems, summarizeAccounts } from "@/lib/fund/home-lines";
+import { summarizeAccounts } from "@/lib/fund/home-lines";
 
 export async function generateMetadata(
   props: PageProps<"/[locale]">,
@@ -127,7 +119,7 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
     [group, invitation],
     dashboardData,
     [rows, options],
-    [monthExpenses, ahead, review, budgets, goals, counts, shortLoans, adjustments, owed, repeated],
+    [monthExpenses, adjustments, owed],
     t,
     td,
     ta,
@@ -145,34 +137,15 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
     withSharedTransaction(() =>
       Promise.all([listTransactions({ withoutAdjustments: true }, { limit: RECENT_LIMIT }), getTransactionFormOptions()]),
     ),
-    // The month glance and the right column ride the same fan-out (RNF-09); each one
+    // The month glance and the line of what others owe ride the same fan-out (RNF-09); each one
     // is optional, so a failed read drops its block, never Inicio.
     withSharedTransaction(() =>
       Promise.all([
         optional("getExpensesByCategory", getExpensesByCategory(currentMonthRange())),
-        // The month's payments and what comes next, the cuotas paid short and the month's adjustments by account:
-        // each one drops its own line when its read fails.
-        optional("getHomeAhead", getHomeAhead()),
-        // The review line is optional: a failed read drops the line, never Inicio.
-        optional("getMonthReviewPending", getMonthReviewPending()),
-        // Another member's personal budgets and goals are not the caller's to watch:
-        // Inicio keeps their own and the fund's (RF-58).
-        optional(
-          "listBudgetsWithStatus",
-          listBudgetsWithStatus().then((all) => all.filter((one) => !one.foreignOwner)),
-        ),
-        optional(
-          "listGoalsWithProgress",
-          listGoalsWithProgress().then((all) => all.filter((one) => !one.foreignOwner)),
-        ),
-        // The accounts not counted in a month, for one quiet line (RF-262): a failed read drops the line.
-        optional("listReconcileAges", listReconcileAges()),
-        optional("listShortInstalments", listShortInstalments()),
+        // The month's adjustments by account: a failed read drops the line.
         optional("listMonthAdjustments", listMonthAdjustments(currentMonthRange())),
         // What other people owe the person, for line 3 of Inicio (decision 2 of 2026-11-17): a failed read drops the line.
         optional("getOwedToMe", getOwedToMe()),
-        // A charge a plan generated beside one the person had written: a double rent (decision of 2026-12-09).
-        optional("listRepeatedCharges", listRepeatedCharges(currentMonthRange())),
       ]),
     ),
     getTranslations("transactions"),
@@ -330,120 +303,91 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
   );
 
   const today = todayInBogota();
-  const staleCount = (counts ?? []).filter((row) => isStale(row, today)).length;
   // What other people owe reads off `owed`, the figure Inicio's third line and Cuentas show: no account holds it.
   const holdings = summarizeAccounts(
     dashboardData.accounts,
     (owed ?? []).flatMap((group) => group.people.map((person) => ({ currency: group.currency, cents: person.cents }))),
   );
-  // Another member's personal account is theirs to fix (RF-58).
-  // A payment past its day already reads in red under «Este mes pagas», so it is not listed twice.
-  const fixes = fixItems({
-    accounts: dashboardData.accounts.filter((account) => !account.foreignOwner),
-    inboxCount: dashboardData.inboxPendingCount,
-    shortLoans: shortLoans ?? [],
-    staleCount,
-    budgets: budgets ?? [],
-    budgetName: (budget) => budget.name ?? categoryNames.get(budget.categoryId) ?? "",
-    goals: goals ?? [],
-    autoCount: dashboardData.unreviewedCount,
-    repeated: (repeated ?? []).map((one) => ({ ...one, month: today.slice(0, 7) })),
-    review,
-    today,
-  });
 
   return (
     <Page gutter="flush-md">
-      <Box display={{ initial: "none", md: "block" }}>
+      <Box display={{ initial: "none", md: "block" }} width="100%" maxWidth="880px" mx="auto">
         <ScreenHeader title={td("title")} />
       </Box>
 
-      <Box px={{ initial: "0", md: "6" }}>
-        <Columns
-          lead={
-            <>
-              <DashboardSummary
-                data={dashboardData}
-                holdings={holdings}
-                adjustments={adjustments ?? []}
-                expenses={monthExpenses ?? []}
-                month={today.slice(0, 7)}
-              />
-              <OwedToMeLine owed={owed ?? []} />
-            </>
-          }
-          aside={
-            <>
-              {ahead && <PaysLine ahead={ahead} names={Object.fromEntries(accountNames)} />}
-              <FixLines items={fixes} />
-            </>
-          }
-          main={
-            <>
-              <Box display={{ initial: "block", md: "none" }}>
-                <Flex direction="column" gap="4">
-                  <Flex justify="between" align="baseline" gap="3">
-                    <Heading as="h2" size="4">{t("listTitle")}</Heading>
-                    <TextLink href="/movements" size="2" weight="medium">
-                      {t("seeAll")}
-                    </TextLink>
-                  </Flex>
+      {/* One centred column (redesign): «Este mes pagas» lives on Lo que viene, «Por arreglar» on Reportes. */}
+      <Box px={{ initial: "0", md: "6" }} width="100%" maxWidth="880px" mx="auto">
+        <Flex direction="column" gap="4">
+          <DashboardSummary
+            data={dashboardData}
+            holdings={holdings}
+            adjustments={adjustments ?? []}
+            expenses={monthExpenses ?? []}
+            month={today.slice(0, 7)}
+          />
+          <OwedToMeLine owed={owed ?? []} />
+          <Box display={{ initial: "block", md: "none" }}>
+            <Flex direction="column" gap="4">
+              <Flex justify="between" align="baseline" gap="3">
+                <Heading as="h2" size="4">{t("listTitle")}</Heading>
+                <TextLink href="/movements" size="2" weight="medium">
+                  {t("seeAll")}
+                </TextLink>
+              </Flex>
 
-                  {rows.length === 0 && (
-                    <EmptyState
-                      variant="filtered"
-                      title={t("homeEmptyTitle")}
-                      description={t("homeEmptyDescription")}
-                      action={<QuickEntryPill />}
-                    />
-                  )}
-
-                  <Flex direction="column" gap="2">
-                    {rows.slice(0, PHONE_RECENT_LIMIT).map((row) => (
-                      <Card key={row.id} asChild>
-                        <LocaleLink href={`/movements/${row.id}`}>
-                          <MovementRow
-                            tile={
-                              <CategoryTile
-                                color={rowColor(row, categoryColors)}
-                                name={rowTitle(row, categoryNames, kindLabels, transfers)}
-                                transfer={row.kind === "transfer" || row.reconciliationId !== null}
-                              />
-                            }
-                            title={
-                              row.description ||
-                              rowTitle(row, categoryNames, kindLabels, transfers)
-                            }
-                            subtitle={rowCaption(
-                              row,
-                              categoryNames,
-                              accountNames,
-                              kindLabels,
-                              transfers,
-                            )}
-                            amount={<Figures>{rowAmount(row, locale)}</Figures>}
-                            tone={rowTone(row)}
-                          />
-                        </LocaleLink>
-                      </Card>
-                    ))}
-                  </Flex>
-                </Flex>
-              </Box>
-
-              <Box display={{ initial: "none", md: "block" }}>
-                <RecentMovements
-                  rows={rows}
-                  kindLabels={kindLabels}
-                  transfers={transfers}
-                  accountNames={accountNames}
-                  categoryNames={categoryNames}
-                  categoryColors={categoryColors}
+              {rows.length === 0 && (
+                <EmptyState
+                  variant="filtered"
+                  title={t("homeEmptyTitle")}
+                  description={t("homeEmptyDescription")}
+                  action={<QuickEntryPill />}
                 />
-              </Box>
-            </>
-          }
-        />
+              )}
+
+              <Flex direction="column" gap="2">
+                {rows.slice(0, PHONE_RECENT_LIMIT).map((row) => (
+                  <Card key={row.id} asChild>
+                    <LocaleLink href={`/movements/${row.id}`}>
+                      <MovementRow
+                        tile={
+                          <CategoryTile
+                            color={rowColor(row, categoryColors)}
+                            name={rowTitle(row, categoryNames, kindLabels, transfers)}
+                            transfer={row.kind === "transfer" || row.reconciliationId !== null}
+                          />
+                        }
+                        title={
+                          row.description ||
+                          rowTitle(row, categoryNames, kindLabels, transfers)
+                        }
+                        subtitle={rowCaption(
+                          row,
+                          categoryNames,
+                          accountNames,
+                          kindLabels,
+                          transfers,
+                        )}
+                        amount={<Figures>{rowAmount(row, locale)}</Figures>}
+                        tone={rowTone(row)}
+                      />
+                    </LocaleLink>
+                  </Card>
+                ))}
+              </Flex>
+            </Flex>
+          </Box>
+
+          <Box display={{ initial: "none", md: "block" }}>
+            <RecentMovements
+              rows={rows}
+              kindLabels={kindLabels}
+              transfers={transfers}
+              accountNames={accountNames}
+              categoryNames={categoryNames}
+              categoryColors={categoryColors}
+            />
+          </Box>
+        </Flex>
       </Box>
     </Page>
   );

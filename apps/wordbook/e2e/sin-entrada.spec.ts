@@ -42,7 +42,7 @@ function strayRequests(urls: string[]): string[] {
   return urls.filter((url) => !url.includes("/_next/static/"));
 }
 
-// The desktop project re-proves what a width can change: the sidebar and
+// The desktop project re-proves what a width can change: the header and
 // the control's target. Every other test says the same at both widths and
 // runs on the phone alone.
 const WIDTH_BOUND = [

@@ -3,9 +3,9 @@
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  gap: 40px;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1020px;
   margin: 0 auto;
 }
 
@@ -13,25 +13,26 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .margin {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 @media (min-width: 1100px) {
   .frame {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 680px) 300px;
+    justify-content: center;
   }
 }
 
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .bar {
@@ -52,18 +53,18 @@
 }
 
 .noteTitle {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  font-size: 32px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  margin: 4px 0 0;
+  font-family: var(--font-display), serif;
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 @media (min-width: 700px) {
   .noteTitle {
-    font-size: 40px;
+    font-size: 34px;
   }
 }
 
@@ -72,39 +73,52 @@
   font-size: 13px;
 }
 
+/* A margin's section is a card of its own: «Vecinos», «Secretos». */
+.marginCard {
+  padding: 18px 18px 8px;
+  border: 1px solid var(--cb-panel-edge);
+  border-radius: 18px;
+  background: var(--cb-panel);
+}
+
 .marginTitle {
-  margin: 0 0 10px;
-  color: var(--cb-muted);
-  font-family: var(--font-display), sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin: 0 0 6px;
+  color: var(--cb-ink);
+  font-family: var(--font-display), serif;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 /* The margin stays quieter than the note: a hairline between neighbours, no raised ground. */
 .neighbour {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
-  column-gap: 6px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--cb-panel-edge);
-  color: var(--cb-body);
-  font-size: 14px;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cb-panel-edge);
+  color: var(--cb-ink);
+  font-size: 15px;
+}
+
+.neighbour strong {
+  font-family: var(--font-display), serif;
+  font-weight: 400;
 }
 
 .neighbour:hover strong {
-  color: var(--cb-accent);
+  color: var(--cb-link-hover);
 }
 
 .neighbourArrow {
-  color: var(--cb-muted);
+  color: var(--cb-accent);
 }
 
 .neighbourLine {
   grid-column: 2;
-  color: var(--cb-muted);
-  font-size: 13px;
+  margin-top: 3px;
+  color: var(--cb-faint);
+  font-size: 12px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -113,7 +127,7 @@
 }
 
 .tagLink {
-  color: var(--cb-accent);
+  color: var(--cb-link);
 }
 
 .tagLink:hover {
@@ -123,11 +137,12 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--cb-pending);
-  border-radius: 18px;
-  background: var(--cb-raised);
+  border-radius: 12px;
+  background: var(--cb-pending-bg);
+  font-size: 13px;
 }
 
 .notice,
@@ -135,14 +150,20 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 12px 14px;
   border: 1px solid var(--cb-panel-edge);
-  border-radius: 18px;
-  background: var(--cb-raised);
+  border-radius: 12px;
+  background: var(--cb-panel);
+  font-size: 13px;
 }
 
 .noticeWarn {
   border-color: var(--cb-pending);
+  background: var(--cb-pending-bg);
+}
+
+.noticeWarn .noticeText {
+  color: var(--cb-pending-text);
 }
 
 .noticeText {
@@ -153,9 +174,9 @@
 
 .noticeLink {
   margin-left: 6px;
-  color: var(--cb-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--cb-wiki);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--cb-wiki-line);
 }
 
 .compare,
@@ -189,7 +210,7 @@
   overflow: auto;
   padding: 12px;
   border-radius: 12px;
-  background: var(--cb-field);
+  background: var(--cb-raised);
   font-family: var(--font-mono), monospace;
   font-size: 13px;
   line-height: 1.5;
@@ -203,9 +224,9 @@
   field-sizing: content;
   box-sizing: border-box;
   padding: 14px;
-  border: 1px solid var(--cb-panel-edge);
+  border: 1px solid var(--cb-input-edge);
   border-radius: 14px;
-  background: var(--cb-raised);
+  background: var(--cb-input);
   color: var(--cb-body);
   font-family: var(--font-mono), monospace;
   font-size: 15px;
@@ -219,11 +240,13 @@
   outline-offset: 2px;
 }
 
-/* The rendered body: 17/28, as wide as its column. */
+/* The rendered body: serif ink, 17/1.75, as wide as its column. */
 .prose {
-  color: var(--cb-body);
+  margin-top: 6px;
+  color: var(--cb-ink);
+  font-family: var(--font-display), serif;
   font-size: 17px;
-  line-height: 28px;
+  line-height: 1.75;
   overflow-wrap: break-word;
 }
 
@@ -246,16 +269,16 @@
 .prose h4,
 .prose h5,
 .prose h6 {
-  margin: 28px 0 10px;
+  margin: 26px 0 6px;
   color: var(--cb-ink);
-  font-family: var(--font-display), sans-serif;
-  font-weight: 600;
-  line-height: 1.25;
+  font-family: var(--font-display), serif;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .prose h1,
-.prose .top { font-size: 28px; }
-.prose h2 { font-size: 23px; }
+.prose .top { font-size: 25px; }
+.prose h2 { font-size: 21px; }
 .prose h3 { font-size: 19px; }
 .prose h4,
 .prose h5,
@@ -279,7 +302,7 @@
 }
 
 .prose a {
-  color: var(--cb-accent);
+  color: var(--cb-link);
 }
 
 .prose code {
@@ -322,11 +345,12 @@
   text-align: left;
 }
 
-/* A `[[link]]` in its target's folder colour, underlined; a pending one in amber, dotted and italic (DESIGN «Nota»). */
+/* A `[[link]]` in the wiki ink, dotted underneath in its target's folder colour; a pending one in amber, dotted and italic. */
 .wiki {
-  --wiki: var(--cb-accent);
-  color: var(--wiki) !important;
-  text-decoration: underline;
+  --wiki: var(--cb-wiki-line);
+  color: var(--cb-wiki) !important;
+  text-decoration: none;
+  border-bottom: 1px dotted color-mix(in srgb, var(--wiki), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .pending {
@@ -376,23 +400,25 @@
   align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--chip) 12%, transparent);
+  gap: 8px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--cb-folder-bg);
+  color: var(--cb-folder-ink);
   font-size: 12px;
   line-height: 16px;
 }
 
 .folderLink:hover {
-  background: color-mix(in srgb, var(--chip) 22%, transparent);
+  filter: brightness(1.08);
 }
 
 .folderDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
 .segmentedField {
@@ -412,9 +438,9 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--cb-panel-edge);
+  border: 1px solid var(--cb-input-edge);
   border-radius: 12px;
-  background: var(--cb-field);
+  background: var(--cb-input);
 }
 
 .segment {
@@ -434,9 +460,9 @@
 }
 
 .segment[aria-pressed="true"] {
-  background: var(--cb-raised);
-  color: var(--cb-ink);
-  box-shadow: inset 0 0 0 1px var(--cb-panel-edge);
+  background: var(--cb-accent);
+  color: var(--cb-accent-ink);
+  font-weight: 600;
 }
 
 .segment:focus-visible {
@@ -453,8 +479,8 @@
 .subTitle {
   margin: 0;
   color: var(--cb-ink);
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--font-display), serif;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
 }

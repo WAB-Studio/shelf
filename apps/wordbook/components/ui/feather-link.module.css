@@ -1,0 +1,19 @@
+/* Sized and drawn like the header's theme icon beside it. */
+.link {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--rl-header-ink);
+}
+
+.link:hover {
+  background: var(--rl-header-line);
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--rl-accent);
+  outline-offset: 2px;
+}

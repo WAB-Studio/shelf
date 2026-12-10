@@ -118,6 +118,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
               ) : (
                 <Section panel title={tToday("apps")} figure={tToday("appsCount", { n: apps.length })}>
                   <BarRows
+                    inline
                     of={weekApps[0]?.total}
                     rows={weekApps.slice(0, APPS_SHOWN).map(appRow)}
                     overflow={weekApps.length > APPS_SHOWN ? { summary: tToday("appsMore", { n: weekApps.length - APPS_SHOWN, duration: words.duration(sum(apps.slice(APPS_SHOWN))) }), rows: weekApps.slice(APPS_SHOWN).map(appRow) } : undefined}

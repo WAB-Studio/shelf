@@ -3,9 +3,9 @@ import type { Page } from "@playwright/test";
 
 import messages from "../messages/es.json";
 
-// docs/wordbook/DESIGN.md's grounds: light `#f7f8f9`, dark `#121418`.
-const LIGHT_GROUND = "rgb(247, 248, 249)";
-const DARK_GROUND = "rgb(18, 20, 24)";
+// docs/wordbook/DESIGN.md's grounds (lavender and forest green): light `#f7f4fc`, dark `#161513`.
+const LIGHT_GROUND = "rgb(247, 244, 252)";
+const DARK_GROUND = "rgb(22, 21, 19)";
 
 async function ground(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--rl-ground").trim());
@@ -43,7 +43,7 @@ test("RNL-07: «Oscuro» chosen on a light system holds on this device across a 
 
   await page.reload();
   // Applied before the first paint: the ground is dark the moment the document is read.
-  expect(await ground(page)).toBe("#121418");
+  expect(await ground(page)).toBe("#161513");
   await expect(page.getByRole("radio", { name: messages.theme.dark })).toBeChecked();
 
   await page.getByRole("radio", { name: messages.theme.light }).click();
@@ -51,12 +51,18 @@ test("RNL-07: «Oscuro» chosen on a light system holds on this device across a 
   expect(await groundColour(page)).toBe(LIGHT_GROUND);
 });
 
-test("RNL-07: at 1280px the control sits at the sidebar's foot, and /cuenta carries none of its own", async ({ page }) => {
+test("RNL-07: at 1280px the control is an icon in the header that switches the mode, and /cuenta shows none of its own", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/cuenta");
-  const controls = page.getByRole("radiogroup", { name: messages.theme.label });
-  await expect(controls).toHaveCount(1);
-  await expect(page.getByRole("navigation").getByRole("radiogroup", { name: messages.theme.label })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: messages.theme.label })).toBeHidden();
+  const nav = page.getByRole("navigation", { name: messages.nav.label });
+  await nav.getByRole("button", { name: messages.theme.toDark }).click();
+  expect(await groundColour(page)).toBe(DARK_GROUND);
+  await nav.getByRole("button", { name: messages.theme.toLight }).click();
+  expect(await groundColour(page)).toBe(LIGHT_GROUND);
 });
 
 test("RNL-07: tapping the mode already on screen keeps it, so the system switching later does not move it", async ({

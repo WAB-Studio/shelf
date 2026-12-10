@@ -14,10 +14,98 @@
   outline-color: var(--accent-11);
 }
 
-/* Titles carry the brand: the grotesque, bold. Zero-specificity scope, so a
+/* Titles carry the brand: Archivo, bold. Zero-specificity scope, so a
    primitive that sets its own heading metrics still wins. */
 :where(.radix-themes) .rt-Heading {
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* The page title (size 8) and the section heading (size 4) of the boards. */
+:where(.radix-themes) .rt-Heading.rt-r-size-8 {
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+:where(.radix-themes) .rt-Heading.rt-r-size-4 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Cards: the card surface, a one-pixel line, radius 14. */
+.rt-BaseCard.rt-BaseCard {
+  --base-card-surface-box-shadow: 0 0 0 1px var(--hf-line);
+  --base-card-surface-hover-box-shadow: 0 0 0 1px var(--hf-line-strong);
+  --base-card-surface-active-box-shadow: 0 0 0 1px var(--hf-line-strong);
+  --base-card-classic-box-shadow-inner: 0 0 0 1px var(--hf-line);
+  --base-card-classic-box-shadow-outer: var(--hf-shadow);
+  --card-border-radius: var(--hf-card-radius);
+  --card-background-color: var(--hf-card);
+  backdrop-filter: none;
+}
+
+.rt-BaseCard.rt-BaseCard:where(.rt-variant-surface, .rt-variant-classic) {
+  background-color: var(--hf-card);
+}
+
+/* Links read the soft lime of the boards. */
+:where(.radix-themes) .rt-Link:where([data-accent-color="lime"], :not([data-accent-color])) {
+  color: var(--hf-link);
+}
+
+/* Fields: the sunken field colour, the line, radius 10. */
+.rt-TextFieldRoot.rt-TextFieldRoot:where(.rt-variant-surface),
+.rt-TextAreaRoot.rt-TextAreaRoot:where(.rt-variant-surface),
+.rt-SelectTrigger.rt-SelectTrigger:where(.rt-variant-surface) {
+  --text-field-border-radius: var(--hf-control-radius);
+  --text-area-border-radius: var(--hf-control-radius);
+  --select-trigger-radius: var(--hf-control-radius);
+  background-color: var(--hf-field);
+  box-shadow: inset 0 0 0 1px var(--hf-line);
+}
+
+/* Menus, listboxes and dialogs sit on the card surface with its line. */
+.rt-PopoverContent.rt-PopoverContent,
+.rt-DropdownMenuContent.rt-DropdownMenuContent,
+.rt-SelectContent.rt-SelectContent,
+.rt-BaseDialogContent.rt-BaseDialogContent {
+  background-color: var(--hf-card);
+  box-shadow: 0 0 0 1px var(--hf-line), var(--hf-shadow);
+}
+
+.rt-BaseDialogContent.rt-BaseDialogContent {
+  border-radius: var(--radius-6);
+}
+
+/* Buttons: medium weight, solid ones a touch bolder on the lime. */
+.rt-BaseButton.rt-BaseButton {
+  font-weight: 500;
+}
+
+.rt-BaseButton.rt-BaseButton.rt-variant-solid {
+  font-weight: 600;
+}
+
+/* Tables: the line between rows, the muted head. */
+.rt-TableRoot.rt-TableRoot {
+  --table-border-color: var(--hf-line);
+}
+
+.rt-TableColumnHeaderCell.rt-TableColumnHeaderCell {
+  color: var(--hf-muted);
+  font-weight: 500;
+}
+
+/* Badges and chips: pill-shaped, figures in the mono face. */
+.rt-Badge.rt-Badge {
+  font-weight: 600;
+}
+
+/* The figures face, for anything that reads as an amount. */
+code,
+.rt-Code {
+  font-family: var(--code-font-family);
 }
 
 /* The 44px floor for every field: a text input, a select's trigger and a

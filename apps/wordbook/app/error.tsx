@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Flex, Headword, Page, Separator } from "@/components/ui";
 
 // docs/wordbook/DESIGN.md "Settled": the shell stays put on a crash. `Page`
-// mounts its own `BottomNav` (bar on mobile, sidebar from 1024px), so this
+// mounts its own `BottomNav` (bar on mobile, top header from 1024px), so this
 // fallback carries it fresh the same way every other screen does — nothing
 // above `app/layout.tsx` ever unmounts, so the reader can still leave for
 // another section without reloading.

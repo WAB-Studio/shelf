@@ -7,9 +7,10 @@ import "./theme.css";
 export function AppTheme({ children }: { children?: ReactNode }) {
   return (
     <Theme
-      accentColor="violet"
+      accentColor="lime"
       grayColor="mauve"
       radius="large"
+      panelBackground="solid"
       scaling="100%"
     >
       {children}

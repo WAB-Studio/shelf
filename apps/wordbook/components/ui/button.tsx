@@ -21,6 +21,8 @@ type BlockProp = {
   heavy?: boolean;
   // 64px tall with a rounder corner: the review's grades, each carrying two lines.
   tall?: boolean;
+  // Honey ground and brown ink: the review's «Otra vez».
+  honey?: boolean;
 };
 
 // The classes a primitive adds to the caller's own, joined once.
@@ -29,8 +31,8 @@ function joined(...names: (string | false | undefined)[]): string {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps & BlockProp>(
-  function Button({ block, heavy, tall, className, ...props }, ref) {
-    return <ThemesButton ref={ref} {...props} className={joined(tall && styles.tall, heavy && styles.heavy, block && styles.block, styles.tap, className)} />;
+  function Button({ block, heavy, tall, honey, className, ...props }, ref) {
+    return <ThemesButton ref={ref} {...props} className={joined(honey && styles.honey, tall && styles.tall, heavy && styles.heavy, block && styles.block, styles.tap, className)} />;
   },
 );
 

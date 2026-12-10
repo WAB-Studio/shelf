@@ -245,7 +245,7 @@ export function StatementsSection({
         gap="3"
         px={{ initial: "0", md: "6" }}
       >
-        <Heading as="h2" size="3">
+        <Heading as="h2" size="4">
           {t("statementsTitle")}
         </Heading>
         <Flex gap="2" wrap="wrap" justify="end">
@@ -288,7 +288,7 @@ export function StatementsSection({
         ) : (
           <Flex direction="column" gap="3">
             {statements.map((statement) => (
-              <Card key={statement.id}>
+              <Card key={statement.id} size="3">
                 <Flex direction="column" gap="2">
                   <Flex justify="between" align="baseline" gap="3" wrap="wrap">
                     <Text size="3" weight="medium">

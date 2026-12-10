@@ -35,10 +35,10 @@ import { averageOfActive, chartColor, shares } from "@/lib/fund/glance";
 import type { Locale } from "@/lib/locales";
 import { useCompactMoneyText, useMoneyText } from "@/lib/use-privacy";
 
-// The two flow series carry the fund's colours: jade for what comes in, violet
-// for what goes out. Red is kept for what was exceeded.
+// The two flow series carry the skin's colours: lime for what comes in, light
+// indigo for what goes out. Red is kept for what was exceeded.
 const SERIES_COLORS = {
-  income: "var(--jade-9)",
+  income: "var(--lime-9)",
   expense: "var(--violet-9)",
 } as const;
 
@@ -86,7 +86,7 @@ export function ReportsScreen({
   const { expensesByCategory, sixMonthFlow, spendingForPersons } = data;
 
   return (
-    <Flex direction="column" gap="6">
+    <Flex direction="column" gap="5">
       <ReportsHead title={t("title")} month={month} />
       {standouts}
 
@@ -137,8 +137,8 @@ export function ReportsScreen({
           and the chart keeps the props it always had (RF-34, RF-35, RF-66,
           RF-67). */}
       <Box display={{ initial: "none", md: "block" }}>
-        <Flex direction="column" gap="6">
-          <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
+          <Flex direction="column" gap="5">
             <ReportCard>
               <Heading as="h2" size="4">{t("comparisonTitle")}</Heading>
               {byCurrency(sixMonthFlow).map(([currency, months], _index, all) => (

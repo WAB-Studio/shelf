@@ -7,92 +7,265 @@ body {
 }
 
 /* The ground is painted on the document itself: a screen taller than the
-   window would otherwise show the browser's own colour below the 100vh theme. */
+   window would otherwise show the browser's own colour below the 100vh theme.
+   Keep in step with `PAGE_BACKGROUND` in lib/theme.ts. */
 html.light,
 html.light body {
-  background: #ffffff;
+  background: #f3f0f5;
 }
 
 html.dark,
 html.dark body {
-  background: #110c20;
+  background: #141322;
 }
 
-/* Every portalled surface (menu, listbox, dialog) wraps in its own nested
-   `Theme`, another `.radix-themes` node that re-declares these variables from
-   Radix's own stylesheet: doubled to outrank that same-specificity rule
-   whichever sheet loads last. */
+/* The ant's skin (the redesign boards): a deep indigo ground, lime for the
+   primary action and for income, a light indigo for spending (never red), a soft
+   coral for warnings and destructive actions, amber kept as amber.
+
+   Every portalled surface (menu, listbox, dialog) wraps in its own nested
+   `Theme`, another `.radix-themes` node that re-declares Radix's scales: the
+   doubled class outranks those rules whichever sheet loads last. The raw brand
+   values live in `--hf-*`; Radix's own scales are re-pointed at them, so every
+   Radix component and every page restyles at once. */
 .radix-themes.radix-themes {
-  --default-font-family: var(--font-sans);
-  --heading-font-family: var(--font-heading), var(--font-sans);
-  --code-font-family: var(--font-geist-mono);
+  --default-font-family: var(--font-sans), system-ui, sans-serif;
+  --heading-font-family: var(--font-heading), var(--font-sans), sans-serif;
+  --code-font-family: var(--font-mono), ui-monospace, monospace;
+
+  /* Radius 10 for controls, 12–16 for surfaces. */
+  --radius-1: 6px;
+  --radius-2: 8px;
+  --radius-3: 10px;
+  --radius-4: 12px;
+  --radius-5: 14px;
+  --radius-6: 16px;
+  --hf-card-radius: 14px;
+  --hf-control-radius: 10px;
+
+  --brand-lime: #c9d58f;
+  --brand-ink: #1d1b30;
 }
 
-/* «Violeta y lima» (DESIGN.md): a white ground, the deep violet ink for text, the
-   violet ring. Keyed off the class the pre-paint script already wrote, so the
-   tone lands on first paint with no flash. The doubled class outranks Radix's
-   own token. */
-.light .radix-themes.radix-themes:not(.dark) {
-  --color-background: #ffffff;
-  --gray-12: #1a1033;
-  /* The brand violet as Radix's own step 11, so a `color="violet"` text and the
-     accent alike read it: 7.08:1 on the white ground, and the ring with it. */
-  --violet-11: #5b2ee5;
-  --focus-8: var(--violet-11);
-}
-
-/* A control with its own colour (gray «Cancelar», red «Eliminar») re-declares
-   --focus-8 from its own step 8, 1.9:1 on white. Its step 11 clears 3:1 on the
-   white panel and on the ground. */
-.light [data-accent-color][data-accent-color] {
-  --focus-8: var(--accent-11);
-}
-
+/* ---------------------------------------------------------------- dark */
 .dark .radix-themes.radix-themes,
 .radix-themes.radix-themes.dark {
-  --color-background: #110c20;
-  /* The panel takes the violet of the ground instead of Radix's neutral gray. */
-  --color-panel-solid: #1b1530;
-  /* 8.50:1 on the ground: the violet text and ring on dark. */
-  --violet-11: #b8a3ff;
-  --focus-8: var(--violet-11);
+  --hf-page: #141322;
+  --hf-card: #1d1b30;
+  --hf-card-raised: #232040;
+  --hf-field: #16142a;
+  --hf-line: #2c2945;
+  --hf-line-strong: #3a3560;
+  --hf-text: #ecebf5;
+  --hf-soft: #d4d0e6;
+  --hf-muted: #a9a5c2;
+  --hf-faint: #8e8aa8;
+  --hf-lime: #c9d58f;
+  --hf-lime-hover: #d6e0a3;
+  --hf-lime-text: #c9d58f;
+  --hf-link: #dbe3b3;
+  --hf-on-lime: #1d1b30;
+  --hf-on-strong: #1d1b30;
+  --hf-spend: #b9b4ec;
+  --hf-coral: #f2a49a;
+  --hf-amber: #e6c37a;
+  --hf-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
+
+  --color-background: var(--hf-page);
+  --color-panel-solid: var(--hf-card);
+  --color-panel-translucent: var(--hf-card);
+  --color-surface: var(--hf-field);
+  --color-overlay: rgb(8 7 18 / 0.66);
 }
 
-/* Dark: a control with its own colour rings at step 8, 2.80:1 on the dialog
-   panel (gray «Cancelar»). Step 11 measures 8.39:1 (gray) and 8.35:1 (red) on
-   the panel #191918, 8.86:1 and 8.82:1 on the ground #141310. */
-.dark [data-accent-color][data-accent-color] {
-  --focus-8: var(--accent-11);
+/* ---------------------------------------------------------------- light
+   Warm paper-lavender ground, white cards, deep indigo ink, a darker lime. */
+.light .radix-themes.radix-themes:not(.dark) {
+  --hf-page: #f3f0f5;
+  --hf-card: #ffffff;
+  --hf-card-raised: #ece8f6;
+  --hf-field: #ffffff;
+  --hf-line: #e2ddeb;
+  --hf-line-strong: #cfc8e0;
+  --hf-text: #221f3d;
+  --hf-soft: #3b3566;
+  --hf-muted: #625d80;
+  /* 4.6:1 on the page: Radix reads it as gray-9, which some screens use as text. */
+  --hf-faint: #6e6989;
+  --hf-lime: #b7c66b;
+  --hf-lime-hover: #a9b95a;
+  /* Lime as text or ring on white: about 6:1. */
+  --hf-lime-text: #56621a;
+  --hf-link: #56621a;
+  --hf-on-lime: #1d1b30;
+  /* The label on a solid indigo or coral fill: white holds 5.6:1 and more. */
+  --hf-on-strong: #ffffff;
+  --hf-spend: #5a52b5;
+  /* Coral 5.0:1 and amber 5.2:1 on the page, so both hold AA as text. */
+  --hf-coral: #b0442f;
+  --hf-amber: #8f5a00;
+  --hf-shadow: 0 1px 2px rgb(34 31 61 / 0.04), 0 8px 24px -12px rgb(34 31 61 / 0.12);
+
+  --color-background: var(--hf-page);
+  --color-panel-solid: var(--hf-card);
+  --color-panel-translucent: var(--hf-card);
+  --color-surface: var(--hf-field);
+  --color-overlay: rgb(34 31 61 / 0.4);
 }
 
-/* The solid button's white label: #5b2ee5 carries it at 7.08:1 and its hover
-   #4a22c4 at 9.06:1; Radix's red-9 carried it at 3.91:1, these red steps at
-   4.79:1 and 5.65:1, in both appearances. The lime is the highlight: never
-   text on white, only behind the ink (14.31:1) or as a mark on the violet. */
+/* ---------------------------------------------------------------- scales
+   One block for both themes: each step mixes a brand value into the ground, so
+   the light and dark scales follow from the tokens above. */
 .radix-themes.radix-themes {
-  --violet-9: #5b2ee5;
-  --violet-10: #4a22c4;
-  --brand-lime: #c8f560;
-  --brand-ink: #1a1033;
-  --red-9: #d13a3f;
-  --red-10: #c42a2f;
+  /* Neutral (Radix gray = mauve): the indigo surfaces and inks. */
+  --mauve-1: var(--hf-page);
+  --mauve-2: var(--hf-card);
+  --mauve-3: color-mix(in srgb, var(--hf-text) 6%, var(--hf-card));
+  --mauve-4: color-mix(in srgb, var(--hf-text) 9%, var(--hf-card));
+  --mauve-5: var(--hf-line);
+  --mauve-6: color-mix(in srgb, var(--hf-line-strong) 70%, var(--hf-line));
+  --mauve-7: var(--hf-line-strong);
+  --mauve-8: color-mix(in srgb, var(--hf-faint) 45%, var(--hf-line-strong));
+  --mauve-9: var(--hf-faint);
+  --mauve-10: color-mix(in srgb, var(--hf-faint) 50%, var(--hf-muted));
+  --mauve-11: var(--hf-muted);
+  --mauve-12: var(--hf-text);
+  --mauve-a1: color-mix(in srgb, var(--hf-text) 2%, transparent);
+  --mauve-a2: color-mix(in srgb, var(--hf-text) 3%, transparent);
+  --mauve-a3: color-mix(in srgb, var(--hf-text) 6%, transparent);
+  --mauve-a4: color-mix(in srgb, var(--hf-text) 9%, transparent);
+  --mauve-a5: color-mix(in srgb, var(--hf-text) 12%, transparent);
+  --mauve-a6: color-mix(in srgb, var(--hf-text) 16%, transparent);
+  --mauve-a7: color-mix(in srgb, var(--hf-text) 22%, transparent);
+  --mauve-a8: color-mix(in srgb, var(--hf-text) 32%, transparent);
+  --mauve-a9: color-mix(in srgb, var(--hf-text) 48%, transparent);
+  --mauve-a10: color-mix(in srgb, var(--hf-text) 54%, transparent);
+  --mauve-a11: var(--hf-muted);
+  --mauve-a12: var(--hf-text);
+  --mauve-contrast: var(--hf-on-strong);
+  --mauve-surface: var(--hf-field);
+  --mauve-indicator: var(--hf-faint);
+  --mauve-track: var(--hf-faint);
+
+  /* Accent (lime): the primary action, the active pill, income. */
+  --lime-1: color-mix(in srgb, var(--hf-lime) 4%, var(--hf-page));
+  --lime-2: color-mix(in srgb, var(--hf-lime) 7%, var(--hf-page));
+  --lime-3: color-mix(in srgb, var(--hf-lime) 13%, var(--hf-page));
+  --lime-4: color-mix(in srgb, var(--hf-lime) 18%, var(--hf-page));
+  --lime-5: color-mix(in srgb, var(--hf-lime) 24%, var(--hf-page));
+  --lime-6: color-mix(in srgb, var(--hf-lime) 32%, var(--hf-page));
+  --lime-7: color-mix(in srgb, var(--hf-lime) 45%, var(--hf-page));
+  --lime-8: color-mix(in srgb, var(--hf-lime) 62%, var(--hf-page));
+  --lime-9: var(--hf-lime);
+  --lime-10: var(--hf-lime-hover);
+  --lime-11: var(--hf-lime-text);
+  --lime-12: var(--hf-text);
+  --lime-a1: color-mix(in srgb, var(--hf-lime) 4%, transparent);
+  --lime-a2: color-mix(in srgb, var(--hf-lime) 7%, transparent);
+  --lime-a3: color-mix(in srgb, var(--hf-lime) 14%, transparent);
+  --lime-a4: color-mix(in srgb, var(--hf-lime) 19%, transparent);
+  --lime-a5: color-mix(in srgb, var(--hf-lime) 25%, transparent);
+  --lime-a6: color-mix(in srgb, var(--hf-lime) 33%, transparent);
+  --lime-a7: color-mix(in srgb, var(--hf-lime) 45%, transparent);
+  --lime-a8: color-mix(in srgb, var(--hf-lime) 62%, transparent);
+  --lime-a9: var(--hf-lime);
+  --lime-a10: var(--hf-lime-hover);
+  --lime-a11: var(--hf-lime-text);
+  --lime-a12: var(--hf-text);
+  --lime-contrast: var(--hf-on-lime);
+  --lime-surface: var(--lime-a2);
+  --lime-indicator: var(--hf-lime);
+  --lime-track: var(--hf-lime);
+
+  /* Income in the old jade reads as lime. */
+  --jade-3: var(--lime-3);
+  --jade-4: var(--lime-4);
+  --jade-5: var(--lime-5);
+  --jade-6: var(--lime-6);
+  --jade-7: var(--lime-7);
+  --jade-8: var(--lime-8);
+  --jade-9: var(--lime-9);
+  --jade-10: var(--lime-10);
+  --jade-11: var(--lime-11);
+  --jade-12: var(--lime-12);
+  --jade-a3: var(--lime-a3);
+  --jade-a4: var(--lime-a4);
+  --jade-a5: var(--lime-a5);
+  --jade-a6: var(--lime-a6);
+  --jade-a7: var(--lime-a7);
+  --jade-a8: var(--lime-a8);
+  --jade-a11: var(--lime-11);
+  --jade-contrast: var(--hf-on-lime);
+
+  /* Spending (the old violet): the light indigo, never red. */
+  --violet-3: color-mix(in srgb, var(--hf-spend) 13%, var(--hf-page));
+  --violet-4: color-mix(in srgb, var(--hf-spend) 18%, var(--hf-page));
+  --violet-5: color-mix(in srgb, var(--hf-spend) 24%, var(--hf-page));
+  --violet-6: color-mix(in srgb, var(--hf-spend) 32%, var(--hf-page));
+  --violet-7: color-mix(in srgb, var(--hf-spend) 45%, var(--hf-page));
+  --violet-8: color-mix(in srgb, var(--hf-spend) 62%, var(--hf-page));
+  --violet-9: var(--hf-spend);
+  --violet-10: color-mix(in srgb, var(--hf-spend) 88%, var(--hf-text));
+  --violet-11: var(--hf-spend);
+  --violet-12: var(--hf-text);
+  --violet-a3: color-mix(in srgb, var(--hf-spend) 14%, transparent);
+  --violet-a4: color-mix(in srgb, var(--hf-spend) 19%, transparent);
+  --violet-a5: color-mix(in srgb, var(--hf-spend) 25%, transparent);
+  --violet-a11: var(--hf-spend);
+  --violet-contrast: var(--hf-on-strong);
+
+  /* Warnings and destructive actions (`color="red"`): the soft coral. */
+  --red-1: color-mix(in srgb, var(--hf-coral) 4%, var(--hf-page));
+  --red-2: color-mix(in srgb, var(--hf-coral) 7%, var(--hf-page));
+  --red-3: color-mix(in srgb, var(--hf-coral) 12%, var(--hf-page));
+  --red-4: color-mix(in srgb, var(--hf-coral) 17%, var(--hf-page));
+  --red-5: color-mix(in srgb, var(--hf-coral) 23%, var(--hf-page));
+  --red-6: color-mix(in srgb, var(--hf-coral) 30%, var(--hf-page));
+  --red-7: color-mix(in srgb, var(--hf-coral) 45%, var(--hf-page));
+  --red-8: color-mix(in srgb, var(--hf-coral) 62%, var(--hf-page));
+  --red-9: var(--hf-coral);
+  --red-10: color-mix(in srgb, var(--hf-coral) 88%, var(--hf-text));
+  --red-11: var(--hf-coral);
+  --red-12: var(--hf-text);
+  --red-a1: color-mix(in srgb, var(--hf-coral) 4%, transparent);
+  --red-a2: color-mix(in srgb, var(--hf-coral) 7%, transparent);
+  --red-a3: color-mix(in srgb, var(--hf-coral) 12%, transparent);
+  --red-a4: color-mix(in srgb, var(--hf-coral) 17%, transparent);
+  --red-a5: color-mix(in srgb, var(--hf-coral) 23%, transparent);
+  --red-a6: color-mix(in srgb, var(--hf-coral) 30%, transparent);
+  --red-a7: color-mix(in srgb, var(--hf-coral) 45%, transparent);
+  --red-a8: color-mix(in srgb, var(--hf-coral) 62%, transparent);
+  --red-a9: var(--hf-coral);
+  --red-a10: var(--red-10);
+  --red-a11: var(--hf-coral);
+  --red-a12: var(--hf-text);
+  --red-contrast: var(--hf-on-strong);
+  --red-surface: var(--red-a2);
+  --red-indicator: var(--hf-coral);
+  --red-track: var(--hf-coral);
+
+  /* Amber stays amber, tuned to the ground. */
+  --amber-3: color-mix(in srgb, var(--hf-amber) 12%, var(--hf-page));
+  --amber-4: color-mix(in srgb, var(--hf-amber) 17%, var(--hf-page));
+  --amber-a3: color-mix(in srgb, var(--hf-amber) 12%, transparent);
+  --amber-a4: color-mix(in srgb, var(--hf-amber) 16%, transparent);
+  --amber-a5: color-mix(in srgb, var(--hf-amber) 22%, transparent);
+  --amber-a6: color-mix(in srgb, var(--hf-amber) 30%, transparent);
+  --amber-a7: color-mix(in srgb, var(--hf-amber) 45%, transparent);
+  --amber-11: var(--hf-amber);
+  --amber-a11: var(--hf-amber);
+
+  --focus-8: var(--hf-lime-text);
+  color: var(--hf-text);
+}
+
+/* A control with its own colour re-declares --focus-8 from its own step 8;
+   the ring stays the readable step 11. */
+[data-accent-color][data-accent-color] {
+  --focus-8: var(--accent-11);
 }
 
 /* Money and dates line up in columns wherever they are read. */
 .radix-themes {
   font-variant-numeric: tabular-nums;
-}
-
-/* The surface finish (DESIGN.md «Violeta y lima»): a tinted violet line and a
-   soft ink shadow instead of Radix's gray hairline; every card primitive reads these. */
-.radix-themes.radix-themes {
-  --hf-line: #e4dcff;
-  --hf-shadow: 0 1px 2px rgb(26 16 51 / 0.04), 0 8px 24px -12px rgb(26 16 51 / 0.12);
-  --hf-card-radius: 20px;
-}
-
-.dark .radix-themes.radix-themes,
-.radix-themes.radix-themes.dark {
-  --hf-line: #2d2450;
-  --hf-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
 }

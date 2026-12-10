@@ -34,7 +34,7 @@ test("reads the amount and the category out of one line and records the movement
 }) => {
   await page.goto("/es");
 
-  // The sidebar's «Registrar» raises the sheet.
+  // The header's «Registrar» raises the sheet.
   const pill = registerButton(page);
   await pill.click();
 

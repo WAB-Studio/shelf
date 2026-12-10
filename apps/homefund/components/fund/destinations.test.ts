@@ -4,10 +4,10 @@ import { test } from "node:test";
 import {
   PRIMARY_KEYS,
   SHEET_KEYS,
-  SIDEBAR_SECONDARY_KEYS,
+  MORE_KEYS,
   destinations,
   isCurrent,
-  isSidebarSettingsPath,
+  isMorePath,
 } from "./destinations";
 
 const hrefs = (keys: readonly Parameters<typeof destinations>[0][number][], hasGroup: boolean) =>
@@ -21,15 +21,15 @@ test("the phone's sheet leads with Planeación's four screens and Reportes, and 
     "/planning/debts",
     "/reports",
   ]);
-  for (const keys of [SHEET_KEYS.phone.lead, SHEET_KEYS.phone.rest, SHEET_KEYS.sidebar.rest]) {
+  for (const keys of [SHEET_KEYS.phone.lead, SHEET_KEYS.phone.rest, SHEET_KEYS.header.rest]) {
     assert.ok(!hrefs(keys, true).includes("/planning"));
     assert.ok(!hrefs(keys, false).includes("/settings/audit"));
   }
 });
 
-test("the sidebar's sheet repeats no destination the sidebar already lists", () => {
-  const listed = new Set([...hrefs(PRIMARY_KEYS, true), ...hrefs(SIDEBAR_SECONDARY_KEYS, true)]);
-  for (const href of hrefs(SHEET_KEYS.sidebar.rest, true)) assert.ok(!listed.has(href), href);
+test("the header's sheet repeats no destination the header already lists", () => {
+  const listed = new Set([...hrefs(PRIMARY_KEYS, true), ...hrefs(MORE_KEYS, true)]);
+  for (const href of hrefs(SHEET_KEYS.header.rest, true)) assert.ok(!listed.has(href), href);
 });
 
 test("«Crear un fondo» appears only without a fund, Miembros only with one", () => {
@@ -39,11 +39,11 @@ test("«Crear un fondo» appears only without a fund, Miembros only with one", (
   assert.ok(!hrefs(SHEET_KEYS.phone.rest, false).includes("/settings/members"));
 });
 
-test("a settings page lights its own sidebar row, and Ajustes any page the rows do not name", () => {
-  assert.ok(isSidebarSettingsPath("/settings/accounts/reconcile"));
-  assert.ok(isSidebarSettingsPath("/settings/categories"));
-  assert.ok(isSidebarSettingsPath("/settings/labels/abc"));
-  assert.ok(!isSidebarSettingsPath("/settings/data"));
-  assert.ok(!isSidebarSettingsPath("/settings/webhooks"));
+test("a settings page lights «Más», and Ajustes any page the menu does not name", () => {
+  assert.ok(isMorePath("/settings/accounts/reconcile"));
+  assert.ok(isMorePath("/settings/categories"));
+  assert.ok(isMorePath("/settings/labels/abc"));
+  assert.ok(!isMorePath("/settings/data"));
+  assert.ok(!isMorePath("/settings/webhooks"));
   assert.ok(isCurrent("/settings/accounts/reconcile", "/settings/accounts"));
 });

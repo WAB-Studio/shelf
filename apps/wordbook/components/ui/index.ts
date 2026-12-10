@@ -47,6 +47,18 @@ export { BottomNav } from "./bottom-nav";
 
 export { ThemeChoice } from "./theme-choice";
 
+export { ThemeToggle } from "./theme-toggle";
+
+export { BrandMark } from "./brand-mark";
+
+export { Chip } from "./chip";
+
+export { DueCard } from "./due-card";
+
+export { LeadRow } from "./lead-row";
+
+export { Quote } from "./quote";
+
 export { TapTarget } from "./tap-target";
 export { NexusLink } from "./nexus-link";
 
@@ -71,3 +83,9 @@ export { SuggestPanel, suggestOptionId, type SuggestRow } from "./suggest-panel"
 export { SenseRow } from "./sense-row";
 
 export { PillRow } from "./pill-row";
+
+export { ReviewLayout } from "./review-layout";
+
+export { FeatherLink } from "./feather-link";
+
+export { FeatherBoard } from "./feather-board";

@@ -19,9 +19,10 @@ export function Page({
   children?: ReactNode;
   // `"panels"` keeps the reading measure up to 1280px and from there hands the whole width to `Panels`.
   // `"margin"` does the same with the wider padding of the column-and-margin screen.
-  // `"session"` centres a 680px column in what the sidebar leaves: the review, one card at a time.
+  // `"session"` centres a 720px column under the header: the review, one card at a time.
+  // `"sessionAside"` is `"session"` widened by a 28px gap and a 280px side column beside the 720px card.
   // `"table"` is `"full"` capped at 1100px of content: Registro's table and the buttons over its edge.
-  measure?: "reading" | "full" | "table" | "panels" | "margin" | "session";
+  measure?: "reading" | "full" | "table" | "panels" | "margin" | "session" | "sessionAside";
 }) {
   const className = [styles.page, measure !== "reading" && styles[measure]].filter(Boolean).join(" ");
   return (

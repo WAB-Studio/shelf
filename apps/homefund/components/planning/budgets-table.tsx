@@ -24,12 +24,12 @@ const MINUS = "−";
 
 // The tracks of the Presupuestos artboard, in order.
 const WIDTHS = {
-  category: "190px",
+  category: "220px",
   progress: "1fr",
-  spent: "124px",
-  limit: "124px",
-  remaining: "130px",
-  menu: "44px",
+  spent: "140px",
+  limit: "140px",
+  remaining: "140px",
+  menu: "56px",
 } as const;
 
 /**
@@ -174,7 +174,9 @@ export function BudgetsTable({
       align: "end",
       numeric: true,
       cell: (row) => (
-        <Money minor={row.spentCents} currency={row.currency} signed={false} />
+        <Text weight="medium">
+          <Money minor={row.spentCents} currency={row.currency} signed={false} />
+        </Text>
       ),
     },
     {

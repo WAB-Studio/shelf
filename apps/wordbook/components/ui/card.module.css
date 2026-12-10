@@ -2,10 +2,15 @@
   box-sizing: border-box;
   min-width: 0;
   padding: var(--space-4);
-  border: 1px solid var(--rl-line);
-  border-radius: var(--radius-5);
+  border: 1px solid var(--rl-card-line);
+  border-radius: var(--rl-radius-card);
   background: var(--rl-raised);
-  box-shadow: var(--rl-shadow);
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: 28px 30px;
+  }
 }
 
 .snug {

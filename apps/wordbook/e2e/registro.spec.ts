@@ -500,8 +500,8 @@ test("RNL-02: the failed /registro title is full-weight ink, never muted, accent
   await breakIndexedDB(page);
 
   const palette = {
-    light: { ink: "#15181D", muted: "#5F6670" },
-    dark: { ink: "#E9ECF1", muted: "#959CA7" },
+    light: { ink: "#1F2A22", muted: "#4F4A63" },
+    dark: { ink: "#ECEAE5", muted: "#AAA5B8" },
   } as const;
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -543,9 +543,9 @@ test("/registro's «Vaciar el registro» confirm keeps the accent off both destr
     // both roles this reads — the accent and the muted tone both change
     // between the two passes below, not just which token wins.
     const palette = {
-      // «Gris frío y azul»: the filled button is the accent of each scheme.
-      light: { solid: "#2D5BA8", muted: "#5F6670" },
-      dark: { solid: "#8DB4F2", muted: "#959CA7" },
+      // Lavender and forest green: the filled button is the green solid of each scheme.
+      light: { solid: "#2F6B45", muted: "#4F4A63" },
+      dark: { solid: "#8FCFA6", muted: "#AAA5B8" },
     } as const;
 
     for (const scheme of ["light", "dark"] as const) {
@@ -570,7 +570,7 @@ test("/registro's «Vaciar el registro» confirm keeps the accent off both destr
       expect(await computedColor(accountAction)).toBe(hexToRgb(palette[scheme].muted));
 
       // The captions under both options are the quietest role.
-      const quiet = { light: "#737A84", dark: "#858C97" } as const;
+      const quiet = { light: "#6A6580", dark: "#8F8A9D" } as const;
       expect(await computedColor(page.getByText(messages.log.clear.localBody))).toBe(hexToRgb(quiet[scheme]));
       expect(await computedColor(page.getByText(messages.log.clear.accountBody))).toBe(hexToRgb(quiet[scheme]));
     }
@@ -582,8 +582,8 @@ test("/registro's «Vaciar el registro» confirm keeps the accent off both destr
 });
 
 // WCAG 1.4.3 / 1.4.11 on the quietest ink and the search field's edge
-// (docs/wordbook/DESIGN.md "Tokens"): each hex is the nearest same-hue value
-// that clears 4.5:1 (text) or 3:1 (edge) on ground and on raised, in both modes.
+// (docs/wordbook/DESIGN.md "Tokens"): the quiet ink clears 4.5:1 and the field's
+// green edge 3:1 on ground and on raised, in both modes.
 test("the «generated» mark reads at 4.5:1 and the search field's edge at 3:1, while a card's border stays the light hairline", async ({
   page,
   stubWordText,
@@ -593,9 +593,9 @@ test("the «generated» mark reads at 4.5:1 and the search field's edge at 3:1, 
     definition: "A small domestic animal.",
   });
   const palette = {
-    // The search field keeps a 3:1 grey edge in each mode; a card's hairline border is lighter.
-    light: { quiet: "#737A84", edge: "#8A919B", border: "#D7DBE0" },
-    dark: { quiet: "#858C97", edge: "#6B727D", border: "#2E333B" },
+    // The search field keeps a 3:1 green edge in each mode; a card's hairline border is lighter.
+    light: { quiet: "#6A6580", edge: "#2F6B45", border: "#D9D1EE" },
+    dark: { quiet: "#8F8A9D", edge: "#8FCFA6", border: "#3A3650" },
   } as const;
 
   const assetResponse = page.waitForResponse(

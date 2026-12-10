@@ -1,7 +1,7 @@
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import { ThemeScript } from "@/components/theme-script";
@@ -11,24 +11,23 @@ import { SPLASHES, splashMedia } from "@/lib/splash";
 import { PAGE_BACKGROUND } from "@/lib/theme";
 import "../theme.css";
 
-// The text and its figures (DESIGN.md «Violeta y lima»).
-const sans = localFont({
-  src: "../fonts/figtree.woff2",
-  weight: "300 900",
+// The skin's three faces: Inter for the text, Archivo for the titles and
+// JetBrains Mono for amounts, with tabular figures.
+const sans = Inter({
+  subsets: ["latin"],
   variable: "--font-sans",
 });
 
-// The titles: a grotesque with character, where the screen names itself.
-const heading = localFont({
-  src: "../fonts/bricolage-grotesque.woff2",
-  weight: "200 800",
+const heading = Archivo({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
   variable: "--font-heading",
 });
 
-const geistMono = localFont({
-  src: "../fonts/geist-mono.woff2",
-  weight: "100 900",
-  variable: "--font-geist-mono",
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
 });
 
 export function generateStaticParams() {
@@ -94,7 +93,7 @@ export default async function LocaleLayout(props: LayoutProps<"/[locale]">) {
   return (
     <html
       lang={locale}
-      className={`${sans.variable} ${heading.variable} ${geistMono.variable}`}
+      className={`${sans.variable} ${heading.variable} ${mono.variable}`}
       // The inline script below writes the theme class here before hydration.
       suppressHydrationWarning
     >
@@ -104,7 +103,7 @@ export default async function LocaleLayout(props: LayoutProps<"/[locale]">) {
       <body>
         <NextIntlClientProvider>
           <AppTheme>
-            <Flex direction="column" height="100dvh">
+            <Flex direction="column" minHeight="100dvh">
               <Flex direction="column" flexGrow="1">
                 {props.children}
               </Flex>

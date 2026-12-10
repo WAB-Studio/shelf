@@ -124,6 +124,7 @@ export async function DayView({ day }: { day: string }) {
             apps.length > 0 ? (
               <Section panel title={t("apps")} figure={t("appsCount", { n: apps.length })}>
                 <BarRows
+                  inline
                   of={apps[0]?.seconds}
                   rows={apps.slice(0, APPS_SHOWN).map(appRow)}
                   overflow={apps.length > APPS_SHOWN ? { summary: t("appsMore", { n: apps.length - APPS_SHOWN, duration: words.duration(sum(apps.slice(APPS_SHOWN))) }), rows: apps.slice(APPS_SHOWN).map(appRow) } : undefined}

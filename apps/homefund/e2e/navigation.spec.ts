@@ -32,64 +32,75 @@ const pending = {
 };
 
 // The `one` branch of an ICU plural with `#` filled: the badge's caption at one
-// waiting delivery, taken from the message the screen renders: Inicio's «Por arreglar» line for Bandeja.
+// waiting delivery, taken from the message the screen renders: the «Por arreglar» line for Bandeja,
+// folded at the top of Reportes.
 function atOne(message: string): string {
   return (/one \{([^}]*)\}/.exec(message)?.[1] ?? message).replace("#", "1");
 }
 
 const PENDING_BADGE = atOne(messages.dashboard.fixInbox);
 
-test.describe("the desktop sidebar", () => {
+test.describe("the desktop header", () => {
   test.skip(
     ({ viewport }) => viewport?.width !== 1280,
-    "the sidebar renders from md up",
+    "the header renders from sm up",
   );
 
-  // Both were unreachable on a laptop before the sidebar: neither had a link
+  const pills = (page: Page) => page.getByRole("navigation", { name: nav.title });
+  const header = (page: Page) => page.getByRole("banner");
+
+  // Both were unreachable on a laptop before the desktop shell: neither had a link
   // anywhere outside the bottom bar, which never renders at this width.
   test("reaches movements and reports from another screen, and lights the one it lands on", async ({
     page,
   }) => {
     await page.goto("/es/planning");
-    const sidebar = page.getByRole("navigation", { name: nav.title });
 
     await expect(
-      sidebar.getByRole("link", { name: nav.reports, exact: true }),
+      pills(page).getByRole("link", { name: nav.reports, exact: true }),
     ).toHaveAttribute("href", "/es/reports");
 
-    const movements = sidebar.getByRole("link", { name: nav.movements, exact: true });
+    const movements = pills(page).getByRole("link", { name: nav.movements, exact: true });
     await movements.click();
     await expect(page).toHaveURL("/es/movements");
     await expect(movements).toHaveAttribute("aria-current", "page");
   });
 
-  const sidebar = (page: Page) => page.getByRole("navigation", { name: nav.title });
-
-  // RF-356: one sheet, two doors.
-  test("opens the Ajustes sheet from its row, and marks that row on a page the rows above do not name", async ({
+  // RF-356: Ajustes sits at the header's right and opens the sheet.
+  test("opens the Ajustes sheet from the header, and marks it on a page «Más» does not name", async ({
     page,
   }) => {
     await page.goto("/es/settings/data");
-    const row = sidebar(page).getByRole("button", { name: nav.settings, exact: true });
-    await expect(row).toHaveAttribute("aria-current", "page");
+    const settings = header(page).getByRole("button", { name: nav.settings, exact: true });
+    await expect(settings).toHaveAttribute("aria-current", "page");
 
-    await row.click();
+    await settings.click();
     const sheet = page.getByRole("dialog", { name: nav.settings });
     await expect(sheet).toBeVisible();
-    // The sidebar already lists Cuentas, Categorías and Etiquetas, so the sheet repeats none of them.
+    // «Más» already lists Cuentas, Categorías and Etiquetas, so the sheet repeats none of them.
     await expect(sheet.getByRole("link", { name: nav.data, exact: true })).toBeVisible();
     await expect(sheet.getByRole("link", { name: nav.accounts, exact: true })).toHaveCount(0);
     await expect(sheet.locator('a[href="/es/settings/audit"]')).toHaveCount(0);
   });
 
-  test("sends the old /settings address to Cuentas and fits Registrar under the list", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+  test("keeps Ajustes at the header's right, after Registrar", async ({ page }) => {
+    await page.goto("/es");
+    const record = await header(page).getByRole("button", { name: nav.record, exact: true }).boundingBox();
+    const settings = await header(page).getByRole("button", { name: nav.settings, exact: true }).boundingBox();
+    const pillsBox = await pills(page).boundingBox();
+    expect(record && settings && pillsBox).toBeTruthy();
+    expect(settings!.x).toBeGreaterThan(record!.x);
+    expect(record!.x).toBeGreaterThanOrEqual(pillsBox!.x + pillsBox!.width);
+  });
+
+  test("sends the old /settings address to Cuentas, which «Más» reaches", async ({ page }) => {
     await page.goto("/es/settings");
     await expect(page).toHaveURL("/es/settings/accounts");
 
-    const list = await sidebar(page).getByRole("button", { name: nav.settings, exact: true }).boundingBox();
-    const record = await page.getByRole("button", { name: nav.record, exact: true }).boundingBox();
-    expect(list && record && list.y + list.height <= record.y).toBe(true);
+    await page.goto("/es");
+    await pills(page).getByRole("button", { name: nav.more }).click();
+    await page.getByRole("menuitem", { name: nav.accounts }).click();
+    await expect(page).toHaveURL("/es/settings/accounts");
   });
 
   test("opens quick entry away from the dashboard", async ({ page }) => {
@@ -170,10 +181,16 @@ test.describe("the phone's navigation", () => {
   });
 });
 
-test.describe("the dashboard's Bandeja line under «Por arreglar»", () => {
+// Opens Reportes and unfolds «Por arreglar», where the Bandeja line lives.
+async function openFixes(page: Page) {
+  await page.goto("/es/reports");
+  await page.getByRole("heading", { level: 2, name: /^Por arreglar · / }).click();
+}
+
+test.describe("Reportes' Bandeja line under «Por arreglar»", () => {
   test("carries the count and reaches the inbox in one tap", async ({ page }) => {
     await seedQueue([pending]);
-    await page.goto("/es");
+    await openFixes(page);
 
     const badge = page.getByRole("link", { name: PENDING_BADGE, exact: true });
     await expect(badge).toBeVisible();
@@ -201,8 +218,8 @@ test("the empty inbox links each source to its place in Ajustes", async ({ page 
   }
 });
 
-// RF-200: Inicio's badge, the sidebar and the phone's bar count one sum.
-test("a movement waiting for its counterparty counts in Inicio's badge", async ({ page }) => {
+// RF-200: the «Por arreglar» badge, the header and the phone's bar count one sum.
+test("a movement waiting for its counterparty counts in the «Por arreglar» badge", async ({ page }) => {
   await clearQueue();
   await asHarnessUser(async (tx) => {
     const [movement] = await tx<{ id: string }[]>`
@@ -214,7 +231,7 @@ test("a movement waiting for its counterparty counts in Inicio's badge", async (
       values (${movement.id}, ${scope.categoryId}, 1000000)`;
   });
   try {
-    await page.goto("/es");
+    await openFixes(page);
     await expect(page.getByRole("link", { name: PENDING_BADGE, exact: true })).toBeVisible();
   } finally {
     await clearLedger();

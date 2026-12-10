@@ -7,8 +7,8 @@ import { toast } from "sonner";
 
 import { completeCounterpartyAction } from "@/app/actions/transactions";
 import {
+  AwaitingRow,
   Button,
-  Card,
   Field,
   FieldControl,
   FieldDescription,
@@ -44,20 +44,20 @@ function AwaitingCard({ row, accounts }: { row: AwaitingCounterpartyRow; account
   const selectId = `awaiting-${row.id}`;
 
   return (
-    <Card>
-      <Flex direction="column" gap="3">
-        <Flex justify="between" align="start" gap="3">
-          <Flex direction="column" gap="1">
-            <Text weight="medium">{row.description ?? t("noDescription")}</Text>
-            <Text size="2" color="gray">
-              {t(row.missingSide === "from" ? "intoKnown" : "outOfKnown", {
-                account: knownName,
-                date: format.dateTime(civilDateToDate(row.occurredAt), { dateStyle: "medium" }),
-              })}
-            </Text>
-          </Flex>
-          <Money minor={row.amountCents} currency={row.currency} signed={false} />
-        </Flex>
+    <AwaitingRow
+      lead={
+        <>
+          <Text weight="bold">{row.description ?? t("noDescription")}</Text>
+          <Text size="2" color="gray">
+            {t(row.missingSide === "from" ? "intoKnown" : "outOfKnown", {
+              account: knownName,
+              date: format.dateTime(civilDateToDate(row.occurredAt), { dateStyle: "medium" }),
+            })}
+          </Text>
+        </>
+      }
+      amount={<Money minor={row.amountCents} currency={row.currency} signed={false} />}
+      field={
         <Field>
           <FieldLabel htmlFor={selectId}>{t(row.missingSide === "from" ? "fromLabel" : "toLabel")}</FieldLabel>
           <Select.Root value={accountId || undefined} onValueChange={setAccountId} disabled={complete.isPending}>
@@ -72,22 +72,20 @@ function AwaitingCard({ row, accounts }: { row: AwaitingCounterpartyRow; account
               ))}
             </Select.Content>
           </Select.Root>
-          {proposed !== "" && accountId === proposed && (
-            <FieldDescription>{t("proposed")}</FieldDescription>
-          )}
+          {proposed !== "" && accountId === proposed && <FieldDescription>{t("proposed")}</FieldDescription>}
         </Field>
-        <Flex justify="end">
-          <Button
-            type="button"
-            loading={complete.isPending}
-            disabled={accountId === ""}
-            onClick={() => complete.execute({ transactionId: row.id, accountId })}
-          >
-            {t("complete")}
-          </Button>
-        </Flex>
-      </Flex>
-    </Card>
+      }
+      action={
+        <Button
+          type="button"
+          loading={complete.isPending}
+          disabled={accountId === ""}
+          onClick={() => complete.execute({ transactionId: row.id, accountId })}
+        >
+          {t("complete")}
+        </Button>
+      }
+    />
   );
 }
 
@@ -97,7 +95,7 @@ export function AwaitingCounterparty({ rows, accounts }: { rows: AwaitingCounter
   return (
     <Flex direction="column" gap="3">
       <Flex direction="column" gap="1">
-        <Heading size="4">{t("title", { count: rows.length })}</Heading>
+        <Heading size="4" as="h2">{t("title", { count: rows.length })}</Heading>
         <Text size="2" color="gray">
           {t("description")}
         </Text>

@@ -3,9 +3,9 @@ import { expect, test } from "./fixtures";
 import messages from "../messages/es.json";
 
 // Runs against the `desktop` project alone (playwright.config.ts scopes it
-// there): 1280x800, no touch. docs/wordbook/DESIGN.md "Viewport": the bar
-// becomes a sidebar at 1024px, a second breakpoint distinct from the ~660px
-// the reading column centres above.
+// there): 1280x800, no touch. docs/wordbook/DESIGN.md (2026-12-10): the bar
+// becomes the 64px top header at 1024px, a second breakpoint distinct from the
+// ~660px the reading column centres above.
 
 const ROUTES = [
   { path: "/", key: "search" },
@@ -19,7 +19,7 @@ async function disableTranslator(page: import("@playwright/test").Page): Promise
   });
 }
 
-test("one <nav> at the side on every route, never a bar at the foot", async ({ page }) => {
+test("one <nav> as the top header on every route, never a bar at the foot", async ({ page }) => {
   await disableTranslator(page);
 
   for (const { path, key } of ROUTES) {
@@ -35,12 +35,12 @@ test("one <nav> at the side on every route, never a bar at the foot", async ({ p
 
     const box = await navs.boundingBox();
     expect(box).not.toBeNull();
-    // Pinned to the left edge, spanning the full viewport height: a side
-    // rail, never a short strip sitting at the foot.
+    // Pinned to the top, 64px tall across the whole width: a header, never a
+    // strip sitting at the foot.
     expect(box!.x).toBeLessThan(1);
-    expect(box!.width).toBeGreaterThan(238);
-    expect(box!.width).toBeLessThan(242);
-    expect(box!.height).toBeGreaterThan(700);
+    expect(box!.y).toBeLessThan(1);
+    expect(Math.round(box!.height)).toBe(64);
+    expect(Math.round(box!.width)).toBe(page.viewportSize()!.width);
 
     const current = navs.getByRole("link", { name: messages.nav[key] });
     await expect(current).toHaveAttribute("aria-current", "page");
@@ -54,7 +54,7 @@ test("one <nav> at the side on every route, never a bar at the foot", async ({ p
   }
 });
 
-test("from 1280px the main screen is a reading column and a 320px margin, both right of the sidebar", async ({ page }) => {
+test("from 1280px the main screen is a reading column and a 320px margin, both under the header", async ({ page }) => {
   await disableTranslator(page);
   // An answer keeps its margin; the empty screen draws one only once the record has a review to offer.
   await page.goto("/?q=throughout");
@@ -73,23 +73,20 @@ test("from 1280px the main screen is a reading column and a 320px margin, both r
   expect(side).not.toBeNull();
   expect(field).not.toBeNull();
 
-  // The sidebar's 240px and the page's 56px padding on both sides; the grid keeps 1104px at most.
-  const room = viewport!.width - 240 - 112;
+  // The page's 40px padding on both sides; the grid keeps 1104px at most.
+  const room = viewport!.width - 80;
   expect(Math.abs(panels!.width - Math.min(1104, room))).toBeLessThan(2);
-  expect(panels!.x).toBeGreaterThanOrEqual(navBox!.x + navBox!.width);
+  expect(panels!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height);
   expect(Math.abs(side!.width - 320)).toBeLessThan(1);
   expect(side!.x + side!.width).toBeLessThanOrEqual(panels!.x + panels!.width + 1);
   // The box lives in the reading column, left of the margin and 64px from it.
   expect(field!.x + field!.width).toBeLessThanOrEqual(side!.x - 63);
 });
 
-// `measure="full"` shipped with the 660px rule's `width: 100%` still in
-// force under the 1024px rule that pushes it past the sidebar, so every one
-// of these three routes scrolled sideways by exactly the sidebar's own
-// 240px band. The suite was green: `escritorio.spec.ts` measured the
-// reading column, and `full` is the other branch of the same stylesheet.
+// The wide measures once scrolled sideways under the 660px rule's
+// `width: 100%`; under the header each must sit centred inside the viewport.
 for (const route of ["/registro", "/registro/apple", "/cuenta"]) {
-  test(`${route} takes the width left of the sidebar without scrolling the page sideways`, async ({ page }) => {
+  test(`${route} sits centred under the header without scrolling the page sideways`, async ({ page }) => {
     await disableTranslator(page);
     await page.goto(route);
     await expect(page.locator("main")).toBeVisible();
@@ -104,17 +101,15 @@ for (const route of ["/registro", "/registro/apple", "/cuenta"]) {
     }));
     expect(scrollWidth).toBe(clientWidth);
 
-    // Starts after the sidebar and ends at the viewport's own edge: the
-    // width equality above passes just as well for a `main` that never
-    // cleared the sidebar at all.
+    // Centred: as much room on the left as on the right.
     const mainBox = await page.locator("main").boundingBox();
     expect(mainBox).not.toBeNull();
-    expect(mainBox!.x).toBe(240);
-    expect(Math.round(mainBox!.x + mainBox!.width)).toBe(viewport!.width);
+    const right = viewport!.width - (mainBox!.x + mainBox!.width);
+    expect(Math.abs(mainBox!.x - right)).toBeLessThan(2);
   });
 }
 
-test("RL-97: at 1440px the sidebar sits left of the column, the margin right of it, and each sense has one learn button", async ({
+test("RL-97: at 1440px the header sits above the column, the margin right of it, and each sense has one learn button", async ({
   page,
 }) => {
   await disableTranslator(page);
@@ -134,8 +129,9 @@ test("RL-97: at 1440px the sidebar sits left of the column, the margin right of 
   expect(searchBox).not.toBeNull();
   expect(answer).not.toBeNull();
 
-  expect(nav!.x + nav!.width).toBeLessThanOrEqual(panels!.x);
-  expect(Math.abs(panels!.x - (240 + 56))).toBeLessThan(2);
+  expect(nav!.y + nav!.height).toBeLessThanOrEqual(panels!.y);
+  // The page is 1200px centred in 1440 with 40px of padding: the grid starts at 160.
+  expect(Math.abs(panels!.x - (120 + 40))).toBeLessThan(2);
   expect(Math.abs(side!.width - 320)).toBeLessThan(1);
   for (const inner of [searchBox!, answer!]) {
     expect(inner.x).toBeGreaterThanOrEqual(panels!.x - 1);
@@ -304,7 +300,7 @@ test("at 1440px Registro is one table by day with its column names, and a row's 
   await expect(page.locator('a[href="/registro/throughout"]')).toBeVisible();
 });
 
-test("at 1440px the review is one 680px column centred in what the sidebar leaves", async ({ page }) => {
+test("at 1440px the review is one 720px column beside a 280px side column, the two centred under the header", async ({ page }) => {
   await disableTranslator(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedDesk(page);
@@ -313,16 +309,20 @@ test("at 1440px the review is one 680px column centred in what the sidebar leave
   await page.evaluate(() => document.fonts.ready);
 
   const card = await page.locator("main section").first().boundingBox();
+  const side = await page.locator("main aside").boundingBox();
   expect(card).not.toBeNull();
-  // The content area runs from the sidebar's 240px to the viewport's edge: 1200px, centre at 840.
-  expect(Math.abs(card!.x + card!.width / 2 - 840)).toBeLessThan(2);
-  expect(Math.abs(card!.width - 680)).toBeLessThan(2);
+  expect(side).not.toBeNull();
+  expect(Math.abs(card!.width - 720)).toBeLessThan(2);
+  expect(Math.abs(side!.width - 280)).toBeLessThan(2);
+  expect(Math.abs(side!.x - (card!.x + card!.width) - 28)).toBeLessThan(2);
+  // The card and its side column, together, centred in the viewport.
+  expect(Math.abs((card!.x + side!.x + side!.width) / 2 - 720)).toBeLessThan(2);
 
   await page.getByRole("button", { name: messages.review.show }).click();
   const grades = page.getByRole("button", { name: /^(Otra vez|Difícil|Bien|Fácil)/ });
   await expect(grades).toHaveCount(4);
   const boxes = await grades.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()));
-  for (const box of boxes) expect(Math.round(box.height)).toBe(64);
+  for (const box of boxes) expect(Math.round(box.height)).toBe(72);
   expect(Math.abs(boxes[0].width - boxes[3].width)).toBeLessThan(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
 });

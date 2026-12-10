@@ -1,0 +1,64 @@
+/* The board's lavender panel: the header's own ground and ink, in both themes. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--rl-header);
+  color: var(--rl-header-ink);
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  height: 56px;
+  padding-left: 6px;
+}
+
+/* The seven feathers fan out from their quills, oldest on the left. */
+.feather {
+  width: 22px;
+  height: 48px;
+  margin-left: -6px;
+  transform-origin: bottom center;
+}
+
+.vane {
+  fill: var(--rl-raised);
+  stroke: var(--rl-header-ink);
+  stroke-opacity: 0.3;
+}
+
+.green .vane {
+  fill: var(--rl-accent);
+}
+
+.honey .vane {
+  fill: var(--rl-honey);
+}
+
+.earth .vane {
+  fill: var(--rl-earth);
+}
+
+.leaf .vane {
+  fill: var(--rl-leaf-ink);
+}
+
+.quill {
+  stroke: var(--rl-header-ink);
+  stroke-opacity: 0.35;
+}
+
+.line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rl-muted);
+}

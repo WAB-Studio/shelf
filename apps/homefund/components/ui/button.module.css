@@ -27,3 +27,13 @@
   line-height: inherit;
   vertical-align: baseline;
 }
+
+/* A long label wraps: the box keeps to its row's width and grows with its lines instead of holding
+   one (Radix keeps a button from shrinking). Doubled for the same reason. */
+.wrap.wrap {
+  flex-shrink: 1;
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  text-align: start;
+}

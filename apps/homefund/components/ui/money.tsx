@@ -21,20 +21,21 @@ export type MoneyTone =
   | "plain";
 
 const TONE_COLOR: Record<MoneyTone, string | undefined> = {
-  income: "var(--jade-11)",
-  expense: "var(--gray-12)",
+  income: "var(--lime-11)",
+  // Spending is the light indigo, never red.
+  expense: "var(--violet-11)",
   transfer: "var(--gray-11)",
   // A balance in the holder's favour (RF-80): the accent of income, with no sign.
-  credit: "var(--jade-11)",
+  credit: "var(--lime-11)",
   // Inherits the surrounding ink, so a tile or a heading keeps its own colour.
   plain: undefined,
 };
 
 const SIZE_STYLE = {
-  row: { fontSize: "13.5px", fontWeight: 600 },
-  figure: { fontSize: "23px", fontWeight: 700, letterSpacing: "-0.025em" },
+  row: { fontSize: "13.5px", fontWeight: 500, letterSpacing: "-0.01em" },
+  figure: { fontSize: "23px", fontWeight: 500, letterSpacing: "-0.025em" },
   // The one figure a detail screen is built around.
-  hero: { fontSize: "40px", fontWeight: 700, letterSpacing: "-0.03em" },
+  hero: { fontSize: "40px", fontWeight: 500, letterSpacing: "-0.03em" },
   // Takes the surrounding type, for a heading or a chip that already sets it and
   // re-sizes itself across breakpoints.
   inherit: {},
@@ -75,6 +76,7 @@ export function Money(props: MoneyProps) {
       style={{
         ...SIZE_STYLE[size],
         color: TONE_COLOR[tone],
+        fontFamily: "var(--code-font-family)",
         fontVariantNumeric: "tabular-nums",
         whiteSpace: "nowrap",
       }}

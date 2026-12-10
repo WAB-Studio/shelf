@@ -229,7 +229,7 @@ export function DebtsScreen({
   // One door per class of debt: each opens its own form (RF-286).
   const addButtons = (
     <Flex gap="2" wrap="wrap">
-      <Button type="button" onClick={() => setTarget({ mode: "create", subtype: "card" })}>
+      <Button type="button" variant="soft" onClick={() => setTarget({ mode: "create", subtype: "card" })}>
         <Plus size={16} />
         {t("addCard")}
       </Button>
@@ -368,7 +368,7 @@ export function DebtsScreen({
     <Flex direction="column" gap="4">
       {/* The laptop's band and table, and the phone's header and cards: exactly
           one set is displayed at any width. */}
-      <Box display={{ initial: "none", lg: "block" }}>
+      <Flex display={{ initial: "none", lg: "flex" }} direction="column" gap="5">
         <ScreenHeader title={t("title")} actions={addButtons} />
         <Flex direction="column" gap="3">
           {shown.map((set) => (
@@ -410,7 +410,7 @@ export function DebtsScreen({
             })
           }
         />
-      </Box>
+      </Flex>
 
       <Box display={{ initial: "block", lg: "none" }}>
         <Flex direction="column" gap="4">

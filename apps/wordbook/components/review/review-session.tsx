@@ -23,6 +23,7 @@ import {
   type ReviewGrade,
 } from "@/lib/review/schedule";
 import { answerRanked, answerSenses, pickSense } from "@/lib/review/sense";
+import { recordReviewDay } from "@/lib/review/review-days";
 import { readCards, readSenseChoice, saveCard } from "@/lib/review/store";
 import { gapOutWord } from "@/lib/word/mark-word";
 import { TranslationList } from "@/components/translations/translation-list";
@@ -42,6 +43,7 @@ import {
   PageTitle,
   PosLabel,
   Progress,
+  Quote,
   Separator,
   Skeleton,
   TapTarget,
@@ -322,6 +324,7 @@ export function ReviewSession() {
       // A word asked for alone is not one of the day's new entries: it takes no slot of the daily cap.
       const next = rate(item.row.key, item.card, grade, now, state.focus === null ? undefined : "");
       await saveCard(next);
+      void recordReviewDay(now);
       // A word asked for alone has no queue to wait for: only a minute's «Otra vez» comes back to it.
       const stays = staysInSession(next, now, state.focus === null ? undefined : ON_DEMAND_REQUEUE_MS);
       setState((prev) => {
@@ -465,28 +468,21 @@ export function ReviewSession() {
     <Frame progress={{ value: Math.round((done / total) * 100), label: t("progress", { current: repeat ? done : Math.min(done + 1, total), total }) }}>
       {state.missing !== null && <Text muted>{t("wordMissing", { word: state.missing })}</Text>}
       <FlashCard face={revealedAt === null ? "front" : "back"}>
-        {(card === null || repeat) && (
-          <Text size="2" muted="quietest">
-            {repeat ? t("repeat") : t(isPhraseRow(row) ? "newPhrase" : "newWord")}
-          </Text>
-        )}
+        <MetaLabel>{card === null && !repeat ? t(isPhraseRow(row) ? "newPhrase" : "newWord") : t("repeat")}</MetaLabel>
         <Headword size={revealedAt === null && !isPhraseRow(row) ? "hero" : "default"}>{cardFront(row)}</Headword>
         {revealedAt === null ? (
           phrase !== null && (
-            <Flex direction="column" gap="1" align="center">
-              <MetaLabel>{t("hintTitle")}</MetaLabel>
-              <Text size="3" english>
-                {gapOutWord(phrase, forms)}
-              </Text>
-            </Flex>
+            <Quote caption={t("hintTitle")}>{gapOutWord(phrase, forms)}</Quote>
           )
         ) : (
-          <Flex direction="column" gap="2" align="center">
-            <Separator size="2" />
+          <Flex direction="column" gap="3" align="stretch">
+            <Separator size="4" />
             {drawn !== null ? (
               <>
-                <PosLabel>{tWord(`pos.${drawn.pos}`)}</PosLabel>
-                <TranslationList items={drawn.translations} lead centred />
+                <Flex align="baseline" gap="3" wrap="wrap">
+                  <PosLabel>{tWord(`pos.${drawn.pos}`)}</PosLabel>
+                  <TranslationList items={drawn.translations} lead />
+                </Flex>
                 {drawn.definition !== null && (
                   <Text size="2" muted="secondary" english>
                     {drawn.definition}
@@ -497,9 +493,9 @@ export function ReviewSession() {
               <Text variant="lead">{back}</Text>
             )}
             {phrase !== null && (
-              <Text size="3" english>
+              <Quote caption={t("hintTitle")}>
                 <MarkedWord text={phrase} forms={forms} />
-              </Text>
+              </Quote>
             )}
             {formsLine !== null && (
               <Text size="2" muted>
@@ -529,6 +525,7 @@ export function ReviewSession() {
                   tall
                   block
                   variant={grade === "good" ? "solid" : "soft"}
+                  honey={grade === "again"}
                   disabled={saving}
                   onClick={() => void answer(grade, Date.now())}
                 >

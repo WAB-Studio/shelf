@@ -21,6 +21,7 @@ import {
   ConfirmDialog,
   Dialog,
   Flex,
+  Heading,
   Money,
   Panel,
   PanelRow,
@@ -344,9 +345,9 @@ export function MovementDetail({
                   size="figure"
                 />
               )}
-              <Text size="4" weight="medium" align="center">
+              <Heading as="h2" size="5" align="center">
                 {title}
-              </Text>
+              </Heading>
               {caption && (
                 <Text size="2" color="gray" align="center">
                   {caption}
@@ -583,7 +584,7 @@ export function MovementDetail({
               <PencilIcon size={15} />
               {t("edit")}
             </Button>
-            <Button type="button" size="3" grow variant="surface" color="red" onClick={() => setDeleteOpen(true)}>
+            <Button type="button" size="3" grow variant="outline" color="red" onClick={() => setDeleteOpen(true)}>
               <Trash2Icon size={15} />
               {t("delete")}
             </Button>

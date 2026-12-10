@@ -15,23 +15,27 @@ import {
   type DestinationKey,
 } from "@/components/fund/destinations";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { Flex, NavPanel, NavList, type NavListItem, Separator, Text } from "@/components/ui";
+import { Avatar, Flex, NavPanel, NavList, type NavListItem, Separator, Text } from "@/components/ui";
 import { usePathname } from "@/i18n/navigation";
 import { NEXUS_URL } from "@/lib/nexus";
 
 /**
- * The destinations the rail leaves out and the preferences, behind one trigger. The
- * bottom bar's sheet (`phone`) leads with Planeación and Reportes, which it has no
- * rail for; the sidebar's sheet holds only what its rows do not (RNF-08).
+ * The destinations the navigation leaves out and the preferences, behind one
+ * trigger. The bottom bar's sheet (`phone`) leads with Planeación and Reportes,
+ * which it has no pills for; the header's sheet holds only what the header does
+ * not, and leads with the signed-in person (RNF-08).
  */
 export function SettingsPanel({
   hasGroup,
   variant,
   keepSignedIn,
+  person,
   trigger,
 }: {
   hasGroup: boolean;
   variant: keyof typeof SHEET_KEYS;
+  // Who is signed in, and the hint under the name: the header's sheet only.
+  person?: { name: string; hint: string };
   // The stored «Mantener la sesión abierta» choice (RF-190), which both sheets hold.
   keepSignedIn: string;
   trigger: ReactNode;
@@ -59,9 +63,8 @@ export function SettingsPanel({
   const lead = listOf(SHEET_KEYS[variant].lead);
   const rest = listOf(SHEET_KEYS[variant].rest);
 
-  // The phone has no rail; from `sm` up the chevron beside the fund name owns this row.
   const fundItems: NavListItem[] =
-    hasGroup && variant === "phone"
+    hasGroup
       ? [
           {
             key: FUND_SETTINGS.key,
@@ -80,7 +83,24 @@ export function SettingsPanel({
       title={t("settings")}
       closeLabel={t("close")}
       trigger={trigger}
+      side={variant === "header" ? "right" : "left"}
     >
+      {person && (
+        <>
+          <Flex align="center" gap="3">
+            <Avatar size="3" radius="full" fallback={person.name.slice(0, 1).toUpperCase()} />
+            <Flex direction="column" minWidth="0">
+              <Text weight="bold" truncate>
+                {person.name}
+              </Text>
+              <Text size="2" color="gray" truncate>
+                {person.hint}
+              </Text>
+            </Flex>
+          </Flex>
+          <Separator size="4" />
+        </>
+      )}
       {lead.length > 0 && (
         <>
           <NavList items={lead} onNavigate={() => setOpen(false)} />

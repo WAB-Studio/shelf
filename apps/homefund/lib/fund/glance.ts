@@ -209,17 +209,17 @@ export function dayNet(
   return [...nets];
 }
 
-// The chart palette: violets, jade, amber, sky and slate, never red, which a chart
-// keeps for what was exceeded.
+// The chart palette of the ant's skin: lime, light indigo, amber, mint, sky and
+// lavender, never red or coral, which a chart keeps for what was exceeded.
 export const CHART_PALETTE = [
-  "#5b2ee5",
-  "#2a9d8f",
-  "#f0a30a",
-  "#8b6cff",
-  "#0ea5e9",
-  "#64748b",
-  "#5eead4",
-  "#c084fc",
+  "#c9d58f",
+  "#b9b4ec",
+  "#e6c37a",
+  "#8ed4be",
+  "#8cbeeb",
+  "#a9a5c2",
+  "#dbe3b3",
+  "#d4b8e8",
 ] as const;
 
 // One category's colour on a chart, the same on every screen and every visit: derived

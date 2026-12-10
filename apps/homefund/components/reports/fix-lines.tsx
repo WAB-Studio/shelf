@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Card, Flex, Heading, Money, TextLink } from "@/components/ui";
+import { FoldRow, Heading, Money, TextLink } from "@/components/ui";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate } from "@/lib/dates";
 import type { FixItem } from "@/lib/fund/home-lines";
@@ -20,7 +20,7 @@ function percent(spentCents: number, limitCents: number): number {
  * deliveries in Bandeja, cuotas paid short, a payment past its day, a budget over or near its limit, a late goal,
  * automatic movements to confirm, a charge that repeated and accounts not counted. Nothing when nothing is odd.
  */
-export function FixList({ items }: { items: FixItem[] }) {
+function FixList({ items }: { items: FixItem[] }) {
   const t = useTranslations("dashboard");
   const format = useFormatter();
   const shortDate = (date: string) => format.dateTime(civilDateToDate(date), { day: "numeric", month: "short" });
@@ -156,19 +156,22 @@ export function FixList({ items }: { items: FixItem[] }) {
   );
 }
 
-/** «Por arreglar» as Inicio's card; nothing when the list is empty. */
+/** «Por arreglar» as Inicio's card, folded into one row that opens the list; nothing when the list is empty. */
 export function FixLines({ items }: { items: FixItem[] }) {
   const t = useTranslations("dashboard");
   if (items.length === 0) return null;
 
   return (
-    <Card size="2" data-line="fix">
-      <Flex direction="column" gap="1">
-        <Heading as="h2" size="4">
-          {t("fixTitle")}
+    <FoldRow
+      variant="card"
+      line="fix"
+      summary={
+        <Heading as="h2" size="3" weight="medium">
+          {t("fixTitleCount", { count: items.length })}
         </Heading>
-        <FixList items={items} />
-      </Flex>
-    </Card>
+      }
+    >
+      <FixList items={items} />
+    </FoldRow>
   );
 }

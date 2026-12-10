@@ -95,6 +95,8 @@ test("lists both movements, narrows to one by kind and restores them on clear", 
   // The kind the control names is derived from the accounts the movement
   // carries — never stored, never chosen (RF-19).
   if (desktop) {
+    // The filters sit folded behind «Filtros · N» (the redesign); only the search shows.
+    await page.getByRole("button", { name: transactions.filtersCount.replace("{count}", "0"), exact: true }).click();
     await page.getByLabel(transactions.typeLabel, { exact: true }).click();
     await page
       .getByRole("option", { name: transactions.filterIncome, exact: true })
@@ -425,9 +427,10 @@ test.describe("an adjustment among the movements (RF-137, RF-138)", () => {
 
     await page.goto(`/es/movements/${adjustmentId}`);
 
+    // The screen's title; the figure's card repeats the kind as its own h2.
     await expect(
       page
-        .getByRole("heading", { name: transactions.kindAdjustment, exact: true })
+        .getByRole("heading", { level: 1, name: transactions.kindAdjustment, exact: true })
         .filter({ visible: true }),
     ).toHaveCount(1);
     await expect(

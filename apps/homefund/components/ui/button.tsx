@@ -22,6 +22,8 @@ type TapProp = {
   grow?: boolean;
   // Reads as a word of the line around it, not as a control with a box; never holds the floor.
   inline?: boolean;
+  // A label too long for a phone's line wraps inside the button instead of running past the screen.
+  wrap?: boolean;
 };
 
 function withTap(tap: boolean, className: string | undefined): string | undefined {
@@ -30,22 +32,22 @@ function withTap(tap: boolean, className: string | undefined): string | undefine
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps & TapProp>(
-  function Button({ tap = true, grow, inline, className, style, radius = "full", ...props }, ref) {
-    // Pill-shaped by default: the brand's button (DESIGN.md «Violeta y lima»).
+  function Button({ tap = true, grow, inline, wrap, className, style, ...props }, ref) {
+    // The theme's control radius (10px) unless a caller asks for a pill.
+    const own = wrap ? (className ? `${styles.wrap} ${className}` : styles.wrap) : className;
     return (
       <ThemesButton
         ref={ref}
-        radius={radius}
         {...props}
         style={grow ? { flex: 1, ...style } : style}
-        className={inline ? (className ? `${styles.inline} ${className}` : styles.inline) : withTap(tap, className)}
+        className={inline ? (own ? `${styles.inline} ${own}` : styles.inline) : withTap(tap, own)}
       />
     );
   },
 );
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps & TapProp>(
-  function IconButton({ tap = true, className, radius = "full", ...props }, ref) {
-    return <ThemesIconButton ref={ref} radius={radius} {...props} className={withTap(tap, className)} />;
+  function IconButton({ tap = true, className, ...props }, ref) {
+    return <ThemesIconButton ref={ref} {...props} className={withTap(tap, className)} />;
   },
 );

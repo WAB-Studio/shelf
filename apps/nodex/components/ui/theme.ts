@@ -1,18 +1,18 @@
 // The one place a folder's colour is written (docs/nodex/DESIGN.md «Colour»).
-export const ROOT_COLOUR = "#E5E7EB";
+export const ROOT_COLOUR = "#C3CFD3";
 
 const NAMED = new Map([
-  ["Equipos", "#5EEAD4"],
-  ["Personal", "#7DB2FF"],
-  ["Compras", "#FDBA74"],
-  ["Diario", "#C4B5FD"],
-  ["Ideas", "#F9A8D4"],
-  ["Proyectos", "#86EFAC"],
-  ["Finanzas", "#FDE047"],
-  ["Trabajo", "#67E8F9"],
+  ["Equipos", "#8FBFA9"],
+  ["Personal", "#9DB4D6"],
+  ["Compras", "#D9B98A"],
+  ["Diario", "#B6A9D6"],
+  ["Ideas", "#D6A9C2"],
+  ["Proyectos", "#A3C79A"],
+  ["Finanzas", "#D6CB8F"],
+  ["Trabajo", "#A9C0C6"],
 ]);
 
-const EXTRA = ["#F9A8D4", "#86EFAC", "#FDE047", "#67E8F9", "#FCA5A5", "#A5B4FC"] as const;
+const EXTRA = ["#D6A9C2", "#A3C79A", "#D6CB8F", "#9FC4CC", "#D6A3A3", "#ABB2D9"] as const;
 
 /**
  * A folder's colour: the root's, a named folder's own, or one of `EXTRA` fixed by the top folder's name, so it

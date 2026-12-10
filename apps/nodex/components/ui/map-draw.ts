@@ -19,6 +19,8 @@ export type Scene = {
   height: number;
   compact: boolean;
   fonts: { sans: string; display: string };
+  // The theme's inks for lines and titles, read off the page; unset, the dark theme's.
+  ink?: Ink;
   rootName: string;
   // The panel over the map (the note card or sheet) in canvas pixels: no label goes under it.
   cover?: Box | null;
@@ -34,16 +36,23 @@ export function pointAlpha(folder: string | null, near: boolean, selectedId: str
   return selectedId === null ? 1 : 0.5;
 }
 
-const PENDING = "#FBBF24";
-const PENDING_TEXT = "#FCD34D";
-const LINE = "#3A4A60";
-const ACCENT = "#5EEAD4";
-const INK = "#E6E9EF";
-const BODY = "#B9C1CF";
+const PENDING = "#D9B98A";
+
+// `island`, when set, names every island in one ink instead of its folder's colour (the light theme's pastel would not read).
+// `darken` (0 to 1) mixes a folder's pastel toward `ink` for the points, so they hold 3:1 on the light field.
+export type Ink = { line: string; accent: string; ink: string; body: string; pendingText: string; island?: string; darken?: number };
+const DARK_INK: Ink = { line: "#3A4957", accent: "#A9C0C6", ink: "#E6ECEE", body: "#C3CFD3", pendingText: "#E6C98F" };
 
 const rgba = (hex: string, alpha: number) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+};
+
+// `hex` moved `t` of the way toward `to`, both "#rrggbb".
+const mix = (hex: string, to: string, t: number) => {
+  const [a, b] = [parseInt(hex.slice(1), 16), parseInt(to.slice(1), 16)];
+  const channel = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
 };
 
 export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
@@ -56,10 +65,10 @@ export const screenRadius = (node: MapNode, scene: Pick<Scene, "view" | "compact
 
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
-// The panels over the map: the dock at the left, the zoom at the right, the search on top and, on a phone, the bar below (the zoom sits at the right there too).
+// The panels over the map: the zoom at the right, the search on top and, on a phone, the bar below (the zoom sits at the right there too).
 // The search sits in this same free area (map.module.css `.top`), so the search, the fit and the window share one centre.
 export const mapInsets = (width: number): Insets =>
-  width < 700 ? { top: 84, right: 64, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 104 };
+  width < 700 ? { top: 84, right: 64, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 32 };
 
 // The rectangle a label may sit in: the free area, with its top reaching just under the search.
 const labelArea = (width: number, height: number): Box => {
@@ -382,7 +391,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     ctx.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * 0.15, (y1 + y2) / 2 + (x2 - x1) * 0.15, x2, y2);
     ctx.setLineDash([]);
     ctx.lineWidth = bundleWidth(bundle.count);
-    ctx.strokeStyle = LINE;
+    ctx.strokeStyle = (scene.ink ?? DARK_INK).line;
     ctx.globalAlpha = selectedId ? 0.15 : 0.35;
     ctx.stroke();
   }
@@ -401,7 +410,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     ctx.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * 0.12, (y1 + y2) / 2 + (x2 - x1) * 0.12, x2, y2);
     ctx.setLineDash(edge.pending ? [5, 4] : []);
     ctx.lineWidth = hot ? 2 : 1;
-    ctx.strokeStyle = edge.pending ? PENDING : hot ? ACCENT : LINE;
+    ctx.strokeStyle = edge.pending ? PENDING : hot ? (scene.ink ?? DARK_INK).accent : (scene.ink ?? DARK_INK).line;
     const diary = [edge.from, edge.to].some((id) => isDiaryFolder(folderOf.get(id) ?? ""));
     ctx.globalAlpha = hot ? 0.95 : diary ? DIARY_ALPHA : 0.8;
     ctx.stroke();
@@ -412,7 +421,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     const at = positions[node.id];
     if (!at) continue;
     const selected = node.id === selectedId;
-    const colour = colourOf(node);
+    const darken = scene.ink?.darken ?? 0;
+    const colour = darken > 0 && node.folder !== null && /^#[0-9a-f]{6}$/i.test(scene.ink!.ink) ? mix(colourOf(node), scene.ink!.ink, darken) : colourOf(node);
     const x = sx(at.x);
     const y = sy(at.y);
     const r = screenRadius(node, scene);
@@ -449,7 +459,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.letterSpacing = GROUP_SPACING;
   for (const label of labels.groups) {
     ctx.globalAlpha = label.alpha;
-    ctx.fillStyle = folderColour(label.folder);
+    ctx.fillStyle = scene.ink?.island || folderColour(label.folder);
     ctx.fillText(label.text, label.x, label.y);
   }
   ctx.globalAlpha = 1;
@@ -458,7 +468,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   for (const { node, text, x, y, size, bold } of labels.titles) {
     ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
     ctx.font = labelFont(node, bold, size, scene);
-    ctx.fillStyle = node.folder === null ? PENDING_TEXT : bold ? INK : BODY;
+    const ink = scene.ink ?? DARK_INK;
+    ctx.fillStyle = node.folder === null ? ink.pendingText : bold ? ink.ink : ink.body;
     ctx.fillText(text, x, y);
   }
   ctx.globalAlpha = 1;
