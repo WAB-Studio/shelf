@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 
-/* The field behind the canvas: a night sky on dark, a sunny day on light. Static CSS, so a frame costs nothing
+/* The field behind the canvas: a night sky on dark, a clean sunny day on light. Static CSS, so a frame costs nothing
    more; each star layer tiles at its own odd size so the field does not read as a grid. */
 .field {
   position: absolute;
@@ -27,12 +27,8 @@
 }
 
 :global(.light) .field {
-  background-image:
-    radial-gradient(ellipse 260px 70px at 30% 30%, var(--cb-map-cloud), transparent),
-    radial-gradient(ellipse 200px 54px at 72% 68%, var(--cb-map-cloud), transparent),
-    radial-gradient(ellipse 70% 60% at 92% 0%, var(--cb-map-sun), transparent 70%),
-    linear-gradient(to bottom, var(--cb-map-sky-top), var(--cb-map-sky-bottom));
-  background-size: 1130px 790px, 1310px 970px, 100% 100%, 100% 100%;
+  background-image: radial-gradient(circle 45vmax at 100% 0%, var(--cb-map-sun), transparent);
+  background-size: 100% 100%;
 }
 
 .canvas {

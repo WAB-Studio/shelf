@@ -22,7 +22,7 @@ ui»), B on its own (light, pills) and C (editorial).
 
 - **The map is the home.** Nodex opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
   its folder an island behind it. Behind the map, a static sky: on dark a sparse star field at three brightnesses with a
-  faint vignette, on light a sunny day (a warm glow from the top right, a soft haze, a few faint clouds). Asked by the
+  faint vignette, on light a clean sunny day (the light field with one soft warm glow from the top right corner). Asked by the
   user 2026-12-10; it stays quieter than the notes, islands and titles.
 - **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
   to it. Decided by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que nadie usa».

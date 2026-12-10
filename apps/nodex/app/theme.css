@@ -91,11 +91,8 @@
   --cb-map-line: #bfcacf;
   --cb-map-pending: #8a5a12;
   --cb-map-island: #3d4a54;
-  /* The map's sunny day: a cream-to-peach sky, a warm sun glow in the top right corner and a few faint clouds. */
-  --cb-map-sky-top: #fdf4e3;
-  --cb-map-sky-bottom: #fbe6d6;
-  --cb-map-sun: rgba(255, 196, 96, 0.32);
-  --cb-map-cloud: rgba(255, 255, 255, 0.7);
+  /* The map's sunny day: the clean field with one soft warm glow from the top right corner. */
+  --cb-map-sun: rgba(255, 214, 150, 0.3);
   /* The pastels are under 2:1 on white; 45 % toward the ink lifts the lightest (Finanzas) past 3:1 (WCAG 1.4.11). */
   --cb-folder-darken: 45%;
 }
