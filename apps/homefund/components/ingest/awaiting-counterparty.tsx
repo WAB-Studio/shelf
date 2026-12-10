@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { completeCounterpartyAction } from "@/app/actions/transactions";
 import {
+  AwaitingRow,
   Button,
   Field,
   FieldControl,
@@ -22,8 +23,6 @@ import type { AccountRow } from "@/db/queries/accounts";
 import type { AwaitingCounterpartyRow } from "@/db/queries/transactions";
 import { civilDateToDate } from "@/lib/dates";
 import { useActionErrorToast } from "@/lib/use-action-toast";
-
-import styles from "./inbox-rows.module.css";
 
 // RF-133: a movement with one known side already counts in every balance; naming the other account
 // completes it, and the action teaches the pattern behind it (RF-135).
@@ -45,38 +44,38 @@ function AwaitingCard({ row, accounts }: { row: AwaitingCounterpartyRow; account
   const selectId = `awaiting-${row.id}`;
 
   return (
-    <div className={styles.awaiting}>
-      <Flex direction="column" gap="1" className={styles.awaitingCenter}>
-        <Text weight="bold">{row.description ?? t("noDescription")}</Text>
-        <Text size="2" color="gray">
-          {t(row.missingSide === "from" ? "intoKnown" : "outOfKnown", {
-            account: knownName,
-            date: format.dateTime(civilDateToDate(row.occurredAt), { dateStyle: "medium" }),
-          })}
-        </Text>
-      </Flex>
-      <Flex justify="end" className={styles.awaitingCenter}>
-        <Money minor={row.amountCents} currency={row.currency} signed={false} />
-      </Flex>
-      <Field>
-        <FieldLabel htmlFor={selectId}>{t(row.missingSide === "from" ? "fromLabel" : "toLabel")}</FieldLabel>
-        <Select.Root value={accountId || undefined} onValueChange={setAccountId} disabled={complete.isPending}>
-          <FieldControl>
-            <Select.Trigger id={selectId} placeholder={t("pick")} />
-          </FieldControl>
-          <Select.Content position="popper">
-            {offered.map((account) => (
-              <Select.Item key={account.id} value={account.id}>
-                {account.name}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Root>
-        {proposed !== "" && accountId === proposed && (
-          <FieldDescription>{t("proposed")}</FieldDescription>
-        )}
-      </Field>
-      <Flex justify="end">
+    <AwaitingRow
+      lead={
+        <>
+          <Text weight="bold">{row.description ?? t("noDescription")}</Text>
+          <Text size="2" color="gray">
+            {t(row.missingSide === "from" ? "intoKnown" : "outOfKnown", {
+              account: knownName,
+              date: format.dateTime(civilDateToDate(row.occurredAt), { dateStyle: "medium" }),
+            })}
+          </Text>
+        </>
+      }
+      amount={<Money minor={row.amountCents} currency={row.currency} signed={false} />}
+      field={
+        <Field>
+          <FieldLabel htmlFor={selectId}>{t(row.missingSide === "from" ? "fromLabel" : "toLabel")}</FieldLabel>
+          <Select.Root value={accountId || undefined} onValueChange={setAccountId} disabled={complete.isPending}>
+            <FieldControl>
+              <Select.Trigger id={selectId} placeholder={t("pick")} />
+            </FieldControl>
+            <Select.Content position="popper">
+              {offered.map((account) => (
+                <Select.Item key={account.id} value={account.id}>
+                  {account.name}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
+          {proposed !== "" && accountId === proposed && <FieldDescription>{t("proposed")}</FieldDescription>}
+        </Field>
+      }
+      action={
         <Button
           type="button"
           loading={complete.isPending}
@@ -85,8 +84,8 @@ function AwaitingCard({ row, accounts }: { row: AwaitingCounterpartyRow; account
         >
           {t("complete")}
         </Button>
-      </Flex>
-    </div>
+      }
+    />
   );
 }
 

@@ -1,7 +1,7 @@
 /**
- * Inicio's «Revisar <mes>» line (RF-155): while last month holds an item nobody
- * marked, one line of «Por arreglar» counts them and opens Reportes on that month; once every one is
- * marked there is no line. The twins are seeded on an account of this spec's own,
+ * The «Revisar <mes>» line (RF-330): while last month holds an item nobody
+ * marked, one line of «Por arreglar», folded at the top of the current month's Reportes, counts them
+ * and opens Reportes on that month; once every one is marked there is no line. The twins are seeded on an account of this spec's own,
  * opened before last month, and dropped by id.
  */
 import { randomUUID } from "node:crypto";
@@ -66,7 +66,8 @@ for (const width of [360, 1280]) {
   test(`at ${width} one unmarked twin reads «2 movimientos» and the line opens Reportes on last month`, async ({ page }) => {
     await seedTwins(5_000_000, "15");
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/es");
+    await page.goto("/es/reports");
+    await page.getByRole("heading", { level: 2, name: /^Por arreglar · / }).click();
     await expect(line(page)).toHaveText(`Revisar ${monthName} · 2 movimientos`);
     await line(page).click();
     await expect(page).toHaveURL(new RegExp(`/es/reports\\?month=${month}$`));

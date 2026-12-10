@@ -3,11 +3,21 @@
 import { useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge, CategoryTile, Checkbox, Money, RowMenu, Text } from "@/components/ui";
+import {
+  Badge,
+  CategoryTile,
+  Checkbox,
+  DeliveryAmount,
+  DeliveryAsk,
+  DeliveryChip,
+  DeliveryGroup,
+  DeliveryRow,
+  Money,
+  RowMenu,
+  Text,
+} from "@/components/ui";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate } from "@/lib/dates";
-
-import styles from "./inbox-rows.module.css";
 
 // One delivery, already named: the screen holds the account and category maps
 // and resolves the currency a missing account falls back to (RF-121), so a
@@ -88,21 +98,17 @@ export function InboxTable({
       {groups.map((key) => {
         const members = rows.filter((row) => groupOf(row) === key);
         if (members.length === 0) return null;
-        const titleId = `inbox-group-${key}`;
         return (
-          <section key={key} aria-labelledby={titleId} className={styles.group}>
-            <div className={styles.groupHead}>
-              <h2 id={titleId} className={styles.groupTitle}>
-                {t(`group.${key}`)}
-              </h2>
-              {key === "ready" && readyActions}
-            </div>
-            <ul className={styles.list}>
-              {members.map((row) => (
-                <InboxRow key={row.id} row={row} {...handlers} />
-              ))}
-            </ul>
-          </section>
+          <DeliveryGroup
+            key={key}
+            titleId={`inbox-group-${key}`}
+            title={t(`group.${key}`)}
+            actions={key === "ready" && readyActions}
+          >
+            {members.map((row) => (
+              <InboxRow key={row.id} row={row} {...handlers} />
+            ))}
+          </DeliveryGroup>
         );
       })}
     </>
@@ -127,68 +133,54 @@ function InboxRow({ row, onSelectedChange, onSaveNumber, onAccept, onReview, onR
           : "kindTransfer"
         : "kindExpense",
   );
-  const ask = (label: string) => (
-    <button type="button" aria-haspopup="dialog" className={styles.ask} onClick={() => onReview(row.id)}>
-      {label}
-    </button>
-  );
+  const ask = (label: string) => <DeliveryAsk label={label} onClick={() => onReview(row.id)} />;
   const via = [row.via, row.near].filter((part) => part !== null).join(" · ");
 
   return (
-    <li>
-      <div className={styles.row}>
-        <div className={styles.check}>
-          {row.selectable && (
-            <Checkbox
-              size="3"
-              checked={row.selected}
-              onCheckedChange={(checked) => onSelectedChange(row.id, checked === true)}
-              aria-label={t("chooseDelivery", { name })}
-            />
-          )}
-        </div>
-
-        <div className={styles.body}>
-          <span className={styles.merchant}>{name}</span>
-          <div className={styles.chips}>
-            {row.direction !== "transfer" &&
-              (row.category ? (
-                <span className={styles.chip}>
-                  <CategoryTile color={row.category.color} size={8} />
-                  {row.category.name}
-                </span>
-              ) : (
-                ask(t("categoryMissing"))
-              ))}
-            {row.account ? <span className={styles.chip}>{row.account}</span> : ask(t(row.askCard ? "cardMissing" : "accountMissing"))}
-            {row.account && row.toMissing && ask(t("toAccountMissing"))}
-          </div>
-          <div className={styles.messageLine}>
-            {!open && (
-              <>
-                <span className={styles.oneLine}>{row.rawText}</span>
-                {via && <span aria-hidden>·</span>}
-              </>
-            )}
-            {via && <span className={styles.via}>{via}</span>}
-            <button type="button" aria-expanded={open} className={styles.toggle} onClick={() => setOpen(!open)}>
-              {open ? t("hideRawText") : t("showRawText")}
-            </button>
-          </div>
-          {open && <div className={styles.raw}>{row.rawText}</div>}
-        </div>
-
-        <div className={styles.figure}>
+    <DeliveryRow
+      check={
+        row.selectable && (
+          <Checkbox
+            size="3"
+            checked={row.selected}
+            onCheckedChange={(checked) => onSelectedChange(row.id, checked === true)}
+            aria-label={t("chooseDelivery", { name })}
+          />
+        )
+      }
+      name={name}
+      chips={
+        <>
+          {row.direction !== "transfer" &&
+            (row.category ? (
+              <DeliveryChip>
+                <CategoryTile color={row.category.color} size={8} />
+                {row.category.name}
+              </DeliveryChip>
+            ) : (
+              ask(t("categoryMissing"))
+            ))}
+          {row.account ? <DeliveryChip>{row.account}</DeliveryChip> : ask(t(row.askCard ? "cardMissing" : "accountMissing"))}
+          {row.account && row.toMissing && ask(t("toAccountMissing"))}
+        </>
+      }
+      text={row.rawText}
+      via={via}
+      open={open}
+      onToggle={() => setOpen(!open)}
+      toggleLabel={open ? t("hideRawText") : t("showRawText")}
+      figure={
+        <>
           {row.amountMinor === null ? (
             ask(t("amountMissing"))
           ) : (
-            <span className={styles.amount}>
+            <DeliveryAmount>
               <Money
                 minor={row.amountMinor}
                 currency={row.currency}
                 tone={row.direction === "income" ? "income" : row.direction === "transfer" ? "transfer" : "plain"}
               />
-            </span>
+            </DeliveryAmount>
           )}
           <Text size="2" color="gray">
             {kind} · {day}
@@ -200,42 +192,42 @@ function InboxRow({ row, onSelectedChange, onSaveNumber, onAccept, onReview, onR
               })}
             </Text>
           )}
-        </div>
-
-        {row.recorded ? (
+        </>
+      }
+      state={
+        row.recorded ? (
           <Badge color="blue">{t("alreadyRecorded")}</Badge>
         ) : (
           <Badge color={row.isComplete ? "green" : "amber"}>
             {row.isComplete ? t("stateComplete") : t("stateIncomplete")}
           </Badge>
-        )}
-
-        <div className={styles.menu}>
-          <RowMenu
-            rowName={name}
-            items={[
-              ...(row.recorded
-                ? [{ key: "rejectRecorded", label: t("rejectDuplicate"), tone: "danger" as const, onSelect: () => onReject(row.id) }]
-                : []),
-              {
-                key: "accept",
-                label: t("accept"),
-                // A complete proposal records in one action; an incomplete one
-                // opens the same prefilled form "openForm" does, never writing
-                // on its own (RF-91).
-                onSelect: () => (row.isComplete ? onAccept(row.id) : onReview(row.id)),
-              },
-              { key: "openForm", label: t("openForm"), onSelect: () => onReview(row.id) },
-              ...(row.canSaveNumber
-                ? [{ key: "saveNumber", label: t("saveNumber"), onSelect: () => onSaveNumber(row.id) }]
-                : []),
-              ...(row.recorded
-                ? []
-                : [{ key: "reject", label: t("reject"), tone: "danger" as const, onSelect: () => onReject(row.id) }]),
-            ]}
-          />
-        </div>
-      </div>
-    </li>
+        )
+      }
+      menu={
+        <RowMenu
+          rowName={name}
+          items={[
+            ...(row.recorded
+              ? [{ key: "rejectRecorded", label: t("rejectDuplicate"), tone: "danger" as const, onSelect: () => onReject(row.id) }]
+              : []),
+            {
+              key: "accept",
+              label: t("accept"),
+              // A complete proposal records in one action; an incomplete one
+              // opens the same prefilled form "openForm" does, never writing
+              // on its own (RF-91).
+              onSelect: () => (row.isComplete ? onAccept(row.id) : onReview(row.id)),
+            },
+            { key: "openForm", label: t("openForm"), onSelect: () => onReview(row.id) },
+            ...(row.canSaveNumber
+              ? [{ key: "saveNumber", label: t("saveNumber"), onSelect: () => onSaveNumber(row.id) }]
+              : []),
+            ...(row.recorded
+              ? []
+              : [{ key: "reject", label: t("reject"), tone: "danger" as const, onSelect: () => onReject(row.id) }]),
+          ]}
+        />
+      }
+    />
   );
 }

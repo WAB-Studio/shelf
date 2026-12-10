@@ -175,10 +175,10 @@ test("the six-month series draws each month's figures", async ({ page }) => {
   // The container measures itself before Recharts draws into it.
   await expect(chart.locator("svg")).toBeVisible();
 
-  // The screen's own series colours: jade carries income, violet expense. A month
+  // The screen's own series colours: lime carries income, violet expense. A month
   // with no movement draws no bar, so these counts are the populated months — and
   // the transfer, which is neither, adds no bar of its own (RF-19).
-  const incomeBars = chart.locator('path[fill="var(--jade-9)"]');
+  const incomeBars = chart.locator('path[fill="var(--lime-9)"]');
   const expenseBars = chart.locator('path[fill="var(--violet-9)"]');
 
   await expect(incomeBars).toHaveCount(1);

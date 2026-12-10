@@ -125,13 +125,14 @@
   color: var(--brand-lime);
 }
 
-/* A figure takes about 0.56em per character: past what the card holds at its
-   display size it shrinks to fit, so «−US$ 1.222.222.221,23» never runs past the
-   edge and scrolls the page sideways, while «$ 50.000» keeps its size. */
+/* A figure is set in the mono face, 0.6em per character: past what the card
+   holds at its display size it shrinks to fit, so «−US$ 1.222.222.221,23» never
+   runs past the edge and scrolls the page sideways, while «$ 50.000» keeps its
+   size. */
 .card[data-featured] .figure.figure {
   font-size: min(
     var(--figure-size, var(--font-size-8)),
-    calc(100cqi / (var(--figure-length) * 0.56))
+    calc(100cqi / (var(--figure-length) * 0.6))
   );
 }
 

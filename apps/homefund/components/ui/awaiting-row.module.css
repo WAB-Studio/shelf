@@ -1,0 +1,23 @@
+/* «Por completar»: one card row from the laptop up, stacked on a phone. */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--hf-card-radius);
+  border: 1px solid var(--gray-a4);
+  background-color: var(--color-panel-solid);
+}
+
+@media (min-width: 1024px) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px 260px auto;
+    gap: 16px;
+    align-items: end;
+  }
+
+  .center {
+    align-self: center;
+  }
+}

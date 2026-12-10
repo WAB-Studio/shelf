@@ -1,12 +1,9 @@
-import { ChevronDown } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Card, Heading, Money, TextLink } from "@/components/ui";
+import { FoldRow, Heading, Money, TextLink } from "@/components/ui";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate } from "@/lib/dates";
 import type { FixItem } from "@/lib/fund/home-lines";
-
-import styles from "./fix-lines.module.css";
 
 function figure(cents: number, currency: string) {
   const Figure = () => <Money minor={cents} currency={currency as CurrencyCode} size="inherit" />;
@@ -165,18 +162,16 @@ export function FixLines({ items }: { items: FixItem[] }) {
   if (items.length === 0) return null;
 
   return (
-    <Card size="2" data-line="fix" className={styles.card}>
-      <details className={styles.root}>
-        <summary className={styles.summary}>
-          <Heading as="h2" size="3" weight="medium">
-            {t("fixTitleCount", { count: items.length })}
-          </Heading>
-          <ChevronDown size={16} aria-hidden className={styles.chevron} />
-        </summary>
-        <div className={styles.body}>
-          <FixList items={items} />
-        </div>
-      </details>
-    </Card>
+    <FoldRow
+      variant="card"
+      line="fix"
+      summary={
+        <Heading as="h2" size="3" weight="medium">
+          {t("fixTitleCount", { count: items.length })}
+        </Heading>
+      }
+    >
+      <FixList items={items} />
+    </FoldRow>
   );
 }
