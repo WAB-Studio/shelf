@@ -78,3 +78,9 @@
   margin-top: auto;
   margin-bottom: 0;
 }
+
+/* Dark: the ink is the card colour there, so the tile lifts to the raised indigo. */
+:global(.dark) .tile[data-tone="ink"] {
+  background-color: var(--hf-card-raised);
+  border-color: var(--hf-line-strong);
+}
