@@ -137,7 +137,7 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
     withSharedTransaction(() =>
       Promise.all([listTransactions({ withoutAdjustments: true }, { limit: RECENT_LIMIT }), getTransactionFormOptions()]),
     ),
-    // The month glance and the right column ride the same fan-out (RNF-09); each one
+    // The month glance and the line of what others owe ride the same fan-out (RNF-09); each one
     // is optional, so a failed read drops its block, never Inicio.
     withSharedTransaction(() =>
       Promise.all([
@@ -311,7 +311,7 @@ export default async function HomePage(props: PageProps<"/[locale]">) {
 
   return (
     <Page gutter="flush-md">
-      <Box display={{ initial: "none", md: "block" }}>
+      <Box display={{ initial: "none", md: "block" }} width="100%" maxWidth="880px" mx="auto">
         <ScreenHeader title={td("title")} />
       </Box>
 
