@@ -13,10 +13,19 @@ import {
 import { PrivacyToggle } from "@/components/fund/privacy-toggle";
 import { SettingsPanel } from "@/components/fund/settings-panel";
 import { useMovementEntry } from "@/components/transactions/movement-entry-provider";
-import { AppMark, Button, DropdownMenu, IconButton, VisuallyHidden } from "@/components/ui";
+import {
+  AppBar,
+  AppBarActions,
+  AppBarBrand,
+  AppBarCount,
+  AppBarMenuPill,
+  AppBarNav,
+  AppBarPill,
+  Button,
+  DropdownMenu,
+  IconButton,
+} from "@/components/ui";
 import { Link as LocaleLink, usePathname } from "@/i18n/navigation";
-
-import styles from "./app-header.module.css";
 
 /**
  * The desktop shell (from `sm` up): a 64px header across the page. The eight
@@ -50,42 +59,25 @@ export function AppHeader({
   const settingsCurrent = pathname.startsWith("/settings") && !moreCurrent;
 
   return (
-    <header className={styles.header}>
-      <LocaleLink href="/" className={styles.brand}>
-        <AppMark size={28} />
-        <span className={styles.brandName}>{appName}</span>
-      </LocaleLink>
+    <AppBar>
+      <AppBarBrand href="/" name={appName} />
 
-      <nav aria-label={t("title")} className={styles.nav}>
-        {destinations(PRIMARY_KEYS, hasGroup).map(({ key, href }) => {
-          const current = isCurrent(pathname, href);
-          return (
-            <LocaleLink
-              key={key}
-              href={href}
-              className={styles.pill}
-              data-current={current || undefined}
-              aria-current={current ? "page" : undefined}
-            >
-              {t(key)}
-              {key === "inbox" && pendingCount > 0 && (
-                <>
-                  <span aria-hidden className={styles.count}>
-                    {pendingCount}
-                  </span>
-                  <VisuallyHidden>{t("pending", { count: pendingCount })}</VisuallyHidden>
-                </>
-              )}
-            </LocaleLink>
-          );
-        })}
+      <AppBarNav label={t("title")}>
+        {destinations(PRIMARY_KEYS, hasGroup).map(({ key, href }) => (
+          <AppBarPill key={key} href={href} current={isCurrent(pathname, href)}>
+            {t(key)}
+            {key === "inbox" && pendingCount > 0 && (
+              <AppBarCount count={pendingCount} label={t("pending", { count: pendingCount })} />
+            )}
+          </AppBarPill>
+        ))}
 
         <DropdownMenu.Root>
           <DropdownMenu.Trigger>
-            <button type="button" className={styles.pill} data-current={moreCurrent || undefined}>
+            <AppBarMenuPill current={moreCurrent}>
               {t("more")}
               <ChevronDown size={15} strokeWidth={2} aria-hidden />
-            </button>
+            </AppBarMenuPill>
           </DropdownMenu.Trigger>
           <DropdownMenu.Content align="start">
             {more.map(({ key, href, icon: Icon }) => (
@@ -98,9 +90,9 @@ export function AppHeader({
             ))}
           </DropdownMenu.Content>
         </DropdownMenu.Root>
-      </nav>
+      </AppBarNav>
 
-      <div className={styles.actions}>
+      <AppBarActions>
         <Button type="button" tap={false} onClick={openForm}>
           <Plus size={16} strokeWidth={2.2} aria-hidden />
           {t("record")}
@@ -124,7 +116,7 @@ export function AppHeader({
             </IconButton>
           }
         />
-      </div>
-    </header>
+      </AppBarActions>
+    </AppBar>
   );
 }

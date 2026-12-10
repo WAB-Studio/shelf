@@ -1,4 +1,4 @@
-/* The desktop header of the boards: 64px, full width, a line under it, pinned
+/* The desktop header (AppBar): 64px, full width, a line under it, pinned
    while the page scrolls under it (the root column grows with its content, so
    the sticky box never runs out of parent). Colours and radii come from the
    theme's `--hf-*` tokens (app/theme.css). Below Radix's `sm` breakpoint the
