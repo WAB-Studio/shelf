@@ -1,0 +1,30 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.main > * {
+  flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .row {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .main {
+    flex: 1;
+  }
+
+  .row > :not(.main) {
+    flex: 0 0 340px;
+  }
+}

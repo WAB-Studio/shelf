@@ -53,6 +53,10 @@ export { BrandMark } from "./brand-mark";
 
 export { Chip } from "./chip";
 
+export { DueCard } from "./due-card";
+
+export { LeadRow } from "./lead-row";
+
 export { TapTarget } from "./tap-target";
 export { NexusLink } from "./nexus-link";
 
