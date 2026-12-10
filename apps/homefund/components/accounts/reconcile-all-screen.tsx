@@ -131,7 +131,7 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <Flex direction="column" gap="4">
+      <Flex direction="column" gap="5">
         <ScreenHeader title={t("reconcileAllTitle")} />
         <EmptyState
           align="start"
@@ -188,7 +188,7 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader
         title={t("reconcileAllTitle")}
         actions={
@@ -228,7 +228,7 @@ export function ReconcileAllScreen({ rows }: { rows: ReconcileAllRow[] }) {
           const refused = refusal?.accountId === row.id ? refusal.text : undefined;
 
           return (
-            <Card key={row.id} size="2">
+            <Card key={row.id} size="3">
               <Flex direction="column" gap="3">
                 <Flex direction={{ initial: "column", sm: "row" }} justify="between" align="start" gap="3">
                   <Flex direction="column" gap="1" minWidth="0">

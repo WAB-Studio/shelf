@@ -11,7 +11,7 @@ export function Invalid() {
       <main>
         <Flex direction="column" gap="4" maxWidth="28rem">
           <AppMark size={56} />
-          <Heading size="6">{t("invalid.title")}</Heading>
+          <Heading size="8">{t("invalid.title")}</Heading>
           <Text>{t("invalid.body")}</Text>
           <ButtonLink href="/" variant="outline">
             {t("invalid.home")}

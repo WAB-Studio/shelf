@@ -213,7 +213,7 @@ export function WebhooksScreen({
       {/* The laptop's band and table, and the phone's header and cards:
           exactly one set is displayed at any width. */}
       <Box display={{ initial: "none", lg: "block" }}>
-        <Flex direction="column" gap="4">
+        <Flex direction="column" gap="5">
           <ScreenHeader
             title={t("connections.credentials")}
             meta={t("listMeta", { count: activeCount })}
@@ -253,7 +253,7 @@ export function WebhooksScreen({
               {visible.map((row) => {
                 const lines = defaultLines(row);
                 return (
-                  <Card key={row.id} size="2">
+                  <Card key={row.id} size="3">
                     <Flex justify="between" align="start" gap="3">
                       <Flex direction="column" minWidth="0">
                         <Flex align="center" gap="2" wrap="wrap">
@@ -331,7 +331,7 @@ export function WebhooksScreen({
 
       {/* Shown even with no credential: a person reads what a delivery looks
           like before deciding to issue one. */}
-      <Card size="2">
+      <Card size="3">
         <Flex direction="column" gap="4">
           <CopyField
             id="webhook-endpoint-url"
@@ -362,7 +362,7 @@ export function WebhooksScreen({
   const closeLabel = t("connections.close");
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader title={t("title")} />
 
       {/* RF-251: the alerts are a check, not a connection; they speak only when something is wrong. */}

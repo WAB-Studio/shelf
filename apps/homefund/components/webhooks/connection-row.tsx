@@ -32,7 +32,7 @@ export function ConnectionCard({
   onAction: () => void;
 }) {
   return (
-    <Card id={id} size="2">
+    <Card id={id} size="3">
       <Flex direction="column" gap="3" height="100%">
         <Flex align="center" justify="between" gap="3">
           <Disc size={40} radius={3} surface="var(--accent-a3)" ink="var(--accent-11)">

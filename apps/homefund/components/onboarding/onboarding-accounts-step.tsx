@@ -75,7 +75,7 @@ function AddedAccountCard({ account }: { account: AccountRow }) {
   const locale = useLocale();
 
   return (
-    <Card>
+    <Card size="3">
       <Flex justify="between" align="center" gap="3">
         <Flex align="center" gap="2" wrap="wrap" minWidth="0">
           <Text weight="medium">{account.name}</Text>

@@ -89,13 +89,13 @@ export function GroupSettingsScreen({
   }
 
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="5">
       <ScreenHeader title={t("title")} />
 
       {isLeader ? (
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <Flex direction="column" gap="4">
-            <Card size="2">
+            <Card size="3">
               <FieldGroup>
                 <Controller
                   name="name"
@@ -183,7 +183,7 @@ export function GroupSettingsScreen({
           </Flex>
         </form>
       ) : (
-        <Card size="2">
+        <Card size="3">
           <FieldGroup>
             <Field>
               <FieldLabel>{t("nameLabel")}</FieldLabel>
@@ -206,7 +206,7 @@ export function GroupSettingsScreen({
       )}
 
       {offered && (
-        <Card size="2">
+        <Card size="3">
           <Flex direction="column" gap="3">
             <Heading as="h2" size="4">
               {t("leaveTitle")}
