@@ -14,20 +14,24 @@
   background-color: var(--cb-field);
   background-image:
     radial-gradient(ellipse at 50% 45%, transparent 55%, var(--cb-map-vignette) 100%),
-    radial-gradient(circle 1.4px at 55% 45%, var(--cb-map-star-bright), transparent),
-    radial-gradient(circle 1.1px at 40% 60%, var(--cb-map-star), transparent),
-    radial-gradient(circle 0.9px at 20% 30%, var(--cb-map-star), transparent),
-    radial-gradient(circle 0.9px at 85% 15%, var(--cb-map-star-dim), transparent),
-    radial-gradient(circle 0.8px at 70% 80%, var(--cb-map-star-dim), transparent);
-  background-size: 100% 100%, 571px 523px, 389px 353px, 211px 197px, 263px 241px, 157px 173px;
+    linear-gradient(115deg, transparent 30%, var(--cb-map-nebula) 48%, var(--cb-map-nebula) 56%, transparent 74%),
+    radial-gradient(circle at 55% 45%, var(--cb-map-star-bright) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 12% 78%, var(--cb-map-star-bright) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 40% 60%, var(--cb-map-star) 0 0.7px, transparent 1.2px),
+    radial-gradient(circle at 80% 20%, var(--cb-map-star) 0 0.7px, transparent 1.2px),
+    radial-gradient(circle at 20% 30%, var(--cb-map-star) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle at 85% 65%, var(--cb-map-star-dim) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle at 70% 80%, var(--cb-map-star-dim) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle at 33% 12%, var(--cb-map-star-dim) 0 0.5px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 431px 397px, 613px 571px, 167px 151px, 229px 211px, 97px 103px, 131px 89px, 79px 113px, 61px 71px;
 }
 
 :global(.light) .field {
   background-image:
     radial-gradient(ellipse 260px 70px at 30% 30%, var(--cb-map-cloud), transparent),
     radial-gradient(ellipse 200px 54px at 72% 68%, var(--cb-map-cloud), transparent),
-    radial-gradient(ellipse 90% 75% at 88% 0%, var(--cb-map-sun), transparent 70%),
-    linear-gradient(to bottom, var(--cb-map-haze), transparent 65%);
+    radial-gradient(ellipse 70% 60% at 92% 0%, var(--cb-map-sun), transparent 70%),
+    linear-gradient(to bottom, var(--cb-map-sky-top), var(--cb-map-sky-bottom));
   background-size: 1130px 790px, 1310px 970px, 100% 100%, 100% 100%;
 }
 
