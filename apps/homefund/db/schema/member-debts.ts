@@ -58,8 +58,8 @@ export const memberDebts = finances.table(
       foreignColumns: [groupMembers.id, groupMembers.groupId],
     }),
     index("member_debts_group_id_idx").on(table.groupId),
-    index("member_debts_debtor_member_id_idx").on(table.debtorMemberId),
-    index("member_debts_creditor_member_id_idx").on(table.creditorMemberId),
+    index("member_debts_debtor_member_id_idx").on(table.debtorMemberId, table.groupId),
+    index("member_debts_creditor_member_id_idx").on(table.creditorMemberId, table.groupId),
     index("member_debts_created_by_idx").on(table.createdBy),
     pgPolicy("member_debts_select_member", {
       for: "select",

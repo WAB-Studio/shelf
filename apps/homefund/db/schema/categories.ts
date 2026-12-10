@@ -60,7 +60,7 @@ export const categories = finances.table(
     check("categories_external_ref_length", sql`length(${table.externalRef}) <= 200`),
     index("categories_group_id_idx").on(table.groupId),
     index("categories_owner_user_id_idx").on(table.ownerUserId),
-    index("categories_parent_id_idx").on(table.parentId),
+    index("categories_parent_id_idx").on(table.parentId, table.groupId),
     // `external_ref` is unique within a scope, so re-importing the same row updates instead of duplicating (RF-51).
     uniqueIndex("categories_owner_external_ref_unique")
       .on(table.ownerUserId, table.externalRef)
