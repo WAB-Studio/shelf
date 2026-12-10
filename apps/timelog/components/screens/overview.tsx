@@ -7,7 +7,7 @@ import type { calendarWords } from "@/lib/words";
 type Words = Awaited<ReturnType<typeof calendarWords>>;
 type ClassTime = { kind: AppClass; seconds: number };
 
-// The four figures a day or a week opens with (RT-35): its total, its main class, its top app and Claude, then the class bar.
+// The four figures a day or a week opens with (RT-35): its total, its main class, its top app and Claude, then the slim class bar with its legend.
 export async function Overview({ total, apps, classes, top, claude, words }: { total: number; apps: number; classes: ClassTime[]; top: { name: string; seconds: number }; claude: { screen: number; agent: number }; words: Words }) {
   const [t, tClass] = await Promise.all([getTranslations("time.today"), getTranslations("time.classes")]);
   const main = classes[0];
@@ -17,11 +17,11 @@ export async function Overview({ total, apps, classes, top, claude, words }: { t
     <>
       <Stats label={t("statsLabel")}>
         <Stat label={t("statTotal")} value={words.duration(total)} note={t("statTotalNote", { n: apps })} />
-        {main === undefined ? null : <Stat label={t("statClass")} value={tClass(main.kind)} tone={main.kind} note={t("statClassNote", { duration: words.duration(main.seconds), share: share(main.seconds) })} />}
+        {main === undefined ? null : <Stat label={t("statClass")} value={tClass(main.kind)} note={t("statClassNote", { duration: words.duration(main.seconds), share: share(main.seconds) })} />}
         <Stat label={t("statApp")} value={top.name} note={words.duration(top.seconds)} />
-        <Stat label={t("statClaude")} value={claudeSeen ? words.duration(claude.agent) : "—"} tone="claude" note={claudeSeen ? t("statClaudeNote", { screen: words.duration(claude.screen) }) : t("statClaudeNone")} />
+        <Stat label={t("statClaude")} value={claudeSeen ? words.duration(claude.agent) : "—"} note={claudeSeen ? t("statClaudeNote", { screen: words.duration(claude.screen) }) : t("statClaudeNone")} />
       </Stats>
-      <Composition label={t("byClassLabel")} parts={classes.map((one) => ({ key: one.kind, tone: one.kind, seconds: one.seconds }))} />
+      <Composition label={t("byClassLabel")} parts={classes.map((one) => ({ key: one.kind, tone: one.kind, seconds: one.seconds, name: tClass(one.kind) }))} />
     </>
   );
 }

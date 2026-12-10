@@ -70,13 +70,13 @@ for (const width of [360, 390, 820, 1440]) {
   });
 }
 
-test("at 1440 the sections sit beside the sidebar, Sitios beside Apps, and the week's days side by side", async ({ page }) => {
+test("at 1440 the sections sit under the top header, Sitios beside Apps, and the week's days side by side", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   const nav = await page.getByRole("navigation").boundingBox();
   const apps = await page.locator("section", { has: page.getByRole("heading", { name: "Apps" }) }).boundingBox();
   const sites = await page.locator("section", { has: page.getByRole("heading", { name: /^(Sitios|Sites)$/ }) }).boundingBox();
-  expect(nav!.x + nav!.width).toBeLessThanOrEqual(apps!.x);
+  expect(nav!.y + nav!.height).toBeLessThanOrEqual(apps!.y);
   expect(sites!.x).toBeGreaterThanOrEqual(apps!.x + apps!.width);
   expect(sites!.y).toBeLessThan(apps!.y + apps!.height);
   await page.goto("/semana");
