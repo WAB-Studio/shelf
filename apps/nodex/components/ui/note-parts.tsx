@@ -38,7 +38,7 @@ export function Unsaved({ children }: { children: ReactNode }) {
 // A margin's section: «Vecinos», «Secretos».
 export function MarginSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className={styles.marginCard}>
       <h2 className={styles.marginTitle}>{title}</h2>
       <div className={styles.rows}>{children}</div>
     </section>
@@ -62,11 +62,11 @@ export function TagLink({ href, children }: { href: string; children?: ReactNode
   return <Link href={href} className={styles.tagLink}>{children}</Link>;
 }
 
-// The note's folder in its colour, a link to the notes in it; the root is the whole list.
+// The note's folder, its colour on the square before the path; a link to the notes in it, the root is the whole list.
 export function NoteFolderChip({ folder, children }: { folder: string; children: ReactNode }) {
   const colour = folderColour(folder);
   return (
-    <Link href={folder ? `/notas?folder=${encodeURIComponent(folder)}` : "/notas"} className={styles.folderLink} style={{ color: colour, ["--chip" as string]: colour }}>
+    <Link href={folder ? `/notas?folder=${encodeURIComponent(folder)}` : "/notas"} className={styles.folderLink} style={{ ["--chip" as string]: colour }}>
       <span className={styles.folderDot} aria-hidden="true" />
       {children}
     </Link>
