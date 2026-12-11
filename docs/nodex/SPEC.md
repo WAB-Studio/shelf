@@ -242,6 +242,10 @@ model does not stop a second.
   browser; «Bloquear» shows while it is open and drops every «solo yo» value from the screen. «Pasar a solo yo» on a
   server-sealed row: the server opens it once for the browser (a web reveal, logged), the browser seals it again and the row
   becomes «solo yo».
+- [x] **RC-98** The header's right end (and «Conexiones» on the phone, whose bar has no room) holds «Tema»: «Sistema»,
+  «Claro» or «Oscuro». «Sistema», the default, follows the system's mode and its changes; a choice holds on this device
+  (`localStorage`), across tabs, and lands before the first paint, so no page flashes the other theme. Every screen and the
+  map (its sky and the inks the canvas reads) follow it. Asked by the user 2026-12-10: Nodex had no way to pick light.
 
 #### Map
 

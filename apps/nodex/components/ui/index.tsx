@@ -7,6 +7,7 @@ import styles from "./ui.module.css";
 
 export { AppTheme } from "./app-theme";
 export { folderColour, ROOT_COLOUR } from "./theme";
+export { ThemeMenu } from "./theme-menu";
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -253,14 +254,16 @@ export function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-// The 64 px header on the desktop and the tablet (the `brand` at its left, the sections beside it), the bottom bar on the phone.
-export function Dock({ label, brand, children }: { label: string; brand: ReactNode; children: ReactNode }) {
+// The 64 px header on the desktop and the tablet (the `brand` at its left, the sections beside it, `end` at its right),
+// the bottom bar on the phone, which has no room for `end`.
+export function Dock({ label, brand, end, children }: { label: string; brand: ReactNode; end?: ReactNode; children: ReactNode }) {
   return (
     <header className={styles.dock}>
       {brand}
       <nav aria-label={label} className={styles.dockNav}>
         {children}
       </nav>
+      {end ? <div className={styles.dockEnd}>{end}</div> : null}
     </header>
   );
 }

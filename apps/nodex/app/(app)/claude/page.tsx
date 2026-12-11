@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ConnectClaudeCode } from "@/components/screens/connect-claude-code";
 import { RevokeKey } from "@/components/screens/revoke-key";
+import { ThemeSwitch } from "@/components/screens/theme-switch";
 import { ButtonLink, Command, CopyButton, ListRow, LogLine, LogList, Page, PageHeader, Row, SectionLabel, Stack, Text } from "@/components/ui";
 import { env } from "@/lib/env";
 import { listKeys } from "@/lib/keys";
@@ -17,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // The reveals shown here; «Ver todas» shows when there are more and opens the last 50.
 const RECENT_REVEALS = 5;
 
-// RC-17, RC-44: the connections Claude reads and writes through, the connector address for claude.ai, a key by hand, and the
-// latest secret reads.
+// RC-17, RC-44, RC-98: the connections Claude reads and writes through, the connector address for claude.ai, a key by hand, and the
+// latest secret reads; on the phone, the theme.
 export default async function ConnectionsPage() {
   const [t, tReveals, tExport, nav, format, keys, reveals] = await Promise.all([
     getTranslations("claude"),
@@ -48,7 +49,7 @@ export default async function ConnectionsPage() {
 
   return (
     <Page>
-      <PageHeader title={nav("connections")} meta={t("intro")} />
+      <PageHeader title={nav("connections")} meta={t("intro")} actions={<ThemeSwitch phone />} />
       <Stack>
         {keys.length === 0 ? <Text>{t("none")}</Text> : null}
         {keys.map((key) => (

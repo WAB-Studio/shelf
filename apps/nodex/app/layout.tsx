@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { AppTheme } from "@/components/ui";
+import { themeScript } from "@/lib/theme";
 import "./theme.css";
 
 // Interface and reading (docs/nodex/DESIGN.md «Type»).
@@ -13,9 +14,6 @@ const sans = localFont({ src: "./fonts/inter.woff2", weight: "100 900", variable
 
 // The serif ink: the wordmark, titles, note bodies and island labels.
 const display = IBM_Plex_Serif({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
-
-// Follows the system's light or dark before the first paint, and again whenever it changes.
-const THEME_SCRIPT = `try{var m=matchMedia("(prefers-color-scheme: light)"),s=function(){var c=document.documentElement.classList;c.toggle("light",m.matches);c.toggle("dark",!m.matches)};s();m.addEventListener("change",s)}catch(e){}`;
 
 // Code.
 const mono = localFont({ src: "./fonts/jetbrains-mono.woff2", weight: "100 800", variable: "--font-mono", display: "swap" });
@@ -30,7 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} className={`dark ${sans.variable} ${mono.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         <NextIntlClientProvider>
