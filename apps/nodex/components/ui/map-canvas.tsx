@@ -246,7 +246,6 @@ export function MapCanvas(props: MapCanvasProps) {
         autounselectify: true,
       });
       live.current.cy = cy;
-      cy.nodes(".folder").ungrabify();
       layoutMap(cy, p.saved);
       restoreView(cy);
       mark(cy, p.selectedId);
