@@ -8,6 +8,7 @@ import { labelOrder, mapElements } from "@/lib/map/elements";
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import type { Point, Positions } from "@/lib/map/positions";
 import { drawHulls, type Hull, hullsOf } from "./map-hulls";
+import { packMap } from "./map-pack";
 import { type Box, drawLabels } from "./map-labels";
 import { type Ink, mapStyle } from "./map-style";
 import styles from "./map.module.css";
@@ -91,6 +92,7 @@ export function layoutMap(cy: Core, saved: Positions) {
   } finally {
     Math.random = random;
   }
+  packMap(cy, new Set(Object.keys(saved)));
 }
 
 // The note card or sheet over the map (marked `data-map-cover`), in map pixels, with a little air round it.

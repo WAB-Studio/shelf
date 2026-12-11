@@ -54,7 +54,7 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
       style: {
         "background-opacity": 0,
         "border-width": 0,
-        padding: "30px",
+        padding: "20px",
         label: "data(label)",
         "text-opacity": 0,
         "font-family": ink.display,

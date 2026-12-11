@@ -21,6 +21,8 @@ export type LabelScene = {
   hulls: Hull[];
 };
 
+const meets = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
 // Boxes hashed into 64 px cells, so a title is tested only against the boxes near it.
 const CELL = 64;
 class Taken {
@@ -40,7 +42,7 @@ class Taken {
     this.any(box, (cell) => !cell.push(box));
   }
   free(box: Box) {
-    return !this.any(box, (cell) => cell.some((other) => box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0));
+    return !this.any(box, (cell) => cell.some((other) => meets(box, other)));
   }
 }
 
@@ -71,18 +73,21 @@ export function drawLabels(cy: Core, canvas: HTMLCanvasElement, scene: LabelScen
   if (scene.cover) taken.add(scene.cover);
   // Each outline's name sits centred just above its blob, parents first; it depends on the outline alone, so
   // choosing a note never moves it.
-  const names: { text: string; x: number; y: number; colour: string }[] = [];
+  const names: { text: string; x: number; y: number; room: Box; colour: string }[] = [];
   const nameFont = `600 ${FOLDER_SIZE}px ${scene.ink.display}`;
   ctx.letterSpacing = "1.5px";
   const boxes = new Map<string, Box>();
   for (const hull of scene.hulls) {
     const box = screenBox(cy, hull);
     boxes.set(hull.id, box);
-    const [x, y] = [(box.x0 + box.x1) / 2, box.y0 - FOLDER_SIZE / 2 - 3];
-    if (!onScreen(x, y)) continue;
+    const x = (box.x0 + box.x1) / 2;
     const w = widthOf(ctx, nameFont, hull.label) + 6;
-    taken.add({ x0: x - w / 2, y0: y - FOLDER_SIZE / 2 - 2, x1: x + w / 2, y1: y + FOLDER_SIZE / 2 + 2 });
-    names.push({ text: hull.label, x, y, colour: scene.ink.island || folderColour(hull.folder) });
+    // Above the blob; when a parent's name already sits there, a step lower, inside the blob's top.
+    const spots = [0, 1, 2].map((step) => box.y0 - FOLDER_SIZE / 2 - 3 + step * (FOLDER_SIZE + 4)).map((y) => ({ y, room: { x0: x - w / 2, y0: y - FOLDER_SIZE / 2 - 2, x1: x + w / 2, y1: y + FOLDER_SIZE / 2 + 2 } }));
+    const { y, room } = spots.find((spot) => names.every((name) => !meets(name.room, spot.room))) ?? spots[0];
+    if (!onScreen(x, y)) continue;
+    taken.add(room);
+    names.push({ text: hull.label, x, y, room, colour: scene.ink.island || folderColour(hull.folder) });
   }
   ctx.letterSpacing = "0px";
   const notes = new Map<string, { x: number; y: number; r: number; title: string; folder: string; within: Box | null }>();

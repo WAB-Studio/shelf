@@ -91,8 +91,9 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   note is chosen the others drop to 20 % (4 % across folders). A link to a note not written yet
   draws nothing: no point, no line (RC-104). The map reads its inks off the page's tokens and takes the new ones when the theme
   changes; on the light theme the outline names are drawn in body ink (`--cb-map-island`), not the folder pastel.
-- **Outlines** (RC-101): a soft blob round each folder's points, their titles and its subfolders' blobs: the hull of them,
-  padded and rounded by corner cutting, drawn under the points (Cytoscape's compound nodes only hold the room), filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. A subfolder's outline sits inside its parent's, the same
+- **Outlines** (RC-101): a soft, rounded blob round each folder's points, their titles and its subfolders' blobs, traced
+  along rays from its middle to the last padded member each ray crosses and rounded with its neighbouring rays, drawn under
+  the points (Cytoscape's compound nodes only hold the room), filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. A subfolder's outline sits inside its parent's, the same
   colour, filled at 7 % and outlined 1 px at 38 %, at any depth. A folder with one note and no subfolders has no outline: the
   note sits in the folder above. A folder with no notes of its own round a single subfolder is one blob named with both
   («WORK / CLIENT»). Its name in small capitals (600, 11 px, spaced 1.5 px), only the folder's last segment and no
@@ -106,7 +107,8 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   the rest back. The selected note, its neighbours and the hovered note are always named.
 - **Layout** (RC-103). Cytoscape's fCoSE places the points in the browser, every folder a compound so each outline stays
   compact and its subfolders packed inside it, the notes loose within it, not in rows; a link across folders pulls only gently, so it never drags one outline into
-  another. It runs from a fixed seed: the same notes give the same map. Drag a point to move it (it is kept per person); drag
+  another. Then sibling folders slide in toward their middle until they almost touch, so a parent wraps its subfolders
+  snugly. It runs from a fixed seed: the same notes give the same map. Drag a point to move it (it is kept per person); drag
   the field to pan; zoom with the wheel, a pinch and the + − buttons; «Centrar» fits the whole map. Cytoscape loads with «Mapa»
   alone.
 
