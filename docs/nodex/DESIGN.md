@@ -81,15 +81,14 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   - right the **note card**, 340 wide, never taller than the room above the zoom buttons (it scrolls): the folder chip in its
     colour, the title (serif 26), the first lines in plain words (no heading, cut at a word with «…»), each linked note
     as a one-line chip that selects it (long titles end in «…»), «Guardada hace… · desde…», «Abrir nota». No figures: the chips
-    say it. A pending link's card has no folder chip, says in its lead that no note has the title, and offers «Crear "Título"»
-    in amber. Choosing a note pans the map just enough that it and its neighbours sit clear of the card;
+    say it. Choosing a note pans the map just enough that it and its neighbours sit clear of the card;
   - no bar at the bottom: no toggles, no legend, no counts. The islands name the folders. Asked by the user 2026-12-09:
     «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
 - **Lines** (RC-96). Inside an island: soft curves (a quadratic with a slight bend), 1 px in the map line (`--cb-map-line`). Between two top-level islands:
   one bundle from centre to centre, the map line at 35 % (15 % while a note is chosen), 1.5 px plus 1.6 per doubling of its links, 9 px
-  at most. The selected note's lines, across islands too, 2 px in the accent; a line to a pending link dashed amber. The canvas reads its inks off the page's tokens and
+  at most. The selected note's lines, across islands too, 2 px in the accent. A link to a note not written yet draws nothing: no point, no line (RC-99). The canvas reads its inks off the page's tokens and
   repaints when the theme changes; on the light theme the island names are drawn in body ink, not the folder pastel.
 - **Islands** (always drawn; nested by folder, see **Levels**): a rounded blob behind each top-level folder's points, its subfolders' included, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
@@ -98,10 +97,11 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   goes to the right of its point, else to the left, below, above or diagonally, and is left out when none is free; zoomed out
   only the 8 most connected try for one; the most linked notes' titles are bold.
   (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
-- **Levels.** A subfolder's island sits inside its parent's, the same colour, filled at 7 % and outlined 1 px at 38 %. At the fit only
-  the top-level islands are named and drawn with their points; no subfolder name, 8 titles (5 on the phone). From 1.35× the fit the
-  first level of subfolders fades in (island and name, over half a unit of zoom), the next at 1.9 times that, and so on; the titles
-  allowed grow with the square of the zoom. The selected note's folder chain is drawn and named at any zoom, and its title always.
+- **Levels.** A subfolder's island sits inside its parent's, the same colour, filled at 7 % and outlined 1 px at 38 %. A parent's
+  island is one piece round all its subfolders, which sit side by side inside it, at any depth: each level out reaches a band
+  further, so every name has room above its own island. Every island and its name are drawn at any zoom, parents named first;
+  a name depends on the points alone and never changes or moves when a note is chosen or the card opens (RC-100). At the fit
+  8 titles (5 on the phone); the titles allowed grow with the square of the zoom, and the selected note always has its title.
 - **Layout.** Points are placed by a force layout run in the browser, folder by folder, a folder's subfolders packed together inside it, with air as in Obsidian: long
   links, points pushing each other well apart, and the islands packed with clear empty space between them so none
   meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
@@ -133,7 +133,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
 
 ## Teléfono (under 700)
 
-- «Mapa» full screen with its islands and search at the top; the same levels of detail as the desktop (top-level names at the fit, subfolders as it zooms, 5 titles).
+- «Mapa» full screen with its islands and search at the top; the same levels of detail as the desktop (every island named, 5 titles at the fit).
 - Touching a point raises a sheet over the map: folder, title, the linked notes as a row of chips, «Abrir nota». Its grip closes it
   (a tap or a drag down). Two fingers pinch to zoom.
 - A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the brand for Nexus is in the desktop's header alone); the current one filled in the accent.

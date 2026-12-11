@@ -233,8 +233,7 @@
   background: color-mix(in srgb, var(--chip), var(--cb-ink) var(--cb-folder-darken));
 }
 
-.cardTitle,
-.cardTitlePending {
+.cardTitle {
   margin: 0;
   font-family: var(--font-display), serif;
   font-size: 21px;
@@ -242,10 +241,6 @@
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--cb-ink);
-}
-
-.cardTitlePending {
-  color: var(--cb-pending-text);
 }
 
 .lead {
@@ -267,8 +262,7 @@
   flex: none;
 }
 
-.linkChip,
-.linkChipPending {
+.linkChip {
   display: block;
   max-width: 100%;
   overflow: hidden;
@@ -286,13 +280,7 @@
   cursor: pointer;
 }
 
-.linkChipPending {
-  border: 1px dashed var(--cb-pending);
-  color: var(--cb-pending-text);
-}
-
 .linkChip:focus-visible,
-.linkChipPending:focus-visible,
 .zoomButton:focus-visible {
   outline: 2px solid var(--cb-accent);
   outline-offset: 2px;
@@ -349,8 +337,7 @@
     display: none;
   }
 
-  .cardTitle,
-  .cardTitlePending {
+  .cardTitle {
     font-size: 26px;
     line-height: 30px;
   }
