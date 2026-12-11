@@ -30,18 +30,16 @@ export type Scene = {
 const DIARY_ALPHA = 0.3;
 
 /** How opaque a note's point and title are: dim when it is the diary or when a note is selected and this is not near it. */
-export function pointAlpha(folder: string | null, near: boolean, selectedId: string | null): number {
+export function pointAlpha(folder: string, near: boolean, selectedId: string | null): number {
   if (near) return 1;
-  if (folder !== null && isDiaryFolder(folder)) return DIARY_ALPHA;
+  if (isDiaryFolder(folder)) return DIARY_ALPHA;
   return selectedId === null ? 1 : 0.5;
 }
 
-const PENDING = "#D9B98A";
-
 // `island`, when set, names every island in one ink instead of its folder's colour (the light theme's pastel would not read).
 // `darken` (0 to 1) mixes a folder's pastel toward `ink` for the points, so they hold 3:1 on the light field.
-export type Ink = { line: string; accent: string; ink: string; body: string; pendingText: string; island?: string; darken?: number };
-const DARK_INK: Ink = { line: "#3A4957", accent: "#A9C0C6", ink: "#E6ECEE", body: "#C3CFD3", pendingText: "#E6C98F" };
+export type Ink = { line: string; accent: string; ink: string; body: string; island?: string; darken?: number };
+const DARK_INK: Ink = { line: "#3A4957", accent: "#A9C0C6", ink: "#E6ECEE", body: "#C3CFD3" };
 
 const rgba = (hex: string, alpha: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -55,7 +53,7 @@ const mix = (hex: string, to: string, t: number) => {
   return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
 };
 
-export const colourOf = (node: MapNode) => (node.folder === null ? PENDING : folderColour(node.folder));
+export const colourOf = (node: MapNode) => folderColour(node.folder);
 
 /** A point's diameter: 12 plus 5 per connection (4 and 10 on the phone). */
 export const radiusOf = (node: MapNode, compact: boolean) => (compact ? Math.min(5 + 2.5 * Math.sqrt(node.degree), 17) : pointRadius(node.degree));
@@ -82,27 +80,6 @@ export const islandName = (folder: string, rootName: string) => (folder === "" ?
 const TITLES_ZOOMED_OUT = 8;
 const TITLES_ON_PHONE = 5;
 
-// Levels of detail, by the zoom relative to the fit (1 is the overview). A subfolder's island and name fade in over
-// `FADE` from `SUB_ZOOM`; each level below it starts `DEPTH_STEP` times further in.
-const SUB_ZOOM = 1.35;
-const DEPTH_STEP = 1.9;
-const FADE = 0.5;
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-
-/** How present a folder's island and name are, 0 to 1, at `zoom` times the fit: a top-level folder always, a deeper one as the zoom passes its level. */
-export const depthAlpha = (depth: number, zoom: number) => (depth <= 0 ? 1 : clamp01((zoom - SUB_ZOOM * DEPTH_STEP ** (depth - 1)) / FADE));
-
-/**
- * The islands drawn, and named, at `zoom` times the fit: every one whose level the zoom has reached, and those on
- * `chain` (the selected note's folder and its ancestors) at least to the point of being read.
- */
-export function folderLevels(folders: { folder: string; depth: number }[], zoom: number, chain: Set<string>) {
-  return folders.flatMap(({ folder, depth }) => {
-    const alpha = Math.max(depthAlpha(depth, zoom), chain.has(folder) ? 1 : 0);
-    return alpha > 0 ? [{ folder, depth, alpha }] : [];
-  });
-}
-
 /** How many notes are named at `zoom` times the fit, besides the selected one and its neighbours: a few overview, more as the map grows. */
 export const titleLimit = (zoom: number, compact: boolean) => Math.ceil((compact ? TITLES_ON_PHONE : TITLES_ZOOMED_OUT) * Math.max(1, zoom) ** 2);
 
@@ -119,7 +96,7 @@ export function fitView(nodes: MapNode[], positions: Positions, width: number, h
   const pad = typeof inset === "number" ? { top: inset, right: inset, bottom: inset, left: inset } : inset;
   const points = nodes.flatMap((node) => (positions[node.id] ? [positions[node.id]] : []));
   if (points.length === 0 || width === 0) return { x: width / 2, y: height / 2, k: 1 };
-  const islands = blobs(nodes, positions, undefined, 0);
+  const islands = blobs(nodes, positions, 0);
   const outline = [...points, ...islands.flatMap((b) => b.outlines.flat())];
   const box = (k: number) => {
     const xs = outline.map((p) => p.x);
@@ -192,8 +169,7 @@ class Taken {
 const GROUP_SPACING = "1.7px";
 const MARGIN = 80;
 
-const labelFont = (node: MapNode, bold: boolean, size: number, scene: Scene) =>
-  `${node.folder === null ? "italic " : ""}${bold ? 600 : 450} ${size}px ${scene.fonts.sans}`;
+const labelFont = (bold: boolean, size: number, scene: Scene) => `${bold ? 600 : 450} ${size}px ${scene.fonts.sans}`;
 const groupFont = (scene: Scene) => `600 ${scene.compact ? 10 : 12}px ${scene.fonts.display}`;
 
 const toScreen = (view: View) => ({ sx: (x: number) => x * view.k + view.x, sy: (y: number) => y * view.k + view.y });
@@ -237,8 +213,9 @@ function shapesFor(scene: Scene) {
 }
 
 /**
- * Decides every label before anything is drawn. Each island's name is reserved first, centred on the top of its
- * outline and never outside the free area; then note titles by priority, beside their point if they can, below or
+ * Decides every label before anything is drawn. Each island's name is reserved first, parents before subfolders,
+ * centred on the top of its outline and never outside the free area; it depends on the points alone, so selecting a
+ * note or opening the card never moves it. Then note titles by priority, beside their point if they can, below or
  * above, and left out when no spot is free. The islands are shaped by the points alone.
  */
 export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: Set<string>) {
@@ -248,7 +225,6 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
   const area = labelArea(scene.width, scene.height);
   const inside = (box: Box) => box.x0 >= area.x0 && box.x1 <= area.x1 && box.y0 >= area.y0 && box.y1 <= area.y1;
   const taken = new Taken();
-  if (scene.cover) taken.add(scene.cover);
   for (const node of scene.nodes) {
     const at = positions[node.id];
     if (!at || !onScreen(sx(at.x), sy(at.y))) continue;
@@ -257,15 +233,10 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
   }
 
   const shapes = scene.groups ? shapesFor(scene) : [];
-  const groups: { folder: string; text: string; x: number; y: number; alpha: number }[] = [];
-  const zoom = view.k / (scene.fitK ?? view.k);
-  const chain = new Set((scene.nodes.find((node) => node.id === selectedId)?.folder ?? "").split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")));
-  const levels = new Map(folderLevels(shapes, zoom, chain).map((level) => [level.folder, level.alpha]));
+  const groups: { folder: string; text: string; x: number; y: number }[] = [];
   const size = scene.compact ? 10 : 12;
   ctx.letterSpacing = GROUP_SPACING;
   for (const shape of shapes) {
-    const alpha = levels.get(shape.folder);
-    if (alpha === undefined) continue;
     const text = islandName(shape.folder, scene.rootName);
     const w = widthOf(ctx, groupFont(scene), text);
     const ring = shape.outlines.flat().map((p) => ({ x: sx(p.x), y: sy(p.y) }));
@@ -281,12 +252,14 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
       const box: Box = { x0: x - w / 2 - 4, y0: y - size / 2 - 3, x1: x + w / 2 + 4, y1: y + size / 2 + 3 };
       if (box.x1 <= minX || box.x0 >= maxX || !inside(box) || !taken.free(box)) continue;
       taken.add(box);
-      groups.push({ folder: shape.folder, text, x, y, alpha });
+      groups.push({ folder: shape.folder, text, x, y });
       break;
     }
   }
   ctx.letterSpacing = "0px";
+  if (scene.cover) taken.add(scene.cover);
 
+  const zoom = view.k / (scene.fitK ?? view.k);
   const titles: { node: MapNode; text: string; x: number; y: number; size: number; bold: boolean }[] = [];
   const limit = titleLimit(zoom, scene.compact);
   let plain = 0;
@@ -301,7 +274,7 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
     const bold = selected || node.degree >= hub;
     const fontSize = selected ? 15 : scene.compact ? 12 : 13;
     const text = clipTitle(node.title);
-    const half = widthOf(ctx, labelFont(node, bold, fontSize, scene), text) / 2 + 2;
+    const half = widthOf(ctx, labelFont(bold, fontSize, scene), text) / 2 + 2;
     const r = screenRadius(node, scene);
     const [w, h] = [half * 2, fontSize + 2];
     // Beside the point first (right, left), then below, above and the four diagonals.
@@ -323,26 +296,24 @@ export function placeLabels(ctx: CanvasRenderingContext2D, scene: Scene, near: S
     if (!selected && !near.has(node.id)) plain++;
     titles.push({ node, text, x: (box.x0 + box.x1) / 2, y: box.y0 + 1, size: fontSize, bold });
   }
-  return { groups, titles, shapes: shapes.filter((shape) => levels.has(shape.folder)).map((shape) => ({ shape, alpha: levels.get(shape.folder)! })) };
+  return { groups, titles, shapes };
 }
 
 export type Bundle = { from: string; to: string; count: number; a: { x: number; y: number }; b: { x: number; y: number } };
 
 // RC-96: links between two top-level islands drawn as one bundle from centre to centre, its count setting the width.
-// A pending link stays a line of its own: its far end is no island.
 export function islandBundles(nodes: MapNode[], edges: MapEdge[], positions: Positions): Bundle[] {
-  const islandOf = new Map(nodes.map((node) => [node.id, (node.folder ?? "").split("/")[0]]));
+  const islandOf = new Map(nodes.map((node) => [node.id, node.folder.split("/")[0]]));
   const sums = new Map<string, { x: number; y: number; n: number }>();
   for (const node of nodes) {
     const at = positions[node.id];
-    if (!at || node.folder === null) continue;
+    if (!at) continue;
     const island = islandOf.get(node.id)!;
     const sum = sums.get(island) ?? { x: 0, y: 0, n: 0 };
     sums.set(island, { x: sum.x + at.x, y: sum.y + at.y, n: sum.n + 1 });
   }
   const counts = new Map<string, number>();
   for (const edge of edges) {
-    if (edge.pending) continue;
     const [from, to] = [islandOf.get(edge.from), islandOf.get(edge.to)];
     if (from === undefined || to === undefined || from === to) continue;
     const key = JSON.stringify([from, to].sort());
@@ -368,7 +339,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
 
   const near = new Set(selectedId ? [selectedId, ...(scene.nodes.find((node) => node.id === selectedId)?.neighbours ?? [])] : []);
   const labels = placeLabels(ctx, scene, near);
-  for (const { shape, alpha } of labels.shapes) {
+  for (const shape of labels.shapes) {
     const colour = folderColour(shape.folder);
     const nested = shape.depth > 0;
     ctx.beginPath();
@@ -376,10 +347,10 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
       outline.forEach((p, i) => (i === 0 ? ctx.moveTo(sx(p.x), sy(p.y)) : ctx.lineTo(sx(p.x), sy(p.y))));
       ctx.closePath();
     }
-    ctx.fillStyle = rgba(colour, (nested ? 0.07 : 0.1) * alpha);
+    ctx.fillStyle = rgba(colour, nested ? 0.07 : 0.1);
     ctx.fill("evenodd");
     ctx.lineWidth = nested ? 1 : 1.5;
-    ctx.strokeStyle = rgba(colour, (nested ? 0.38 : 0.5) * alpha);
+    ctx.strokeStyle = rgba(colour, nested ? 0.38 : 0.5);
     ctx.stroke();
   }
 
@@ -389,7 +360,6 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * 0.15, (y1 + y2) / 2 + (x2 - x1) * 0.15, x2, y2);
-    ctx.setLineDash([]);
     ctx.lineWidth = bundleWidth(bundle.count);
     ctx.strokeStyle = (scene.ink ?? DARK_INK).line;
     ctx.globalAlpha = selectedId ? 0.15 : 0.35;
@@ -402,54 +372,42 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
     if (!a || !b) continue;
     const hot = edge.from === selectedId || edge.to === selectedId;
     // Between islands only the bundle speaks, unless the link is the chosen note's.
-    if (!hot && !edge.pending && islandOf(edge.from) !== islandOf(edge.to)) continue;
+    if (!hot && islandOf(edge.from) !== islandOf(edge.to)) continue;
     ctx.beginPath();
     // A slight bend, so crossing links do not read as one straight line.
     const [x1, y1, x2, y2] = [sx(a.x), sy(a.y), sx(b.x), sy(b.y)];
     ctx.moveTo(x1, y1);
     ctx.quadraticCurveTo((x1 + x2) / 2 - (y2 - y1) * 0.12, (y1 + y2) / 2 + (x2 - x1) * 0.12, x2, y2);
-    ctx.setLineDash(edge.pending ? [5, 4] : []);
     ctx.lineWidth = hot ? 2 : 1;
-    ctx.strokeStyle = edge.pending ? PENDING : hot ? (scene.ink ?? DARK_INK).accent : (scene.ink ?? DARK_INK).line;
+    ctx.strokeStyle = hot ? (scene.ink ?? DARK_INK).accent : (scene.ink ?? DARK_INK).line;
     const diary = [edge.from, edge.to].some((id) => isDiaryFolder(folderOf.get(id) ?? ""));
     ctx.globalAlpha = hot ? 0.95 : diary ? DIARY_ALPHA : 0.8;
     ctx.stroke();
   }
-  ctx.setLineDash([]);
 
   for (const node of scene.nodes) {
     const at = positions[node.id];
     if (!at) continue;
     const selected = node.id === selectedId;
     const darken = scene.ink?.darken ?? 0;
-    const colour = darken > 0 && node.folder !== null && /^#[0-9a-f]{6}$/i.test(scene.ink!.ink) ? mix(colourOf(node), scene.ink!.ink, darken) : colourOf(node);
+    const colour = darken > 0 && /^#[0-9a-f]{6}$/i.test(scene.ink!.ink) ? mix(colourOf(node), scene.ink!.ink, darken) : colourOf(node);
     const x = sx(at.x);
     const y = sy(at.y);
     const r = screenRadius(node, scene);
     ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
-    if (node.folder === null) {
+    if (selected) {
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.setLineDash([4, 3]);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = PENDING;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
-      if (selected) {
-        ctx.beginPath();
-        ctx.arc(x, y, r + 6, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,.14)";
-        ctx.fill();
-      }
-      ctx.shadowColor = colour;
-      ctx.shadowBlur = selected ? 34 : 18;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = colour;
+      ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.14)";
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
+    ctx.shadowColor = colour;
+    ctx.shadowBlur = selected ? 34 : 18;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.shadowBlur = 0;
   }
 
   ctx.textAlign = "center";
@@ -458,7 +416,6 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.font = groupFont(scene);
   ctx.letterSpacing = GROUP_SPACING;
   for (const label of labels.groups) {
-    ctx.globalAlpha = label.alpha;
     ctx.fillStyle = scene.ink?.island || folderColour(label.folder);
     ctx.fillText(label.text, label.x, label.y);
   }
@@ -467,9 +424,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.textBaseline = "top";
   for (const { node, text, x, y, size, bold } of labels.titles) {
     ctx.globalAlpha = pointAlpha(node.folder, near.has(node.id), selectedId);
-    ctx.font = labelFont(node, bold, size, scene);
+    ctx.font = labelFont(bold, size, scene);
     const ink = scene.ink ?? DARK_INK;
-    ctx.fillStyle = node.folder === null ? ink.pendingText : bold ? ink.ink : ink.body;
+    ctx.fillStyle = bold ? ink.ink : ink.body;
     ctx.fillText(text, x, y);
   }
   ctx.globalAlpha = 1;

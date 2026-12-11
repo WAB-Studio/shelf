@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildGraph, folderCounts, pendingId, type NoteRow } from "./graph";
+import { buildGraph, folderCounts, type NoteRow } from "./graph";
 
 const row = (id: string, title: string, linkTargets: string[] = [], folder = ""): NoteRow => ({ id, title, folder, linkTargets, lead: "", savedAt: "2026-11-28T10:00:00Z", savedFrom: "web" });
 
@@ -14,15 +14,12 @@ test("a link matches a title whatever its case, and counts both ways", () => {
   assert.deepEqual(b.neighbours, ["a"]);
 });
 
-test("a title no note carries becomes one pending node, however many link to it", () => {
-  const graph = buildGraph([row("a", "A", ["Falta"]), row("b", "B", ["falta"])]);
-  const pending = graph.nodes.filter((node) => node.folder === null);
-  assert.equal(pending.length, 1);
-  assert.equal(pending[0].id, pendingId("Falta"));
-  assert.equal(pending[0].title, "Falta");
-  assert.equal(pending[0].inCount, 2);
-  assert.equal(graph.pending, 1);
-  assert.ok(graph.edges.every((edge) => edge.pending));
+test("a link to a note not written yet draws no point and no line; written, it is a plain note", () => {
+  const before = buildGraph([row("a", "A", ["Adrián"]), row("b", "B", ["adrián", "A"])]);
+  assert.deepEqual(before.nodes.map((node) => node.id), ["a", "b"]);
+  assert.deepEqual(before.edges, [{ from: "b", to: "a" }]);
+  const after = buildGraph([row("a", "A", ["Adrián"]), row("b", "B", ["adrián", "A"]), row("c", "Adrián", [], "Personas")]);
+  assert.equal(after.nodes.find((node) => node.id === "c")?.inCount, 2);
 });
 
 test("a note linking to itself draws no line", () => {
@@ -39,15 +36,15 @@ test("over the cap the most connected stay and the count left out is said", () =
   assert.equal(buildGraph(rows, 10).leftOut, 0);
 });
 
-test("a note the cap dropped is no pending link and draws no line", () => {
+test("a note the cap dropped draws no line", () => {
   const rows = [row("hub", "Hub", ["Lone"]), ...[["x", "Y"], ["y", "Z"], ["z", "X"]].map(([id, next]) => row(id, id.toUpperCase(), ["Hub", next])), row("lone", "Lone")];
   const graph = buildGraph(rows, 4);
   assert.equal(graph.leftOut, 1);
-  assert.equal(graph.pending, 0);
+  assert.equal(graph.nodes.length, 4);
   assert.ok(graph.edges.every((edge) => edge.from !== "lone" && edge.to !== "lone"));
 });
 
-test("the legend counts live notes per folder and skips pending links", () => {
+test("the legend counts notes per folder", () => {
   const graph = buildGraph([row("a", "A", ["Falta"], "Equipos"), row("b", "B", [], "Equipos"), row("c", "C")]);
   assert.deepEqual(folderCounts(graph.nodes), [
     { folder: "", count: 1 },

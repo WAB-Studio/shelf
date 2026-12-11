@@ -60,10 +60,6 @@ test("an island's ellipse contains every point of its folder", () => {
   }
 });
 
-test("a pending link has no island", () => {
-  assert.deepEqual(islands([{ id: "p", folder: null }], { p: { x: 0, y: 0 } }), []);
-});
-
 // Two ellipses meet when a point of either one's edge lies inside the other.
 const meet = (a: Island, b: Island) => {
   const inside = (from: Island, to: Island) =>
@@ -94,12 +90,6 @@ test("no two islands meet across many folders and links", () => {
   assert.equal(separate({ nodes: many, edges }), 13);
 });
 
-test("a pending link lands outside every island", () => {
-  const withPending = [...nodes, { id: "p", folder: null }];
-  const at = layout({ nodes: withPending, edges: [{ from: "n0", to: "p" }, { from: "n7", to: "p" }] });
-  for (const island of islands(withPending, at)) assert.ok(((at.p.x - island.cx) / island.rx) ** 2 + ((at.p.y - island.cy) / island.ry) ** 2 >= 1);
-});
-
 test("a saved map whose folder gains notes still has no two islands meeting", () => {
   const first = layout({ nodes, edges });
   const added = ["a", "b", "c"].map((id) => ({ id, folder: "Equipos" }));
@@ -123,15 +113,6 @@ test("a new folder is packed beside the notes it links to", () => {
   const known = [nodes[0], nodes[6], { id: "new", folder: "Compras" }];
   const at = layout({ nodes: known, edges: [{ from: "new", to: "n6" }], saved });
   assert.ok(dist(at.new, saved.n6) < dist(at.new, saved.n0));
-});
-
-test("a pending link does not move with the seed and keeps clear of the others", () => {
-  const withPending = [...nodes, { id: "p", folder: null }, { id: "q", folder: null }];
-  const linked = [{ from: "n0", to: "p" }, { from: "n0", to: "q" }];
-  const saved = layout({ nodes, edges });
-  const a = layout({ nodes: withPending, edges: linked, saved, seed: 1 });
-  assert.deepEqual(layout({ nodes: withPending, edges: linked, saved, seed: 9 }), a);
-  assert.ok(dist(a.p, a.q) >= 30);
 });
 
 test("two hundred folders are laid out apart and fast", () => {
@@ -252,26 +233,15 @@ test("a saved map from an older layout is laid out again", () => {
   assert.equal(savedPlace({ x: 1, y: 2, v: 4, f: "Diario" }, "Diario"), null);
 });
 
-// The live shape that broke (synthetic): a work folder of dated notes that link to the same few people, who have no note.
-const PEOPLE = ["Ana", "Bruno", "Carla", "Dario", "Eva"];
+// A work folder of dated notes and a folder of projects, one link between them.
 const dated = Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, folder: i < 14 ? "Trabajo/Cliente/Reuniones" : "Trabajo/Cliente/Soporte" }));
-const people = PEOPLE.map((name) => ({ id: `pending:${name}`, folder: null }));
 const others = Array.from({ length: 10 }, (_, i) => ({ id: `o${i}`, folder: "Proyectos" }));
-const meetingNodes = [...dated, ...people, ...others];
+const meetingNodes = [...dated, ...others];
 const meetingEdges = [
-  ...dated.flatMap((note, i) => [{ from: note.id, to: people[i % 5].id }, { from: note.id, to: people[(i + 2) % 5].id }]),
+  ...dated.map((note, i) => ({ from: note.id, to: dated[(i + 1) % 20].id })),
   ...others.map((note, i) => ({ from: note.id, to: others[(i + 1) % 10].id })),
   { from: "m0", to: "o3" },
 ];
-
-test("a pending link lands near the notes that link it, not at an island's far rim", () => {
-  const at = layout({ nodes: meetingNodes, edges: meetingEdges });
-  for (const person of people) {
-    const linkers = meetingEdges.filter((edge) => edge.to === person.id).map((edge) => at[edge.from]);
-    const nearest = Math.min(...linkers.map((p) => dist(p, at[person.id])));
-    assert.ok(nearest < 300, `${person.id} is ${Math.round(nearest)} from its nearest linker`);
-  }
-});
 
 test("a folder's blob stays compact when one of its notes was left far away", () => {
   const at = layout({ nodes: meetingNodes, edges: meetingEdges });
@@ -285,4 +255,21 @@ test("a folder's blob stays compact when one of its notes was left far away", ()
   const main = blob.outlines.reduce((a, b) => (a.length > b.length ? a : b));
   const reach = main.reduce((far, a) => main.reduce((most, b) => Math.max(most, dist(a, b)), far), 0);
   assert.ok(reach < span + 2 * 74 + 150, `blob spans ${Math.round(reach)} for notes spanning ${Math.round(span)}`);
+});
+
+test("a parent's blob is one piece holding its subfolders' blobs, side by side, whatever the depth", () => {
+  const notes = [
+    ...["Coati", "Corresur"].flatMap((client) => Array.from({ length: 4 }, (_, i) => ({ id: `${client}${i}`, folder: `TechSed/${client}` }))),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `deep${i}`, folder: "TechSed/Corresur/Actas" })),
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `p${i}`, folder: "Proyectos" })),
+  ];
+  const links = notes.flatMap((note, i) => (i > 0 && notes[i - 1].folder === note.folder ? [{ from: notes[i - 1].id, to: note.id }] : []));
+  const at = layout({ nodes: notes, edges: links });
+  const found = blobs(notes, at);
+  const blob = (folder: string) => found.find((b) => b.folder === folder)!;
+  assert.equal(blob("TechSed").outlines.length, 1);
+  for (const [parent, kid] of [["TechSed", "TechSed/Coati"], ["TechSed", "TechSed/Corresur"], ["TechSed/Corresur", "TechSed/Corresur/Actas"]]) {
+    for (const p of blob(kid).outlines.flat()) assert.ok(insideOf(blob(parent).outlines[0], p), `${kid} leaves ${parent}`);
+  }
+  for (const note of notes.filter((n) => n.folder === "TechSed/Coati")) assert.ok(!blob("TechSed/Corresur").outlines.some((outline) => insideOf(outline, at[note.id])));
 });

@@ -241,7 +241,7 @@ export function DayRows({ days }: { days: DayRow[] }) {
   );
 }
 
-// The shared header: the rooster and the name on the left, the sections beside them, the language at the far right.
+// The shared header: the rooster and the name on the left, the sections beside them, the tools at the far right.
 export function Header({ brand, href, children }: { brand: ReactNode; href: string; children?: ReactNode }) {
   return (
     <header className={styles.header}>
@@ -253,6 +253,11 @@ export function Header({ brand, href, children }: { brand: ReactNode; href: stri
       <div className={styles.headerEnd}>{children}</div>
     </header>
   );
+}
+
+// The header's far right: the theme and the language side by side.
+export function HeaderTools({ children }: { children: ReactNode }) {
+  return <div className={styles.headerTools}>{children}</div>;
 }
 
 // One bar, its length a share of the longest (DESIGN: the only graphic). `standing` stands it up on the desktop.

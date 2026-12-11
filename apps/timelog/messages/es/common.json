@@ -6,5 +6,11 @@
   "weekdaysShort": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
   "dayShort": "{day} {month}",
   "language": "English",
-  "languageLabel": "Cambiar el idioma a inglés"
+  "languageLabel": "Cambiar el idioma a inglés",
+  "theme": {
+    "label": "Tema: {current}. Cambiar a {next}",
+    "system": "sistema",
+    "light": "claro",
+    "dark": "oscuro"
+  }
 }

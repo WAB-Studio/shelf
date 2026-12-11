@@ -149,6 +149,10 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   start and time, a meeting in the colour of «Reuniones y trabajo» and a study session in that of «Estudio». A block adds to the
   day's total and to its class only the seconds TimeLog had not tracked, so a day never counts them twice. Extends RT-29, RT-30
   and RT-32. (2026-12-10)
+- [ ] **RT-39** The header's far right, beside the language, holds a theme switch: one press steps «sistema» → «claro» →
+  «oscuro», its glyph (a screen, a sun, a moon) shows the choice in force and its label names it and the next. «Sistema» is
+  the default and follows the system's mode, live. The choice is kept on the device, applies before the first paint (no flash
+  of the other mode) and reaches another open tab; every colour of the app follows it. (2026-12-10)
 
 ### Non-functional requirements
 

@@ -12,6 +12,12 @@
     "changes": "Cambios",
     "connections": "Conexiones"
   },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
   "signIn": {
     "title": "Entrar",
     "intro": "Te mandamos un código de seis dígitos al correo.",
@@ -111,9 +117,7 @@
     "saved": "Guardada {when} · desde {from}",
     "savedWeb": "la web",
     "savedClaude": "Claude",
-    "pendingLead": "Ninguna nota tiene este título todavía.",
     "open": "Abrir nota",
-    "create": "Crear «{title}»",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
     "fit": "Centrar",

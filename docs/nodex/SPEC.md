@@ -242,42 +242,47 @@ model does not stop a second.
   browser; «Bloquear» shows while it is open and drops every «solo yo» value from the screen. «Pasar a solo yo» on a
   server-sealed row: the server opens it once for the browser (a web reveal, logged), the browser seals it again and the row
   becomes «solo yo».
+- [x] **RC-98** The header's right end (and «Conexiones» on the phone, whose bar has no room) holds «Tema»: «Sistema»,
+  «Claro» or «Oscuro». «Sistema», the default, follows the system's mode and its changes; a choice holds on this device
+  (`localStorage`), across tabs, and lands before the first paint, so no page flashes the other theme. Every screen and the
+  map (its sky and the inks the canvas reads) follow it. Asked by the user 2026-12-10: Nodex had no way to pick light.
 
 #### Map
 
 - [x] **RC-92** *(successor of RC-69)* The map draws one island behind each top-level folder, named and in its colour, holding every
   note of it and of its subfolders at any depth; each subfolder is a lighter island of its own, inside its parent's, in the same
-  colour. The layout keeps a folder's subfolders together inside their top-level island, no two subfolders of one parent overlap
-  and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
+  colour. A parent's island is one piece round all its subfolders, at any depth: they sit side by side inside it, its name
+  on top of it and each subfolder's on top of its own. The layout keeps a folder's subfolders together inside their top-level
+  island, no two subfolders of one parent overlap and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
   «Proyectos es el papá; si tiene hijos level 1 se renderizan dentro del level 0».
-- [x] **RC-93** The map shows more as the zoom grows, relative to the fit of «Centrar»: at the fit only the top-level islands are named
-  and only the few most linked notes (8; 5 on the phone) have a title; from 1.35× the subfolders' islands and names fade in, a level
-  further down at 1.9 times the one before; the titles grow with the square of the zoom. The selected note always has its title and
-  its folder chain is named and drawn at any zoom. The phone has the same levels. Asked by the user 2026-12-09: «cuando estamos
-  viendo el general no se vea tanta data».
+- [x] **RC-100** *(successor of RC-93)* The map shows more titles as the zoom grows, relative to the fit of «Centrar»: at the fit
+  only the few most linked notes (8; 5 on the phone) have a title, and the titles grow with the square of the zoom; the selected
+  note always has its title. Every island, at every depth, is drawn and named at any zoom, and no island's name changes or moves
+  when a note is chosen or its card opens. The phone has the same levels. Asked by the user 2026-12-10: «TechSed» and its
+  subfolders read as two unrelated blobs whose label flipped with the chosen note.
 - [x] **RC-96** Links between two top-level islands are drawn as one bundle from island to island, wider the more links it
   carries (log scale, 9 px at most); inside an island each link keeps its own line. The chosen note's links are all drawn, across
-  islands too, and the bundles dim while a note is chosen. A pending link keeps its own dashed line. A point grows with the square
+  islands too, and the bundles dim while a note is chosen. A point grows with the square
   root of its links and stops at 22 (17 on the phone). Chosen by the user 2026-12-09 among five drawn options («3»), after «la forma
   de enlazar todo» on a map where «Inicio» links to every note.
 - [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
   visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
-  enters next to the notes it links to; a note moved to another folder enters again beside its new folder. A pending link
-  sits beside the notes that link it, clear of their folder's points. A folder's island never stretches into a long arm
+  enters next to the notes it links to; a note moved to another folder enters again beside its new folder. A folder's island never stretches into a long arm
   to reach a point left far away: that point gets a small island of its own (2026-12-10).
 - [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
   never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
-- [x] **RC-90** *(successor of RC-67)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
-  RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
+- [x] **RC-99** *(successor of RC-90)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder. A link to a note not written yet (RC-03) draws nothing, no point and no line; once that note is written it is a point like any other. The diary's
   notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
   characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
   folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
   dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
   (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
-  saved, and «Abrir nota», or «Crear "Título"» for a pending link, which says only that no note has the title yet. The card closes
+  saved, and «Abrir nota». The card closes
   with Escape, by touching the empty map or, on the phone, by the grip. «Mapa» is the screen Nodex opens on; the mark in the dock
   leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
   ven se haga en la misma aplicacion»)
+  2026-12-10: «SON SIN HACER, no tienen contenido, por qué me deberían importar».
 - [x] **RC-91** The map's search takes the keyboard: Enter picks the first match (or the highlighted one), ↑ and ↓ move the
   highlight, Escape clears the search and, with it empty, closes the card. Two fingers pinch the map to zoom on a touch screen.
 - [x] **RC-40** A note keeps secrets beside its text: a label (1 to 80 characters, one line, unique per note, and
@@ -353,6 +358,23 @@ model does not stop a second.
   sign-in in Nexus Desktop for every app)
 
 ### Retired
+
+- [x] **RC-90** (retired 2026-12-10, successor RC-99) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
+  notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
+  characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
+  folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
+  dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
+  (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
+  saved, and «Abrir nota», or «Crear "Título"» for a pending link, which says only that no note has the title yet. The card closes
+  with Escape, by touching the empty map or, on the phone, by the grip. «Mapa» is the screen Nodex opens on; the mark in the dock
+  leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
+  ven se haga en la misma aplicacion»)
+- [x] **RC-93** (retired 2026-12-10, successor RC-100) The map shows more as the zoom grows, relative to the fit of «Centrar»: at the fit only the top-level islands are named
+  and only the few most linked notes (8; 5 on the phone) have a title; from 1.35× the subfolders' islands and names fade in, a level
+  further down at 1.9 times the one before; the titles grow with the square of the zoom. The selected note always has its title and
+  its folder chain is named and drawn at any zoom. The phone has the same levels. Asked by the user 2026-12-09: «cuando estamos
+  viendo el general no se vea tanta data».
 
 - [x] **RNC-07** (retired 2026-12-09, successor RNC-10) The MCP door reads no cookie: only a Nodex key opens it, and an unknown and a revoked key answer the same 401. Retired by the user: a key is no longer the only way in; RNC-10 adds the Supabase access token and keeps the key path.
 - [x] **RC-71** (retired 2026-12-09, successor RC-95) «Notas» has the search field (RC-51) and lists the notes by folder, newest first inside each, as cards
