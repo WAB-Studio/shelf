@@ -13,9 +13,11 @@ import { Money, type MoneyProps } from "./money";
 import { RawText } from "./raw-text";
 import { ToneSurface } from "./tone-surface";
 import { Stepper } from "./stepper";
+import { PrivacyProvider } from "@/lib/use-privacy";
 
+// Figures start masked with no provider above (fail closed), so these markup checks render with amounts shown.
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
-  renderToStaticMarkup(node);
+  renderToStaticMarkup(createElement(PrivacyProvider, { hidden: false }, node));
 
 test("Figure sets tabular numerals on text and on a heading", () => {
   assert.match(html(createElement(Figure, null, "1")), /font-variant-numeric:tabular-nums/);
@@ -129,6 +131,18 @@ const money = (props: MoneyProps) =>
   ).replaceAll("\u00a0", " ");
 
 const textOf = (markup: string) => markup.replace(/<[^>]*>/g, "");
+
+test("Money with no privacy provider above masks the figure (fails closed)", () => {
+  const bare = renderToStaticMarkup(
+    createElement(
+      NextIntlClientProvider,
+      { locale: "es", messages: {} } as ComponentProps<typeof NextIntlClientProvider>,
+      createElement(Money, { minor: 15_000_000, currency: "COP" }),
+    ),
+  );
+  assert.match(bare, /\$ ••••••/);
+  assert.doesNotMatch(bare, /150\.000/);
+});
 
 test("Money with no tone renders the markup it always has", () => {
   assert.equal(
