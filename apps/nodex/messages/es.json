@@ -445,6 +445,7 @@
       },
       "unknown": "Nodex no pudo con esto. Prueba otra vez.",
       "notFound": "No hay una nota así.",
+      "trashed": "La nota está en la papelera. Solo la persona la restaura, desde Nodex.",
       "conflict": "La nota cambió desde la versión que leíste. Léela, júntala con lo de la persona y vuelve a intentar.",
       "filter": {
         "q": "La búsqueda no es válida: pasa de 200 caracteres.",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, PAGE_SIZE, renderAnswer, say } from "./shape";
+import { ANSWER_LIMIT, dbFacts, failureText, fitting, groupIndex, missingNote, occurrences, pageOf, PAGE_SIZE, renderAnswer, say } from "./shape";
 import { parseNoteFilterStrict } from "@/lib/notes/params";
 import { replacedBrief, vigenciaBrief } from "@/lib/notes/vigencia";
 import { descriptionOf, titleOf, tools, type ToolName } from "./tools";
@@ -174,4 +174,12 @@ test("the index lists the notes a newer one replaced after the others of their f
     { folder: "X", savedAt: "2026-02-01", title: "nuevo" },
   ];
   assert.deepEqual(groupIndex(entries, 10_000).items.map((entry) => entry.title), ["nuevo", "quieto", "viejo"]);
+});
+
+test("RC-105: a trashed note is refused with its id, title and trashedAt and no text; any other miss is notFound", () => {
+  const trashedAt = new Date("2026-12-11T14:02:00.000Z");
+  const refusal = missingNote({ id: "6f1c2b0e-8a4d-4c39-9e57-2d1b3a4c5e6f", title: "2026-12-10 Weekly", deletedAt: trashedAt });
+  assert.deepEqual(refusal, { error: say("mcp.errors.trashed"), code: "trashed", id: "6f1c2b0e-8a4d-4c39-9e57-2d1b3a4c5e6f", title: "2026-12-10 Weekly", trashedAt: "2026-12-11T14:02:00.000Z" });
+  assert.equal("body" in refusal, false);
+  assert.deepEqual(missingNote(null), { error: say("mcp.errors.notFound"), code: "notFound" });
 });
