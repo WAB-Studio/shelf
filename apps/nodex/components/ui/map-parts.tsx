@@ -103,19 +103,18 @@ export function MapCard({ label, closeLabel, onClose, children }: { label: strin
   );
 }
 
-// The folder in its colour; `pending` is the amber of a link no note answers.
-export function FolderChip({ folder, pending, children }: { folder?: string; pending?: boolean; children: ReactNode }) {
-  const colour = pending ? "var(--cb-map-pending)" : folderColour(folder ?? "");
+// The folder in its colour.
+export function FolderChip({ folder, children }: { folder: string; children: ReactNode }) {
   return (
-    <span className={styles.folderChip} data-pending={pending || undefined} style={{ ["--chip" as string]: colour }}>
+    <span className={styles.folderChip} style={{ ["--chip" as string]: folderColour(folder) }}>
       <span className={styles.chipDot} />
       {children}
     </span>
   );
 }
 
-export function CardTitle({ pending, children }: { pending?: boolean; children: ReactNode }) {
-  return <h2 className={pending ? styles.cardTitlePending : styles.cardTitle}>{children}</h2>;
+export function CardTitle({ children }: { children: ReactNode }) {
+  return <h2 className={styles.cardTitle}>{children}</h2>;
 }
 
 export function CardLead({ children }: { children: ReactNode }) {
@@ -127,9 +126,9 @@ export function ChipRow({ children }: { children: ReactNode }) {
 }
 
 // A linked note as a button that selects it.
-export function LinkChip({ pending, onClick, children }: { pending?: boolean; onClick: () => void; children: ReactNode }) {
+export function LinkChip({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className={pending ? styles.linkChipPending : styles.linkChip} onClick={onClick}>
+    <button type="button" className={styles.linkChip} onClick={onClick}>
       {children}
     </button>
   );

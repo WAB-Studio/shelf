@@ -25,7 +25,7 @@ import { layout, type Point, type Positions } from "@/lib/map/layout";
 
 const MAX_RESULTS = 6;
 
-// «Mapa» (RC-90, RC-91, RC-69, RC-34): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
+// «Mapa» (RC-99, RC-91, RC-92, RC-34): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
   const format = useFormatter();
@@ -49,7 +49,7 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   useEffect(() => {
     if (phone) return;
     const dirty = Object.fromEntries(
-      graph.nodes.filter((node) => node.folder !== null && (synced.current[node.id]?.x !== positions[node.id].x || synced.current[node.id]?.y !== positions[node.id].y)).map((node) => [node.id, positions[node.id]]),
+      graph.nodes.filter((node) => (synced.current[node.id]?.x !== positions[node.id].x || synced.current[node.id]?.y !== positions[node.id].y)).map((node) => [node.id, positions[node.id]]),
     );
     if (Object.keys(dirty).length === 0) return;
     const sequence = ++latestSave.current;
@@ -90,7 +90,6 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   };
   const drop = (id: string, at: Point) => setKnown((current) => ({ ...current, [id]: at }));
 
-  const pending = selected?.folder === null;
   const savedFrom = selected?.savedFrom === "claude" ? t("savedClaude") : t("savedWeb");
 
   return (
@@ -122,26 +121,22 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
       </MapTop>
       {(graph.leftOut > 0 || saveFailed) && (
         <MapBottom>
-          {graph.leftOut > 0 && <Text>{t("leftOut", { shown: graph.nodes.length - graph.pending, count: graph.leftOut })}</Text>}
+          {graph.leftOut > 0 && <Text>{t("leftOut", { shown: graph.nodes.length, count: graph.leftOut })}</Text>}
           {saveFailed && <Text error>{t("saveFailed")}</Text>}
         </MapBottom>
       )}
       {selected && (
         <MapCard label={t("card")} closeLabel={t("close")} onClose={() => setSelectedId(null)}>
-          {!pending && <FolderChip folder={selected.folder ?? undefined}>{selected.folder === "" ? t("root") : selected.folder}</FolderChip>}
-          <CardTitle pending={pending}>{selected.title}</CardTitle>
-          <CardLead>{pending ? t("pendingLead") : selected.lead}</CardLead>
+          <FolderChip folder={selected.folder}>{selected.folder === "" ? t("root") : selected.folder}</FolderChip>
+          <CardTitle>{selected.title}</CardTitle>
+          <CardLead>{selected.lead}</CardLead>
           <ChipRow>
             {selected.neighbours.map((id) => (
-              <LinkChip key={id} pending={byId.get(id)?.folder === null} onClick={() => setSelectedId(id)}>{byId.get(id)?.title}</LinkChip>
+              <LinkChip key={id} onClick={() => setSelectedId(id)}>{byId.get(id)?.title}</LinkChip>
             ))}
           </ChipRow>
-          {selected.savedAt && <Text>{t("saved", { when: format.relativeTime(new Date(selected.savedAt), { now, unit: agoUnit(new Date(selected.savedAt), now) }), from: savedFrom })}</Text>}
-          {pending ? (
-            <ButtonLink pending href={`/notas/nueva?titulo=${encodeURIComponent(selected.title)}`}>{t("create", { title: selected.title })}</ButtonLink>
-          ) : (
-            <ButtonLink solid href={`/notas/${selected.id}`}>{t("open")}</ButtonLink>
-          )}
+          <Text>{t("saved", { when: format.relativeTime(new Date(selected.savedAt), { now, unit: agoUnit(new Date(selected.savedAt), now) }), from: savedFrom })}</Text>
+          <ButtonLink solid href={`/notas/${selected.id}`}>{t("open")}</ButtonLink>
         </MapCard>
       )}
     </MapStage>

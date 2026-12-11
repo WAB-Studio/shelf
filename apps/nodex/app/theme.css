@@ -39,7 +39,6 @@
   --cb-removed-ink: #efcfcf;
   --cb-shadow: rgba(10, 14, 18, 0.6);
   --cb-map-line: #3a4957;
-  --cb-map-pending: #e6c98f;
   /* The map's night sky (map.module.css .field): sparse stars at a few sizes and brightnesses, a faint milky band and a vignette. */
   --cb-map-star-bright: rgba(240, 245, 247, 0.85);
   --cb-map-star: rgba(214, 225, 230, 0.6);
@@ -91,7 +90,6 @@
   --cb-removed-ink: #7a2e2e;
   --cb-shadow: rgba(29, 38, 50, 0.12);
   --cb-map-line: #bfcacf;
-  --cb-map-pending: #8a5a12;
   --cb-map-island: #3d4a54;
   /* The map's day star chart: the misty ground and its lines a darker tint of it; the points darker than elsewhere so
      they stand out on it. */
