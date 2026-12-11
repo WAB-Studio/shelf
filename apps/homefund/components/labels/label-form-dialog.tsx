@@ -32,6 +32,7 @@ import { todayInBogota } from "@/lib/dates";
 import { CATEGORY_COLORS, nextCategoryColor } from "@/lib/fund/category-color";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   createLabelSchema,
   updateLabelSchema,
@@ -71,6 +72,8 @@ type Label = {
 };
 
 type LabelFormProps = {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   onOpenChange: (open: boolean) => void;
   label?: Label;
   defaultPlacement: LabelPlacement;
@@ -106,6 +109,7 @@ export function LabelFormDialog({
 }
 
 function LabelForm({
+  keepAs,
   onOpenChange,
   label,
   defaultPlacement,
@@ -137,9 +141,12 @@ function LabelForm({
       options,
     );
 
+  const kept = useFormDraft<LabelFormValues>(keepAs);
   const form = useForm<LabelFormValues>({
     resolver,
-    defaultValues: {
+    defaultValues: kept
+      ? kept.values
+      : {
       labelId: label?.id ?? "",
       name: label?.name ?? "",
       color: label?.color ?? nextCategoryColor(usedColors[placement]),
@@ -155,6 +162,7 @@ function LabelForm({
         : emptyOwed,
     },
   });
+  useKeepFormDraft(keepAs, form);
 
   // Writing what they already owed makes the person «se le cobra»: the switch follows and waits until it is cleared.
   const owedAmount = useWatch({ control: form.control, name: "alreadyOwed.amount" });

@@ -38,6 +38,7 @@ import { scopedCategoryName } from "@/lib/fund/category-names";
 import { categoriesInScope, scopeOfAccounts } from "@/lib/fund/category-scope";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   BUDGET_PERIODS,
   createBudgetSchema,
@@ -73,7 +74,10 @@ export function BudgetFormDialog({
   options,
   scopeCurrency,
   budget,
+  keepAs,
 }: {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   options: TransactionFormOptions;
@@ -94,6 +98,7 @@ export function BudgetFormDialog({
         {/* Closing unmounts the content, and the key remounts on a change of
             subject, so the form below is always born with fresh defaults. */}
         <BudgetForm
+          keepAs={keepAs}
           key={budget?.id ?? "create"}
           options={options}
           scopeCurrency={scopeCurrency}
@@ -110,7 +115,9 @@ function BudgetForm({
   scopeCurrency,
   budget,
   onOpenChange,
+  keepAs,
 }: {
+  keepAs?: string;
   options: TransactionFormOptions;
   scopeCurrency: string;
   budget?: BudgetStatus;
@@ -165,9 +172,12 @@ function BudgetForm({
     );
   };
 
+  const kept = useFormDraft<BudgetFormValues>(keepAs);
   const form = useForm<BudgetFormValues>({
     resolver,
-    defaultValues: budget
+    defaultValues: kept
+      ? kept.values
+      : budget
       ? {
           budgetId: budget.id,
           accountId: budget.accountId,
@@ -187,6 +197,7 @@ function BudgetForm({
           name: null,
         },
   });
+  useKeepFormDraft(keepAs, form);
 
   function onActionSuccess() {
     toast.success(t(isEdit ? "updated" : "created"));

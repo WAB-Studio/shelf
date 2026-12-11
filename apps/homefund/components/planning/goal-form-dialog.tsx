@@ -31,6 +31,7 @@ import type { TransactionFormOptions } from "@/db/queries/transaction-form";
 // reopening a figure and saving it back stores the integer it already held.
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   createGoalSchema,
   refineGoalAmounts,
@@ -61,7 +62,10 @@ export function GoalFormDialog({
   options,
   scopeCurrency,
   goal,
+  keepAs,
 }: {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   options: TransactionFormOptions;
@@ -80,6 +84,7 @@ export function GoalFormDialog({
         {/* Closing unmounts the content, and the key remounts on a change of
             subject, so the form below is always born with fresh defaults. */}
         <GoalForm
+          keepAs={keepAs}
           key={goal?.id ?? "create"}
           options={options}
           scopeCurrency={scopeCurrency}
@@ -96,7 +101,9 @@ function GoalForm({
   scopeCurrency,
   goal,
   onOpenChange,
+  keepAs,
 }: {
+  keepAs?: string;
   options: TransactionFormOptions;
   scopeCurrency: string;
   goal?: GoalProgress;
@@ -128,9 +135,12 @@ function GoalForm({
     );
   };
 
+  const kept = useFormDraft<GoalFormValues>(keepAs);
   const form = useForm<GoalFormValues>({
     resolver,
-    defaultValues: goal
+    defaultValues: kept
+      ? kept.values
+      : goal
       ? {
           goalId: goal.id,
           name: goal.name,
@@ -146,6 +156,7 @@ function GoalForm({
           initialContribution: null,
         },
   });
+  useKeepFormDraft(keepAs, form);
 
   function onActionSuccess() {
     toast.success(t(isEdit ? "updated" : "created"));

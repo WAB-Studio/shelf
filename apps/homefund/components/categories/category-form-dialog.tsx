@@ -28,6 +28,7 @@ import {
 } from "@/components/ui";
 import { CATEGORY_COLORS, nextCategoryColor } from "@/lib/fund/category-color";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   createCategoryInputSchema,
   updateCategorySchema,
@@ -63,6 +64,8 @@ type Category = {
 };
 
 type CategoryFormProps = {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   kind: "expense" | "income";
   // The places the caller may write to; the first is the default. Two of
   // them draw the «Dónde va» select, one draws nothing.
@@ -100,6 +103,7 @@ export function CategoryFormDialog({
 }
 
 function CategoryForm({
+  keepAs,
   kind,
   placements,
   parentsByPlacement,
@@ -124,11 +128,14 @@ function CategoryForm({
       : placements[0]) ??
     "personal";
 
+  const kept = useFormDraft<CategoryFormValues>(keepAs);
   const form = useForm<CategoryFormValues>({
     resolver: (isEdit
       ? zodResolver(updateCategorySchema)
       : zodResolver(createCategoryInputSchema)) as unknown as Resolver<CategoryFormValues>,
-    defaultValues: (() => {
+    defaultValues: kept
+      ? kept.values
+      : (() => {
       const parentId = category ? category.parentId : (defaultParentId ?? null);
       return {
         categoryId: category?.id ?? "",
@@ -144,6 +151,7 @@ function CategoryForm({
       };
     })(),
   });
+  useKeepFormDraft(keepAs, form);
 
   function onActionSuccess() {
     toast.success(t(isEdit ? "updated" : "created"));

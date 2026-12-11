@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { useOwnerLabel } from "@/components/fund/owner-mark";
+import { useKeptFold } from "@/lib/kept-ui";
 import { accountNamesById } from "@/lib/fund/account-names";
 import {
   Button,
@@ -84,7 +85,7 @@ export function MovementsFilterBar({
   const tKey = useTranslations();
   const format = useFormatter();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useKeptFold("movements.filterBar");
   const panelId = useId();
 
   function set(patch: Partial<MovementsFilters>) {
@@ -252,7 +253,7 @@ export function MovementsFilterBar({
           color="gray"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((was) => !was)}
+          onClick={() => setOpen(!open)}
         >
           {t("filtersCount", { count: chips.length })}
         </Button>

@@ -30,6 +30,7 @@ import {
 } from "@/components/ui";
 import type { MemberRow } from "@/db/queries/group-members";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { rowTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 // The subject of a menu action, not a dialog's own field state: closing any
@@ -60,7 +61,7 @@ export function MembersScreen({
   const pathname = usePathname();
 
   // "new" and a row share one dialog instance; its own key resets the form.
-  const [formTarget, setFormTarget] = useState<MemberRow | "new" | null>(null);
+  const [formTarget, setFormTarget] = useDraftTarget("member-form", null, rowTarget(members));
   const [rowAction, setRowAction] = useState<RowAction | null>(null);
 
   const archiveState = useAction(archiveMemberAction, {
@@ -316,6 +317,7 @@ export function MembersScreen({
       </Box>
 
       <MemberFormDialog
+        keepAs="member-form"
         open={formTarget !== null}
         onOpenChange={(open) => {
           if (!open) setFormTarget(null);

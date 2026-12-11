@@ -14,6 +14,7 @@ import { isOfferedCurrency } from "@/lib/currency";
 import { civilDateToDate } from "@/lib/dates";
 import type { Locale } from "@/lib/locales";
 import { memberDebtStates, type MemberDebtBalance, type MemberDebtEntry, type MemberDebtState } from "@/lib/member-debts";
+import { useKeptFold } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { useMoneyText } from "@/lib/use-privacy";
 
@@ -54,7 +55,7 @@ export function MemberDebtsSection({ data }: { data: MemberDebtsData }) {
   const pairs = pairsOf(data);
   const states = memberDebtStates(data.entries);
   const settledDebts = data.entries.filter((entry) => states.get(entry.id)?.status === "settled");
-  const [showSettled, setShowSettled] = useState(false);
+  const [showSettled, setShowSettled] = useKeptFold("memberDebts.settled");
 
   return (
     <Flex direction="column" gap="3">

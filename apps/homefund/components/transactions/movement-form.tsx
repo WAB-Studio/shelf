@@ -68,6 +68,7 @@ import { readCover } from "@/lib/pocket-cover";
 import { interpretQuickEntry, type AmountAsk } from "@/lib/transactions/interpret";
 import { amountToInput, convertMinor, deriveRate, parseAmount } from "@/lib/money";
 import { useMoneyText } from "@/lib/use-privacy";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { toast } from "sonner";
 import {
@@ -182,6 +183,7 @@ export function MovementForm({
   dateBeforeOpening,
   causeOptions = [],
   causedByTransactionId = null,
+  keepAs,
   onSaved,
   onDone,
 }: {
@@ -211,6 +213,8 @@ export function MovementForm({
   // A notice dated before its account opened: the form opens with the refusal already beside the
   // date, which is brought into view.
   dateBeforeOpening?: boolean;
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   // Runs on a stored write only; `onDone` also runs on the back button.
   onSaved?: () => void;
   onDone: () => void;
@@ -262,7 +266,10 @@ export function MovementForm({
   const openingTo = movement ? movement.toAccountId : namesSides ? (defaults?.toAccountId ?? null) : null;
   const openingAccountId = openingFrom ?? openingTo;
 
-  const [tab, setTab] = useState<MovementTab>(() => defaults?.tab ?? tabOf(openingFrom, openingTo));
+  const kept = useFormDraft<MovementFormValues>(keepAs);
+  const [tab, setTab] = useState<MovementTab>(
+    () => (kept?.extra as MovementTab | undefined) ?? defaults?.tab ?? tabOf(openingFrom, openingTo),
+  );
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
 
   // The settlement rules need what each named account settles in, and the values
@@ -320,7 +327,9 @@ export function MovementForm({
   const form = useForm<MovementFormValues>({
     resolver,
     mode: "onChange",
-    defaultValues: movement
+    defaultValues: kept
+      ? kept.values
+      : movement
       ? {
           transactionId: movement.id,
           fromAccountId: movement.fromAccountId,
@@ -375,6 +384,7 @@ export function MovementForm({
           causedByTransactionId,
         },
   });
+  useKeepFormDraft(keepAs, form, tab);
 
   // The day refused as earlier than an account's opening: the offer to begin the account earlier shows under it for
   // as long as the date is still that one. A delivery the Bandeja flagged arrives already refused.

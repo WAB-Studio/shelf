@@ -33,6 +33,7 @@ import { BASE_CURRENCY, minorUnitExponent, OFFERED_CURRENCIES } from "@/lib/curr
 import { todayInBogota } from "@/lib/dates";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   ACCOUNT_KINDS,
   ACCOUNT_PLACEMENTS,
@@ -99,7 +100,10 @@ export function AccountFormDialog({
   defaultSubtype,
   parentCandidates = [],
   members = [],
+  keepAs,
 }: {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   hasGroup: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -120,6 +124,7 @@ export function AccountFormDialog({
         {/* Closing unmounts the content, and the key remounts on a change of
             subject, so the form below is always born with fresh defaults. */}
         <AccountForm
+          keepAs={keepAs}
           key={account?.id ?? "create"}
           hasGroup={hasGroup}
           account={account}
@@ -140,7 +145,9 @@ function AccountForm({
   parentCandidates,
   members,
   onOpenChange,
+  keepAs,
 }: {
+  keepAs?: string;
   hasGroup: boolean;
   account?: AccountRow;
   defaultSubtype?: (typeof ACCOUNT_SUBTYPES)[number];
@@ -157,11 +164,14 @@ function AccountForm({
   // A save over someone else's change is refused here, in the dialog, with what was typed kept.
   const [stale, setStale] = useState(false);
 
+  const kept = useFormDraft<AccountFormValues>(keepAs);
   const form = useForm<AccountFormValues>({
     resolver: (isEdit
       ? zodResolver(updateAccountSchema)
       : zodResolver(openAccountSchema)) as unknown as Resolver<AccountFormValues>,
-    defaultValues: account
+    defaultValues: kept
+      ? kept.values
+      : account
       ? {
           accountId: account.id,
           name: account.name,
@@ -205,6 +215,7 @@ function AccountForm({
           creditLimit: null,
         },
   });
+  useKeepFormDraft(keepAs, form);
 
   // Drives the amount label: it reads differently for an asset than for a debt.
   const kind = useWatch({ control: form.control, name: "kind" });

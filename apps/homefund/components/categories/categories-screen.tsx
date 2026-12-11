@@ -33,6 +33,7 @@ import {
 } from "@/components/ui";
 import type { CategoryNode } from "@/db/queries/categories";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { jsonTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 type CategoryKind = "expense" | "income";
@@ -83,7 +84,7 @@ export function CategoriesScreen({
   const pathname = usePathname();
   const router = useRouter();
 
-  const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
+  const [formTarget, setFormTarget] = useDraftTarget(`category-form.${kind}`, null, jsonTarget<FormTarget>());
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   const onActionError = useActionErrorToast();
@@ -437,6 +438,7 @@ export function CategoriesScreen({
 
       {/* Below Dialog.Content the form keys itself on the subject; closing unmounts it. */}
       <CategoryFormDialog
+        keepAs={`category-form.${kind}`}
         kind={kind}
         placements={placements}
         parentsByPlacement={parentsByPlacement}
