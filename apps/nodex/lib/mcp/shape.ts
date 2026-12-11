@@ -86,3 +86,13 @@ export function dbFacts(error: unknown): string {
   }
   return facts.join(" ");
 }
+
+/**
+ * RC-105: the refusal for a note a tool could not open. A trashed note of the caller is named by id, title and when it
+ * went to «Papelera», never its text (RC-08 keeps it out of everything else); any other miss is `notFound`.
+ */
+export function missingNote(trashed: { id: string; title: string; deletedAt: Date } | null): { error: string; code: "trashed" | "notFound"; id?: string; title?: string; trashedAt?: string } {
+  return trashed
+    ? { error: say("mcp.errors.trashed"), code: "trashed", id: trashed.id, title: trashed.title, trashedAt: trashed.deletedAt.toISOString() }
+    : { error: say("mcp.errors.notFound"), code: "notFound" };
+}

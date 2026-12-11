@@ -61,6 +61,8 @@ model does not stop a second.
   index, the search or the backlinks, and its title is free at once. Restoring it puts it back under its
   title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
   for good, one note at a time, after a question that names it. A note in «Papelera» opens read-only, with «Restaurar» and «Eliminar para siempre». Claude cannot delete (RC-38).
+  The person's own REST doors `POST /api/notas/{id}/papelera` and `/restaurar` move one of their notes to «Papelera» and back for Nexus Desktop (RC-105):
+  only their Supabase access token opens it, never a Nodex key, so it is not a door for Claude.
 - [x] **RC-09** Every save names the version it was edited from. A save whose base is no longer the note's
   current version is refused as a conflict and answers the current version, its body and when and from
   where it was saved; nothing is merged silently. Appending (RC-12, RC-23) and replacing an exact passage
@@ -159,7 +161,7 @@ model does not stop a second.
   concurrent, answers the first call's exact `result` without running again; the command and its writes commit together,
   so an error answer wrote nothing and the id may be sent again. The same id on another tool and an id that is not a UUID
   are refused in Spanish and write nothing; a call that cannot confirm its command answers to retry with the same id. Each
-  refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId` or `failed`. An
+  refusal answers `{ error, code }`, `code` being `otherTool`, `badCommandId`, `failed`, `notFound` or `trashed` (RC-105). An
   answer over the size limit after the write is kept, not undone. Without the id a tool behaves as before; a read tool
   ignores it. Kept at least 30 days per person, as HomeFund's RF-367. Asked by the user 2026-12-09 for Nexus Desktop's retries.
 
@@ -333,6 +335,16 @@ model does not stop a second.
   owner in Spanish under RC-49: which label, which note, which key or connector, when (America/Bogota) and a link to the
   log. A web reveal is only logged. A mail that cannot be sent never blocks the read and never carries the value.
   Asked by the user 2026-12-09: «toca mejorar la seguridad de nodex».
+
+- [x] **RC-105** A tool that names a note by an id of the person's note in «Papelera» refuses with `code: "trashed"`, its id,
+  title and `trashedAt`, never its text; any other miss refuses with `code: "notFound"`. A title never answers `trashed`:
+  a trashed note's title is free and may name another note. `POST /api/notas/{id}/papelera` moves one note of the caller
+  to «Papelera» (RC-08), never purges it: 200 `{ status: "trashed", id, title, already }` (`already: true` for a note
+  already there, so a retry is harmless), 400 for an id that is not a UUID, 401 for a missing or bad token or a Nodex
+  key, 404 for a note that does not exist or is not the caller's, 503 when Auth does not answer. `POST
+  /api/notas/{id}/restaurar` brings it back under its title, through the same door: 200 `{ status: "restored", id, title }`
+  (again 200 for a note already back), 409 `title_taken` with `otherId` when another note took the title meanwhile, and
+  the same 400, 401, 404 and 503. No tool trashes or restores (RC-38). Asked by the user 2026-12-11 for Nexus Desktop's «Quitar de Nodex» on a meeting.
 
 ### Non-functional requirements
 
