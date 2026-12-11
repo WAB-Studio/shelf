@@ -64,6 +64,9 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
         "text-halign": "center",
       },
     },
+    // Cytoscape darkens the bounds of whatever is pressed (a black box over a folder's outline); the map marks a choice its own way.
+    { selector: "core", style: { "active-bg-opacity": 0 } },
+    { selector: "node:active, edge:active", style: { "overlay-opacity": 0 } },
     { selector: "edge", style: { "curve-style": "haystack", "haystack-radius": 0, width: 1, "line-color": ink.line, opacity: 0.8 } },
     // A selection fades what is not beside it; the diary stays dimmed unless it is beside the selected note.
     { selector: ".faded", style: { opacity: 0.5 } },
