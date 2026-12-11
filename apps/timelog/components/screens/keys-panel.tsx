@@ -85,7 +85,7 @@ export function KeysPanel({ keys, siteUrl }: { keys: KeyLine[]; siteUrl: string 
                 <Confirm>
                   <Text variant="meta">{t("confirmRevoke", { name: key.name })}</Text>
                   <Button type="button" danger disabled={pending} onClick={() => revoke(key.id)}>
-                    {t("confirmYes")}
+                    {pending ? t("revoking") : t("confirmYes")}
                   </Button>
                   <Button type="button" quiet onClick={() => setConfirming(null)}>
                     {t("confirmNo")}

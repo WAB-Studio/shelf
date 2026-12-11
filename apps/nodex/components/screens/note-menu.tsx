@@ -100,7 +100,7 @@ export function NoteMenu({ note, folders }: Props) {
             )}
             {message ? <Text error>{message}</Text> : null}
             <Row>
-              <Button type="submit" disabled={pending}>{isRename ? t("rename") : t("move")}</Button>
+              <Button type="submit" loading={pending}>{isRename ? t("rename") : t("move")}</Button>
               <Button type="button" variant="soft" onClick={close}>{t("cancel")}</Button>
             </Row>
           </Form>

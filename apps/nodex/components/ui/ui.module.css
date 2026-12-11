@@ -160,6 +160,12 @@ a.brand:hover {
   color: var(--cb-muted);
 }
 
+/* Saving: the line dims while it travels; the field keeps its focus (`diary-form.tsx`). */
+.composerInput[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .timeline {
   margin: 0;
   padding: 0;
@@ -705,4 +711,16 @@ a.logTitle:hover {
 
 .blocked .logTitle {
   color: var(--cb-pending-text);
+}
+
+/* A loading state waits 200 ms before it paints; `display: contents` leaves the layout to what it wraps. */
+.deferred {
+  display: contents;
+  animation: reveal 0s 200ms both;
+}
+
+@keyframes reveal {
+  from {
+    visibility: hidden;
+  }
 }

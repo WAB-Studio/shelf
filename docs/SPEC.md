@@ -384,6 +384,7 @@ The webhook (RF-90) reuses RF-22 (quick entry), RF-25 (created_by) and RF-45 (no
 | RNF-14 | The audit log is purged automatically after 24 months. |
 | RNF-15 | Import is processed on the server and must work within the free tier's execution limits, in batches if necessary. |
 | RNF-16 | Going back to a section seen in the last 30 s is instant: the browser's router cache serves it (`experimental.staleTimes`, dynamic 30 s, static 180 s) instead of a new server render behind the skeleton. The cache lives in one tab's memory, so nothing is shared across users or cached at the CDN, and every write action calls `refresh()` or `revalidatePath()`, which empties it. A write from outside the tab (the other member, Claude through the MCP, a webhook) shows within those 30 s. |
+| RNF-17 | A screen that waits on the server draws its shape (a skeleton) once the wait passes 200 ms, and a button that calls the server shows a spinner and takes no second press until it answers; a refusal is said in a toast. A refresh keeps the screen on view. Decided by the user 2026-12-11. |
 
 ### Retired
 

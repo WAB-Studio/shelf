@@ -355,6 +355,9 @@ model does not stop a second.
   answer the same 401; for a token, signature, expiry, issuer, audience and role are checked, an address off RC-27's list is
   refused, and `read_secret`, whose log names a key, still asks for one. Successor of RNC-07. (2026-12-09, the user: one
   sign-in in Nexus Desktop for every app)
+- [x] **RNC-11** A screen that waits on the server draws its shape (a skeleton) once the wait passes 200 ms, and a button
+  that calls the server shows a spinner and takes no second press until it answers. A refresh keeps the screen on view.
+  (2026-12-11, the user: every page shows that something is happening)
 
 ### Retired
 

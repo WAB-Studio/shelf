@@ -261,7 +261,7 @@ const StudyRowItem = memo(function StudyRowItem({
   );
 });
 
-function StudySkeleton() {
+export function StudySkeleton() {
   const t = useTranslations("log");
   return (
     <Flex direction="column" gap="4">

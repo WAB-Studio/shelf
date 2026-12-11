@@ -18,8 +18,10 @@ export function Consent({ request }: { request: AuthorizationRequest }) {
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const [chosen, setChosen] = useState<"allow" | "deny" | null>(null);
 
-  function answer(action: (input: unknown) => Promise<ConsentResult>) {
+  function answer(choice: "allow" | "deny", action: (input: unknown) => Promise<ConsentResult>) {
+    setChosen(choice);
     setFailed(false);
     startTransition(async () => {
       try {
@@ -47,8 +49,8 @@ export function Consent({ request }: { request: AuthorizationRequest }) {
       <Lines lines={NEVER.map((key) => t(`never.${key}`))} />
       {failed ? <Text error>{t("failed")}</Text> : null}
       <Row>
-        <Button type="button" disabled={working} onClick={() => answer(approveConsent)}>{t("allow")}</Button>
-        <Button type="button" variant="soft" disabled={working} onClick={() => answer(denyConsent)}>{t("deny")}</Button>
+        <Button type="button" disabled={working} loading={working && chosen === "allow"} onClick={() => answer("allow", approveConsent)}>{t("allow")}</Button>
+        <Button type="button" variant="soft" disabled={working} loading={working && chosen === "deny"} onClick={() => answer("deny", denyConsent)}>{t("deny")}</Button>
       </Row>
     </Stack>
   );
