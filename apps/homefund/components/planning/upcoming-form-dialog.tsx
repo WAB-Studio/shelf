@@ -45,6 +45,7 @@ import { isExpectedIncome } from "@/lib/fund/glance";
 import { pickableCategories } from "@/lib/fund/upcoming";
 import { amountToInput } from "@/lib/money";
 import { useActionErrorToast } from "@/lib/use-action-toast";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import {
   createPlannedPaymentSchema,
   refinePaymentAmount,
@@ -105,7 +106,10 @@ export function UpcomingFormDialog({
   options,
   payment,
   rule,
+  keepAs,
 }: {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   options: TransactionFormOptions;
@@ -121,6 +125,7 @@ export function UpcomingFormDialog({
         {/* Closing unmounts the content, and the key remounts on a change of
             subject, so the form below is always born with fresh defaults. */}
         <UpcomingForm
+          keepAs={keepAs}
           key={payment?.id ?? rule?.id ?? "create"}
           options={options}
           payment={payment}
@@ -137,7 +142,9 @@ function UpcomingForm({
   payment,
   rule,
   onOpenChange,
+  keepAs,
 }: {
+  keepAs?: string;
   options: TransactionFormOptions;
   payment?: PlannedPaymentRow;
   rule?: RecurringRuleRow;
@@ -151,10 +158,13 @@ function UpcomingForm({
   const isEdit = !!payment || !!rule;
   // A save over someone else's change is refused here, in the dialog, with what was typed kept.
   const [stale, setStale] = useState(false);
+  const kept = useFormDraft<FormValues>(keepAs);
+  // The two toggles beside the fields, kept with them as "receives,repeats".
+  const keptToggles = kept?.extra?.split(",").map((flag) => flag === "1");
   const [receives, setReceives] = useState(
-    rule ? rule.toAccountId !== null : payment ? isExpectedIncome(payment) : false,
+    keptToggles?.[0] ?? (rule ? rule.toAccountId !== null : payment ? isExpectedIncome(payment) : false),
   );
-  const [repeats, setRepeats] = useState(!!rule);
+  const [repeats, setRepeats] = useState(keptToggles?.[1] ?? !!rule);
   const mark = useCallback((name: string) => tKey("categories.scopedName", { name }), [tKey]);
 
   const row = payment ?? rule;
@@ -192,7 +202,9 @@ function UpcomingForm({
 
   const form = useForm<FormValues>({
     resolver,
-    defaultValues: {
+    defaultValues: kept
+      ? kept.values
+      : {
       plannedPaymentId: payment?.id,
       id: rule?.id,
       fromAccountId: row?.fromAccountId ?? null,
@@ -209,6 +221,7 @@ function UpcomingForm({
       endsOn: rule?.endsOn ?? null,
     },
   });
+  useKeepFormDraft(keepAs, form, `${receives ? 1 : 0},${repeats ? 1 : 0}`);
 
   const fromAccountId = useWatch({ control: form.control, name: "fromAccountId" });
   const toAccountId = useWatch({ control: form.control, name: "toAccountId" });

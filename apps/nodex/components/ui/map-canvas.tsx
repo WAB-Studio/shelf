@@ -7,6 +7,7 @@ import { Minus, Plus, Scan } from "lucide-react";
 import { labelOrder, mapElements } from "@/lib/map/elements";
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import type { Point, Positions } from "@/lib/map/positions";
+import { readMapView, writeMapView } from "@/lib/map/view";
 import { drawHulls, type Hull, hullsOf } from "./map-hulls";
 import { packMap } from "./map-pack";
 import { type Box, drawLabels } from "./map-labels";
@@ -112,6 +113,25 @@ export function fitMap(cy: Core) {
   const [roomX, roomY] = [Math.max(width - inset.left - inset.right, 40), Math.max(height - inset.top - inset.bottom, 40)];
   const zoom = Math.min(cy.nodes(".note").length <= 3 ? 1.2 : 2, Math.max(ZOOM.min, Math.min(roomX / box.w, roomY / box.h)));
   cy.viewport({ zoom, pan: { x: inset.left + roomX / 2 - ((box.x1 + box.x2) / 2) * zoom, y: inset.top + roomY / 2 - ((box.y1 + box.y2) / 2) * zoom } });
+}
+
+// The view the person left before a reload; a first visit, or a map that changed so much that the kept view would
+// show no note, fits the whole map instead.
+function restoreView(cy: Core) {
+  const view = readMapView();
+  if (view) {
+    cy.viewport(view);
+    const { x1, x2, y1, y2 } = cy.extent();
+    const shows = cy
+      .nodes(".note")
+      .toArray()
+      .some((node) => {
+        const { x, y } = node.position();
+        return x >= x1 && x <= x2 && y >= y1 && y <= y2;
+      });
+    if (shows) return;
+  }
+  fitMap(cy);
 }
 
 // Brings the chosen note and its neighbours into the free area, clear of the card: the view pans only as far as that
@@ -228,9 +248,10 @@ export function MapCanvas(props: MapCanvasProps) {
       live.current.cy = cy;
       cy.nodes(".folder").ungrabify();
       layoutMap(cy, p.saved);
-      fitMap(cy);
+      restoreView(cy);
       mark(cy, p.selectedId);
       cy.on("render", paintLabels);
+      cy.on("viewport", () => cy && writeMapView({ zoom: cy.zoom(), pan: { ...cy.pan() } }));
       cy.on("position", "node.note", () => (live.current.hulls = null));
       cy.on("tap", (event) => live.current.props.onSelect(event.target !== cy && event.target.hasClass("note") ? event.target.id() : null));
       cy.on("dragfree", "node.note", (event) => live.current.props.onDrop(event.target.id(), { ...event.target.position() }));

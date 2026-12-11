@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import {
   MovementForm,
@@ -9,6 +9,7 @@ import {
 } from "@/components/transactions/movement-form";
 import { Dialog, VisuallyHidden } from "@/components/ui";
 import type { TransactionFormOptions } from "@/db/queries/transaction-form";
+import { ID_TARGET, useDraftTarget } from "@/lib/kept-ui";
 
 type MovementEntry = {
   // The one movement form, expense tab first (RF-272): the FAB's one tap, no page change.
@@ -40,27 +41,22 @@ export function MovementEntryProvider({
   children: ReactNode;
 }) {
   const t = useTranslations("transactions");
-  const [open, setOpen] = useState(false);
-  const [returnedBy, setReturnedBy] = useState<string | null>(null);
+  // The person a payment back names, or "" for the bare form; null keeps it closed.
+  const [returnedBy, setReturnedBy] = useDraftTarget("movement-new", null, ID_TARGET);
+  const open = returnedBy !== null;
 
   const value = useMemo<MovementEntry>(
     () => ({
-      openForm: () => {
-        setReturnedBy(null);
-        setOpen(true);
-      },
-      openReturn: (personId) => {
-        setReturnedBy(personId);
-        setOpen(true);
-      },
+      openForm: () => setReturnedBy(""),
+      openReturn: (personId) => setReturnedBy(personId),
     }),
-    [],
+    [setReturnedBy],
   );
 
   return (
     <MovementEntryContext.Provider value={value}>
       {children}
-      <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Root open={open} onOpenChange={(next) => !next && setReturnedBy(null)}>
         <Dialog.Content maxWidth={movementFormDialogWidth} maxHeight="calc(100dvh - 48px)">
           {/* The form carries its own heading; the title stays for the a11y tree. */}
           <VisuallyHidden>
@@ -71,8 +67,9 @@ export function MovementEntryProvider({
             <MovementForm
               mode="create"
               options={options}
-              defaults={returnedBy === null ? undefined : { tab: "income", forPersonId: returnedBy }}
-              onDone={() => setOpen(false)}
+              defaults={returnedBy === "" ? undefined : { tab: "income", forPersonId: returnedBy }}
+              keepAs="movement-new"
+              onDone={() => setReturnedBy(null)}
             />
           )}
         </Dialog.Content>

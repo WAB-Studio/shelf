@@ -25,6 +25,7 @@ import {
   Text,
 } from "@/components/ui";
 import type { RecipientRow } from "@/db/queries/recipients";
+import { jsonTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 // RF-189: the numbers a bank message names, saved with a name and what they are.
@@ -39,7 +40,7 @@ export function RecipientsScreen({
   // Root-scoped: `common`'s labels are full catalogue paths.
   const tKey = useTranslations();
 
-  const [draft, setDraft] = useState<RecipientDraft | null>(null);
+  const [draft, setDraft] = useDraftTarget("recipient-form", null, jsonTarget<RecipientDraft>());
   const [deleteTarget, setDeleteTarget] = useState<RecipientRow | null>(null);
 
   const onActionError = useActionErrorToast();
@@ -127,6 +128,7 @@ export function RecipientsScreen({
 
       <RecipientFormDialog
         draft={draft}
+        keepAs="recipient-form"
         options={options}
         onOpenChange={(open) => {
           if (!open) setDraft(null);
