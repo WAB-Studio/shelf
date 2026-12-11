@@ -52,6 +52,9 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
       // A folder only holds room here: its blob is drawn by map-hulls.ts and its name by map-labels.ts.
       selector: "node.folder",
       style: {
+        // An ungrabbable compound still takes the press, so a drag that starts on a folder never panned. With no events
+        // the press reaches the field behind it and pans; the notes inside keep theirs.
+        events: "no",
         "background-opacity": 0,
         "border-width": 0,
         padding: "20px",
