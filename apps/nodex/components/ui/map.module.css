@@ -38,6 +38,7 @@
   inset: 0;
   background-color: var(--cb-map-chart);
   mask: url("./map-chart.svg") center / cover no-repeat;
+  opacity: var(--cb-map-chart-opacity);
   pointer-events: none;
 }
 
