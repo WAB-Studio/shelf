@@ -1,73 +1,156 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useRef } from "react";
+import type { Core, EdgeSingular, LayoutOptions } from "cytoscape";
 import { Minus, Plus, Scan } from "lucide-react";
 
+import { labelOrder, mapElements } from "@/lib/map/elements";
 import type { MapEdge, MapNode } from "@/lib/map/graph";
-import type { Point, Positions } from "@/lib/map/layout";
-import { drawScene, fitView, hitTest, type Ink, mapInsets, radiusOf, type Scene, type View } from "./map-draw";
+import type { Point, Positions } from "@/lib/map/positions";
+import { type Box, drawLabels } from "./map-labels";
+import { type Ink, mapStyle } from "./map-style";
 import styles from "./map.module.css";
 
 const PHONE = 700;
+const ZOOM = { min: 0.1, max: 4 };
 
-// Reads the app's fonts off the canvas itself, so the drawing wears the same faces as the DOM.
-function fontsOf(canvas: HTMLCanvasElement) {
-  const style = getComputedStyle(canvas);
-  return { sans: style.fontFamily, display: style.getPropertyValue("--font-display").trim() || style.fontFamily };
-}
-
-// Reads the theme's inks off the canvas too, so the drawing follows light and dark (app/theme.css).
-function inkOf(canvas: HTMLCanvasElement): Ink {
-  const style = getComputedStyle(canvas);
-  const read = (name: string) => style.getPropertyValue(name).trim();
-  return { line: read("--cb-map-line"), accent: read("--cb-accent"), ink: read("--cb-ink"), body: read("--cb-body"), island: read("--cb-map-island"), darken: (parseFloat(read("--cb-map-point-darken")) || 0) / 100 };
-}
-
-// Keeps the canvas's backing store at its CSS size times the pixel ratio and calls `onSize` after each change.
-function useSized(ref: RefObject<HTMLCanvasElement | null>, onSize: (width: number, height: number) => void) {
-  const latest = useRef(onSize);
-  useEffect(() => {
-    latest.current = onSize;
+// Cytoscape and fCoSE load with the map alone, the first time it opens.
+let library: Promise<typeof import("cytoscape")> | null = null;
+function loadCytoscape() {
+  library ??= Promise.all([import("cytoscape"), import("cytoscape-fcose")]).then(([{ default: cytoscape }, { default: fcose }]) => {
+    cytoscape.use(fcose);
+    return cytoscape;
   });
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const observer = new ResizeObserver(() => {
-      const { width, height } = canvas.getBoundingClientRect();
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      latest.current(width, height);
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [ref]);
+  return library;
 }
 
-// The note card or sheet over the canvas (marked `data-map-cover`), in canvas pixels, with a little air round it.
-function coverOf(canvas: HTMLCanvasElement) {
-  const card = canvas.parentElement?.parentElement?.querySelector("[data-map-cover]");
+// The panels over the map: the zoom at the right, the search on top and, on a phone, the bar below. The search sits in
+// this same free area (map.module.css `.top`), so the search, the fit and the window share one centre.
+const insetsOf = (width: number) => (width < PHONE ? { top: 84, right: 64, bottom: 112, left: 20 } : { top: 88, right: 104, bottom: 88, left: 32 });
+
+// Reads the theme's inks and the app's fonts off the page (app/theme.css), so the map follows light and dark.
+function inkOf(element: HTMLElement): Ink {
+  const style = getComputedStyle(element);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    line: read("--cb-map-line"),
+    accent: read("--cb-accent"),
+    ink: read("--cb-ink"),
+    body: read("--cb-body"),
+    island: read("--cb-map-island"),
+    darken: (parseFloat(read("--cb-map-point-darken")) || 0) / 100,
+    sans: style.fontFamily,
+    display: read("--font-display") || style.fontFamily,
+  };
+}
+
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * RC-103: fCoSE with every folder a compound, so each outline stays compact and its subfolders packed inside it. fCoSE
+ * draws on Math.random; it runs against a fixed seed here, so the same notes give the same map. A dragged note stays put.
+ */
+const sameFolder = (edge: EdgeSingular) => edge.source().data("parent") === edge.target().data("parent");
+
+export function layoutMap(cy: Core, saved: Positions) {
+  const fixed = Object.entries(saved).filter(([id]) => cy.getElementById(id).nonempty()).map(([nodeId, position]) => ({ nodeId, position }));
+  const random = Math.random;
+  Math.random = seeded(1);
+  try {
+    const options = {
+      name: "fcose",
+      // The finer pass costs seconds past a few hundred notes; a big map takes the quicker one.
+      quality: cy.nodes().length > 400 ? "default" : "proof",
+      randomize: true,
+      animate: false,
+      fit: false,
+      nodeDimensionsIncludeLabels: true,
+      tile: true,
+      tilingPaddingVertical: 12,
+      tilingPaddingHorizontal: 12,
+      // A link inside a folder pulls hard and short; one across folders only gently, so it never drags outlines into each other.
+      idealEdgeLength: (edge: EdgeSingular) => (sameFolder(edge) ? 60 : 200),
+      edgeElasticity: (edge: EdgeSingular) => (sameFolder(edge) ? 0.45 : 0.02),
+      nodeRepulsion: 20000,
+      nestingFactor: 0.1,
+      gravity: 0.25,
+      gravityCompound: 1.2,
+      gravityRangeCompound: 1.2,
+      numIter: 2500,
+      ...(fixed.length > 0 && { fixedNodeConstraint: fixed }),
+    };
+    cy.layout(options as unknown as LayoutOptions).run();
+  } finally {
+    Math.random = random;
+  }
+}
+
+// The note card or sheet over the map (marked `data-map-cover`), in map pixels, with a little air round it.
+function coverOf(element: HTMLElement): Box | null {
+  const card = element.parentElement?.parentElement?.querySelector("[data-map-cover]");
   if (!card) return null;
-  const [box, over] = [canvas.getBoundingClientRect(), card.getBoundingClientRect()];
+  const [box, over] = [element.getBoundingClientRect(), card.getBoundingClientRect()];
   return { x0: over.left - box.left - 12, y0: over.top - box.top - 12, x1: over.right - box.left + 12, y1: over.bottom - box.top + 12 };
 }
 
-function paint(canvas: HTMLCanvasElement, scene: Omit<Scene, "fonts" | "width" | "height" | "compact">) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const ratio = canvas.width / Math.max(canvas.getBoundingClientRect().width, 1);
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const width = canvas.width / ratio;
-  drawScene(ctx, { ...scene, width, height: canvas.height / ratio, compact: width < PHONE, fonts: fontsOf(canvas), ink: inkOf(canvas) });
+/** The view that shows every outline and point inside the panels; a map of one to three notes is not blown up. */
+export function fitMap(cy: Core) {
+  const [width, height] = [cy.width(), cy.height()];
+  const inset = insetsOf(width);
+  const box = cy.elements().boundingBox({});
+  if (box.w === 0 || width === 0) return;
+  const [roomX, roomY] = [Math.max(width - inset.left - inset.right, 40), Math.max(height - inset.top - inset.bottom, 40)];
+  const zoom = Math.min(cy.nodes(".note").length <= 3 ? 1.2 : 2, Math.max(ZOOM.min, Math.min(roomX / box.w, roomY / box.h)));
+  cy.viewport({ zoom, pan: { x: inset.left + roomX / 2 - ((box.x1 + box.x2) / 2) * zoom, y: inset.top + roomY / 2 - ((box.y1 + box.y2) / 2) * zoom } });
+}
+
+// Brings the chosen note and its neighbours into the free area, clear of the card: the view pans only as far as that
+// takes, and zooms out (never past half) when they do not fit.
+function reveal(cy: Core, id: string, element: HTMLElement) {
+  const node = cy.getElementById(id);
+  if (node.empty()) return;
+  const [width, height] = [cy.width(), cy.height()];
+  const inset = insetsOf(width);
+  const free = { x0: inset.left, y0: inset.top, x1: width - inset.right, y1: height - inset.bottom };
+  const cover = coverOf(element);
+  if (cover) {
+    if (width < PHONE) free.y1 = Math.min(free.y1, cover.y0);
+    else free.x1 = Math.min(free.x1, cover.x0);
+  }
+  const pad = 24;
+  const ring = node.closedNeighborhood(".note").renderedBoundingBox({ includeLabels: false });
+  const box = { x0: ring.x1 - pad, x1: ring.x2 + pad, y0: ring.y1 - pad, y1: ring.y2 + pad };
+  const factor = Math.min(1, Math.max(0.5, Math.min((free.x1 - free.x0) / (box.x1 - box.x0), (free.y1 - free.y0) / (box.y1 - box.y0))));
+  const [ax, ay] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+  const scale = (v: number, a: number) => a + (v - a) * factor;
+  const mine = node.renderedPosition();
+  // When the ring does not fit, the chosen note itself wins.
+  const slide = (lo: number, hi: number, from: number, to: number, at: number) => {
+    if (from >= lo - 0.5 && to <= hi + 0.5) return 0;
+    const [a, b] = to - from <= hi - lo ? [lo - from, hi - to] : [lo - (at - pad), hi - (at + pad)];
+    return Math.min(Math.max(0, Math.min(a, b)), Math.max(a, b));
+  };
+  const dx = slide(free.x0, free.x1, scale(box.x0, ax), scale(box.x1, ax), scale(mine.x, ax));
+  const dy = slide(free.y0, free.y1, scale(box.y0, ay), scale(box.y1, ay), scale(mine.y, ay));
+  if (factor === 1 && dx === 0 && dy === 0) return;
+  const pan = cy.pan();
+  cy.stop().animate({ zoom: cy.zoom() * factor, pan: { x: scale(pan.x, ax) + dx, y: scale(pan.y, ay) + dy } }, { duration: 220, easing: "ease-out-cubic" });
 }
 
 type MapCanvasProps = {
   label: string;
   nodes: MapNode[];
   edges: MapEdge[];
-  positions: Positions;
+  saved: Positions;
   selectedId: string | null;
-  groups: boolean;
   rootName: string;
   zoomIn: string;
   zoomOut: string;
@@ -77,231 +160,145 @@ type MapCanvasProps = {
 };
 
 /**
- * The whole map on one `<canvas>` (RNC-09). Drag a point to move it, drag the field to pan, the wheel, a pinch and the buttons
- * zoom; everything a keyboard needs lives in the DOM around it.
+ * The map (RC-104, RC-101, RC-102, RNC-09): Cytoscape draws the outlines, points and lines; the titles go on a canvas over it.
+ * Drag a point to move it, drag the field to pan; the wheel, a pinch and the buttons zoom. Everything a keyboard needs
+ * lives in the DOM around it.
  */
 export function MapCanvas(props: MapCanvasProps) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({
-    view: { x: 0, y: 0, k: 1 } as View,
-    positions: props.positions,
-    props,
-    fitted: false,
-    fitK: 1,
-    frame: 0,
-    drag: null as null | { id: string | null; x: number; y: number; moved: boolean },
-    // The fingers down, and while two are the pinch: their distance and middle.
-    pointers: new Map<number, Point>(),
-    pinch: null as null | { distance: number; x: number; y: number },
-    glide: 0,
-  });
+  const graphRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLCanvasElement>(null);
+  const live = useRef({ cy: null as Core | null, props, hovered: null as string | null, order: [] as string[], ink: null as Ink | null, frame: 0 });
 
-  const draw = () => {
+  const paintLabels = () => {
     cancelAnimationFrame(live.current.frame);
     live.current.frame = requestAnimationFrame(() => {
-      const { props: p, view, positions, fitK } = live.current;
-      if (ref.current) paint(ref.current, { nodes: p.nodes, edges: p.edges, positions, selectedId: p.selectedId, groups: p.groups, view, fitK, rootName: p.rootName, cover: coverOf(ref.current) });
+      const { cy, props: p, hovered, order, ink } = live.current;
+      const canvas = labelsRef.current;
+      if (!cy || !canvas || !ink) return;
+      const near = new Set(p.selectedId ? [p.selectedId, ...(p.nodes.find((node) => node.id === p.selectedId)?.neighbours ?? [])] : []);
+      drawLabels(cy, canvas, { order, selectedId: p.selectedId, hoveredId: hovered, near, cover: coverOf(canvas), ink });
     });
   };
-  const fit = () => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const { width, height } = canvas.getBoundingClientRect();
-    live.current.view = fitView(live.current.props.nodes, live.current.positions, width, height, mapInsets(width), live.current.props.rootName);
-    live.current.fitK = live.current.view.k;
-    draw();
-  };
-  // Moves the view to `to` over a moment, so a jump to the chosen note reads as a pan.
-  const glideTo = (to: View) => {
-    cancelAnimationFrame(live.current.glide);
-    const from = live.current.view;
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min((now - start) / 220, 1);
-      const ease = 1 - (1 - t) ** 3;
-      live.current.view = { x: from.x + (to.x - from.x) * ease, y: from.y + (to.y - from.y) * ease, k: from.k + (to.k - from.k) * ease };
-      draw();
-      if (t < 1) live.current.glide = requestAnimationFrame(step);
-    };
-    live.current.glide = requestAnimationFrame(step);
-  };
-  // Brings the chosen point and its neighbours into the free area: inside the panels and clear of the card. The view
-  // pans only as far as that takes, and zooms out (never past half) when they do not fit.
-  const reveal = () => {
-    const canvas = ref.current;
-    const { props: p, view, positions } = live.current;
-    const node = p.nodes.find((candidate) => candidate.id === p.selectedId);
-    if (!canvas || !node || !positions[node.id]) return;
-    const { width, height } = canvas.getBoundingClientRect();
-    const inset = mapInsets(width);
-    const cover = coverOf(canvas);
-    const free = { x0: inset.left, y0: inset.top, x1: width - inset.right, y1: height - inset.bottom };
-    if (cover) {
-      if (width < PHONE) free.y1 = Math.min(free.y1, cover.y0);
-      else free.x1 = Math.min(free.x1, cover.x0);
-    }
-    const compact = width < PHONE;
-    const pad = 24;
-    const mine = positions[node.id];
-    const ring = [node, ...node.neighbours.flatMap((id) => p.nodes.find((candidate) => candidate.id === id) ?? [])].filter((n) => positions[n.id]);
-    const reach = (n: (typeof ring)[number]) => Math.max(radiusOf(n, compact) * view.k, 10) + pad;
-    const xs = ring.flatMap((n) => [positions[n.id].x * view.k + view.x - reach(n), positions[n.id].x * view.k + view.x + reach(n)]);
-    const ys = ring.flatMap((n) => [positions[n.id].y * view.k + view.y - reach(n), positions[n.id].y * view.k + view.y + reach(n)]);
-    const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-    const factor = Math.min(1, Math.max(0.5, Math.min((free.x1 - free.x0) / (box.x1 - box.x0), (free.y1 - free.y0) / (box.y1 - box.y0))));
-    const [ax, ay] = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
-    const scaled = { x0: ax + (box.x0 - ax) * factor, x1: ax + (box.x1 - ax) * factor, y0: ay + (box.y0 - ay) * factor, y1: ay + (box.y1 - ay) * factor };
-    // Where the chosen point itself lands after the scaling: it wins when the rest does not fit.
-    const [px, py] = [ax + (mine.x * view.k + view.x - ax) * factor, ay + (mine.y * view.k + view.y - ay) * factor];
-    const slide = (lo: number, hi: number, from: number, to: number, pointAt: number) => {
-      if (from >= lo - 0.5 && to <= hi + 0.5) return 0;
-      const [a, b] = to - from <= hi - lo ? [lo - from, hi - to] : [lo - (pointAt - pad), hi - (pointAt + pad)];
-      return Math.min(Math.max(0, Math.min(a, b)), Math.max(a, b));
-    };
-    const [dx, dy] = [slide(free.x0, free.x1, scaled.x0, scaled.x1, px), slide(free.y0, free.y1, scaled.y0, scaled.y1, py)];
-    if (factor === 1 && dx === 0 && dy === 0) return;
-    const k = view.k * factor;
-    glideTo({ k, x: ax + (view.x - ax) * factor + dx, y: ay + (view.y - ay) * factor + dy });
-  };
-  const zoom = (factor: number, cx: number, cy: number) => {
-    const { view } = live.current;
-    const k = Math.min(4, Math.max(0.1, view.k * factor));
-    live.current.view = { k, x: cx - ((cx - view.x) / view.k) * k, y: cy - ((cy - view.y) / view.k) * k };
-    draw();
-  };
-  const zoomCentre = (factor: number) => {
-    const box = ref.current?.getBoundingClientRect();
-    if (box) zoom(factor, box.width / 2, box.height / 2);
+
+  // Marks the chosen note, its neighbours and its lines; the rest fades.
+  const mark = (cy: Core, id: string | null) => {
+    cy.batch(() => {
+      cy.elements().removeClass("chosen near faded hot");
+      const node = id ? cy.getElementById(id) : null;
+      if (!node || node.empty()) return;
+      const ring = node.closedNeighborhood();
+      cy.$(".note, edge").not(ring).addClass("faded");
+      ring.nodes().addClass("near");
+      node.connectedEdges().addClass("hot");
+      node.addClass("chosen");
+    });
   };
 
   useEffect(() => {
     live.current.props = props;
-    if (!live.current.drag) live.current.positions = props.positions;
-    draw();
   });
 
   useEffect(() => {
-    if (props.selectedId) reveal();
-    // `reveal` reads only refs; it runs when the chosen note changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const element = graphRef.current;
+    if (!element) return;
+    const state = live.current;
+    let cy: Core | null = null;
+    let cancelled = false;
+    void loadCytoscape().then((cytoscape) => {
+      if (cancelled) return;
+      const p = live.current.props;
+      const ink = inkOf(element);
+      live.current.ink = ink;
+      live.current.order = labelOrder(p.nodes);
+      cy = cytoscape({
+        container: element,
+        elements: mapElements(p.nodes, p.edges, p.rootName),
+        style: mapStyle(ink, element.clientWidth < PHONE),
+        minZoom: ZOOM.min,
+        maxZoom: ZOOM.max,
+        boxSelectionEnabled: false,
+        autounselectify: true,
+      });
+      live.current.cy = cy;
+      cy.nodes(".folder").ungrabify();
+      layoutMap(cy, p.saved);
+      fitMap(cy);
+      mark(cy, p.selectedId);
+      cy.on("render", paintLabels);
+      cy.on("tap", (event) => live.current.props.onSelect(event.target !== cy && event.target.hasClass("note") ? event.target.id() : null));
+      cy.on("dragfree", "node.note", (event) => live.current.props.onDrop(event.target.id(), { ...event.target.position() }));
+      cy.on("mouseover", "node.note", (event) => {
+        live.current.hovered = event.target.id();
+        paintLabels();
+      });
+      cy.on("mouseout", "node.note", () => {
+        live.current.hovered = null;
+        paintLabels();
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(state.frame);
+      cy?.destroy();
+      state.cy = null;
+    };
+    // The map is built again only when its notes or links change.
+  }, [props.nodes, props.edges]);
+
+  useEffect(() => {
+    const cy = live.current.cy;
+    if (!cy || !graphRef.current) return;
+    mark(cy, props.selectedId);
+    if (props.selectedId) reveal(cy, props.selectedId, graphRef.current);
+    paintLabels();
+    // `reveal` and `paintLabels` read only refs; they run when the chosen note changes.
   }, [props.selectedId]);
 
-  // A chosen theme or the system's flips the class on <html> (lib/theme.ts); the map then repaints in the new inks.
+  // A chosen theme or the system's flips the class on <html> (lib/theme.ts); the map then takes the new inks.
   useEffect(() => {
-    const watch = new MutationObserver(draw);
+    const watch = new MutationObserver(() => {
+      const { cy } = live.current;
+      if (!cy || !graphRef.current) return;
+      live.current.ink = inkOf(graphRef.current);
+      cy.style(mapStyle(live.current.ink, cy.width() < PHONE));
+      paintLabels();
+    });
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => watch.disconnect();
-    // `draw` reads only refs.
   }, []);
 
-  useSized(ref, () => {
-    if (!live.current.fitted) {
-      live.current.fitted = true;
-      fit();
-    } else draw();
-  });
-
+  // Keeps the titles' canvas at its CSS size times the pixel ratio.
   useEffect(() => {
-    const canvas = ref.current;
+    const canvas = labelsRef.current;
     if (!canvas) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      cancelAnimationFrame(live.current.glide);
-      const box = canvas.getBoundingClientRect();
-      zoom(Math.exp(-event.deltaY * 0.0015), event.clientX - box.left, event.clientY - box.top);
-    };
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    return () => canvas.removeEventListener("wheel", onWheel);
-    // `zoom` reads only refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const observer = new ResizeObserver(() => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      [canvas.width, canvas.height] = [Math.round(width * ratio), Math.round(height * ratio)];
+      live.current.cy?.resize();
+      paintLabels();
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, []);
 
-  const scene = (): Scene => {
-    const box = ref.current!.getBoundingClientRect();
-    const { props: p, view, positions } = live.current;
-    return { nodes: p.nodes, edges: p.edges, positions, selectedId: p.selectedId, groups: p.groups, view, rootName: p.rootName, cover: null, width: box.width, height: box.height, compact: box.width < PHONE, fonts: { sans: "", display: "" } };
-  };
-  const local = (event: ReactPointerEvent) => {
-    const box = ref.current!.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    const at = local(event);
-    cancelAnimationFrame(live.current.glide);
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const { pointers } = live.current;
-    pointers.set(event.pointerId, at);
-    if (pointers.size === 2) {
-      // A second finger turns the touch into a pinch: nothing is dragged or selected by the first.
-      const [a, b] = [...pointers.values()];
-      live.current.pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      live.current.drag = null;
-      live.current.positions = live.current.props.positions;
-      draw();
-      return;
-    }
-    live.current.drag = { id: hitTest(scene(), at.x, at.y), ...at, moved: false };
-  };
-  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    const { pointers, pinch } = live.current;
-    const at = local(event);
-    if (pointers.has(event.pointerId)) pointers.set(event.pointerId, at);
-    if (pinch && pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      const [distance, x, y] = [Math.hypot(a.x - b.x, a.y - b.y), (a.x + b.x) / 2, (a.y + b.y) / 2];
-      if (distance > 0 && pinch.distance > 0) {
-        const { view } = live.current;
-        const k = Math.min(4, Math.max(0.1, view.k * (distance / pinch.distance)));
-        // Zooms about the fingers' middle and follows it as it moves.
-        live.current.view = { k, x: x - ((pinch.x - view.x) / view.k) * k, y: y - ((pinch.y - view.y) / view.k) * k };
-        draw();
-      }
-      live.current.pinch = { distance, x, y };
-      return;
-    }
-    const drag = live.current.drag;
-    if (!drag) return;
-    const [mx, my] = [at.x - drag.x, at.y - drag.y];
-    if (!drag.moved && Math.hypot(mx, my) < 4) return;
-    drag.moved = true;
-    const { view } = live.current;
-    if (drag.id) live.current.positions = { ...live.current.positions, [drag.id]: { x: (at.x - view.x) / view.k, y: (at.y - view.y) / view.k } };
-    else live.current.view = { ...view, x: view.x + mx, y: view.y + my };
-    [drag.x, drag.y] = [at.x, at.y];
-    draw();
-  };
-  const lift = (event: ReactPointerEvent) => {
-    live.current.pointers.delete(event.pointerId);
-    if (live.current.pointers.size < 2) live.current.pinch = null;
-  };
-  const onPointerCancel = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    lift(event);
-    live.current.drag = null;
-    live.current.positions = live.current.props.positions;
-    draw();
-  };
-  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    lift(event);
-    const drag = live.current.drag;
-    live.current.drag = null;
-    if (!drag) return;
-    const { props: p, positions } = live.current;
-    if (drag.id && drag.moved) p.onDrop(drag.id, positions[drag.id]);
-    else if (!drag.moved) p.onSelect(drag.id);
+  const zoomBy = (factor: number) => {
+    const cy = live.current.cy;
+    if (cy) cy.stop().zoom({ level: Math.min(ZOOM.max, Math.max(ZOOM.min, cy.zoom() * factor)), renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
   };
 
   return (
     <div className={styles.field}>
-      <canvas ref={ref} className={styles.canvas} role="img" aria-label={props.label} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} />
+      <div ref={graphRef} className={styles.graph} role="img" aria-label={props.label} />
+      <canvas ref={labelsRef} className={styles.labels} aria-hidden="true" />
       <div className={styles.zoom}>
-        <button type="button" className={styles.zoomButton} aria-label={props.zoomIn} title={props.zoomIn} onClick={() => zoomCentre(1.3)}>
+        <button type="button" className={styles.zoomButton} aria-label={props.zoomIn} title={props.zoomIn} onClick={() => zoomBy(1.3)}>
           <Plus size={18} />
         </button>
-        <button type="button" className={styles.zoomButton} aria-label={props.zoomOut} title={props.zoomOut} onClick={() => zoomCentre(1 / 1.3)}>
+        <button type="button" className={styles.zoomButton} aria-label={props.zoomOut} title={props.zoomOut} onClick={() => zoomBy(1 / 1.3)}>
           <Minus size={18} />
         </button>
-        <button type="button" className={styles.zoomButton} aria-label={props.fit} title={props.fit} onClick={fit}>
+        <button type="button" className={styles.zoomButton} aria-label={props.fit} title={props.fit} onClick={() => live.current.cy && fitMap(live.current.cy)}>
           <Scan size={18} />
         </button>
       </div>

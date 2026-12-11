@@ -575,7 +575,7 @@ test("restoring puts a note back, or names the note that took its title meanwhil
   assert.equal((await rowOf(ana, old.id)).deleted_at, null);
 });
 
-test("a person edits their own map layout and no one else's (RC-34)", async () => {
+test("a person edits their own map layout and no one else's (RC-103)", async () => {
   const positions = JSON.stringify({ [randomUUID()]: { x: 1, y: 2 } });
   await asPerson(ana, (tx) => tx.execute(sql`insert into nodex.map_layout (owner_user_id, positions) values (${ana.id}, ${positions}::jsonb)`));
   await asPerson(ana, (tx) => tx.execute(sql`update nodex.map_layout set positions = '{}'::jsonb, saved_at = now()`));

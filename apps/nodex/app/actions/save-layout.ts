@@ -2,7 +2,7 @@
 
 import { sql, type SQL } from "drizzle-orm";
 
-import { positionsSchema, stampPositions, type Positions } from "@/lib/map/layout";
+import { positionsSchema, stampPositions, type Positions } from "@/lib/map/positions";
 import { withNodexDb } from "@/lib/session";
 
 export type SaveLayoutResult = { ok: true } | { ok: false };
@@ -19,7 +19,7 @@ const stamped = (positions: SQL) => sql`(
   from jsonb_each(${positions}) p
   join nodex.notes n on n.id::text = p.key and n.deleted_at is null)`;
 
-// RC-34: merges the given places into the person's layout; the policies keep it to their own row.
+// RC-103: merges the given places into the person's layout; the policies keep it to their own row.
 export async function saveLayout(positions: Positions): Promise<SaveLayoutResult> {
   const parsed = positionsSchema.safeParse(positions);
   if (!parsed.success) return { ok: false };
