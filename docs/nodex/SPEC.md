@@ -61,7 +61,7 @@ model does not stop a second.
   index, the search or the backlinks, and its title is free at once. Restoring it puts it back under its
   title, or refuses and names the note that took the title meanwhile. «Vaciar» deletes
   for good, one note at a time, after a question that names it. A note in «Papelera» opens read-only, with «Restaurar» and «Eliminar para siempre». Claude cannot delete (RC-38).
-  The person's own REST door `POST /api/notas/{id}/papelera` moves one of their notes to «Papelera» for Nexus Desktop (RC-105):
+  The person's own REST doors `POST /api/notas/{id}/papelera` and `/restaurar` move one of their notes to «Papelera» and back for Nexus Desktop (RC-105):
   only their Supabase access token opens it, never a Nodex key, so it is not a door for Claude.
 - [x] **RC-09** Every save names the version it was edited from. A save whose base is no longer the note's
   current version is refused as a conflict and answers the current version, its body and when and from
@@ -341,8 +341,10 @@ model does not stop a second.
   a trashed note's title is free and may name another note. `POST /api/notas/{id}/papelera` moves one note of the caller
   to «Papelera» (RC-08), never purges it: 200 `{ status: "trashed", id, title, already }` (`already: true` for a note
   already there, so a retry is harmless), 400 for an id that is not a UUID, 401 for a missing or bad token or a Nodex
-  key, 404 for a note that does not exist or is not the caller's, 503 when Auth does not answer. No tool trashes or
-  restores (RC-38). Asked by the user 2026-12-11 for Nexus Desktop's «Quitar de Nodex» on a meeting.
+  key, 404 for a note that does not exist or is not the caller's, 503 when Auth does not answer. `POST
+  /api/notas/{id}/restaurar` brings it back under its title, through the same door: 200 `{ status: "restored", id, title }`
+  (again 200 for a note already back), 409 `title_taken` with `otherId` when another note took the title meanwhile, and
+  the same 400, 401, 404 and 503. No tool trashes or restores (RC-38). Asked by the user 2026-12-11 for Nexus Desktop's «Quitar de Nodex» on a meeting.
 
 ### Non-functional requirements
 

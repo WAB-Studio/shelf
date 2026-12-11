@@ -5,7 +5,7 @@ import { idSchema } from "./schema";
 
 // RC-08, RC-105: the person's own REST door to «Papelera», for Nexus Desktop. Free of the session, so a test can read it.
 
-export type Reply = { status: 200 | 400 | 401 | 404 | 500 | 503; body: Record<string, unknown> };
+export type Reply = { status: 200 | 400 | 401 | 404 | 409 | 500 | 503; body: Record<string, unknown> };
 
 /**
  * Who opens the door: only an invited person's Supabase access token. A Nodex key (`ndk_…`, what Claude holds) is not a
@@ -28,4 +28,15 @@ export function trashReply(result: WriteResult, id: string, alreadyTitle: string
   if (result.ok) return { status: 200, body: { status: "trashed", id, title: result.note.title, already: false } };
   if (result.reason !== "note_not_found") return { status: 500, body: { error: "server" } };
   return alreadyTitle === null ? { status: 404, body: { error: "note_not_found" } } : { status: 200, body: { status: "trashed", id, title: alreadyTitle, already: true } };
+}
+
+/**
+ * A restore answered. The database restores a note that is already back as a success, so a retry is harmless; a title
+ * taken meanwhile is 409 with the note that holds it (RC-08).
+ */
+export function restoreReply(result: WriteResult, id: string): Reply {
+  if (result.ok) return { status: 200, body: { status: "restored", id, title: result.note.title } };
+  if (result.reason === "title_taken") return { status: 409, body: { error: "title_taken", otherId: result.otherId } };
+  if (result.reason === "note_not_found") return { status: 404, body: { error: "note_not_found" } };
+  return { status: 500, body: { error: "server" } };
 }
