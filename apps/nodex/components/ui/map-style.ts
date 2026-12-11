@@ -52,8 +52,8 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
       // A folder only holds room here: its blob is drawn by map-hulls.ts and its name by map-labels.ts.
       selector: "node.folder",
       style: {
-        // An ungrabbable compound still takes the press, so a drag that starts on a folder never panned. With no events
-        // the press reaches the field behind it and pans; the notes inside keep theirs.
+        // A folder is only the layout's container: it takes no press, tap or drag, so a drag inside an outline pans the map
+        // like one on the empty field, and nothing marks it when pressed. The notes inside keep their own events.
         events: "no",
         "background-opacity": 0,
         "border-width": 0,
@@ -67,8 +67,8 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
         "text-halign": "center",
       },
     },
-    // Cytoscape darkens the bounds of a pressed folder or note (a black box over the outline); the map marks a choice its own way.
-    { selector: "node:active, edge:active", style: { "overlay-opacity": 0 } },
+    // Cytoscape darkens a pressed note or line; the map marks a choice its own way.
+    { selector: "node.note:active, edge:active", style: { "overlay-opacity": 0 } },
     { selector: "edge", style: { "curve-style": "haystack", "haystack-radius": 0, width: 1, "line-color": ink.line, opacity: 0.8 } },
     // A selection fades what is not beside it; the diary stays dimmed unless it is beside the selected note.
     { selector: ".faded", style: { opacity: 0.5 } },
