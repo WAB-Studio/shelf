@@ -841,6 +841,13 @@
       "when": 1796960000000,
       "tag": "0123_a_person_dismisses_a_subscription",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797022349707,
+      "tag": "0124_one_allow_list_for_every_app",
+      "breakpoints": true
     }
   ]
 }

@@ -153,6 +153,27 @@ test("no API role writes a table: every write goes through a function (RNC-01)",
   assert.equal((await rowOf(ana, note.id)).body, "x");
 });
 
+test("an address added once is on every app's list, and gone from all when removed (RC-27)", async () => {
+  // The local stack migrates every app, so the four names and the shared table are all here.
+  const email = `one-list-${randomUUID().slice(0, 8)}@example.invalid`;
+  const lists = ["access", "finances", "nodex", "timelog", "reading"];
+  const listedIn = async () => {
+    const found: string[] = [];
+    for (const schema of lists) {
+      const [row] = await db.unsafe(`select exists (select 1 from ${schema}.allowed_emails where email = $1) as listed`, [email]);
+      if (row.listed) found.push(schema);
+    }
+    return found;
+  };
+  await db`insert into timelog.allowed_emails (email) values (${email})`;
+  try {
+    assert.deepEqual(await listedIn(), lists);
+  } finally {
+    await db`delete from nodex.allowed_emails where email = ${email}`;
+  }
+  assert.deepEqual(await listedIn(), []);
+});
+
 test("anon reaches no table and no function of the app (RNC-01)", async () => {
   for (const table of ["allowed_emails", "notes", "note_versions", "map_layout", "keys", "oauth_clients", "oauth_codes", "oauth_calls", "secrets", "secret_reveals", "vault", "replacements", "topic_hints"]) {
     await assert.rejects(

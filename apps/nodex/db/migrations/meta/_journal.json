@@ -92,6 +92,13 @@
       "when": 1796854577732,
       "tag": "0012_a_command_is_answered_once",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797022351079,
+      "tag": "0013_one_allow_list_for_every_app",
+      "breakpoints": true
     }
   ]
 }
