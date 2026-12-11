@@ -7,12 +7,25 @@
 }
 
 /* The field behind the canvas: a night sky on dark, a day star chart on light. Static CSS, so a frame costs nothing
-   more. The stars are one large tile of randomly placed points (map-stars.svg, an alpha mask), so they never line up
-   in rows; no faint gradients, which band into visible lines and rings on a dark field. */
+   more. A faint milky band and a vignette, with a fine grain over them (map-grain.svg): on a dark field such faint
+   gradients have only a few tones and band into lines and rings, and the grain dithers the steps away. The stars are
+   one large tile of randomly placed points (map-stars.svg, an alpha mask), so they never line up in rows. */
 .field {
   position: absolute;
   inset: 0;
   background-color: var(--cb-field);
+  background-image:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, var(--cb-map-vignette) 100%),
+    linear-gradient(115deg, transparent 30%, var(--cb-map-nebula) 48%, var(--cb-map-nebula) 56%, transparent 74%);
+}
+
+.field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./map-grain.svg") 0 0 / 256px 256px repeat;
+  opacity: var(--cb-map-grain);
+  pointer-events: none;
 }
 
 .field::after {
@@ -26,6 +39,7 @@
 
 :global(.light) .field {
   background-color: var(--cb-map-ground);
+  background-image: none;
 }
 
 :global(.light) .field::after {
@@ -37,6 +51,7 @@
   content: "";
   position: absolute;
   inset: 0;
+  background-image: none;
   background-color: var(--cb-map-chart);
   mask: url("./map-chart.svg") center / cover no-repeat;
   opacity: var(--cb-map-chart-opacity);
