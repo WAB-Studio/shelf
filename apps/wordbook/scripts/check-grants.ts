@@ -504,10 +504,11 @@ async function checkAllowedEmails(): Promise<void> {
            + (select count(*) from information_schema.column_privileges
               where table_schema = 'reading' and table_name = 'allowed_emails'
                 and grantee in ('anon', 'authenticated', 'service_role')) as n`;
+    // Since 0015 `reading.allowed_emails` is a view over the list every app shares; the table under it carries the RLS.
     const [rls] = await tx<{ on: boolean | null }[]>`
       select relrowsecurity as on from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'reading' and c.relname = 'allowed_emails'`;
-    const policies = await tx`select 1 from pg_policies where schemaname = 'reading' and tablename = 'allowed_emails'`;
+      where n.nspname = 'access' and c.relname = 'allowed_emails'`;
+    const policies = await tx`select 1 from pg_policies where schemaname = 'access' and tablename = 'allowed_emails'`;
     assert("E1", grants[0].n === "0" && rls?.on === true && policies.count === 0, `grants to the three roles = ${grants[0].n}, rls = ${rls?.on}, policies = ${policies.count}`);
 
     for (const role of ["anon", "authenticated", "service_role"] as const) {
@@ -667,7 +668,7 @@ async function checkMigrationsInOrder(): Promise<void> {
   const increasing = journal.entries.every((e, i) => e.idx === i && (i === 0 || e.when > journal.entries[i - 1].when));
   assert(
     "M1",
-    journal.entries.length === 15 &&
+    journal.entries.length === 16 &&
       tags[7] === "0007_lookup_tombstones" &&
       tags[8] === "0008_allowed_emails" &&
       tags[9]?.startsWith("0009_") &&
@@ -676,12 +677,13 @@ async function checkMigrationsInOrder(): Promise<void> {
       tags[12] === "0012_pin_devices_retired_search_path" &&
       tags[13] === "0013_a_command_is_answered_once" &&
       tags[14] === "0014_review_days" &&
+      tags[15] === "0015_one_allow_list_for_every_app" &&
       journal.entries[7].when > 1791606395820 &&
       increasing,
-    `entries = ${journal.entries.length}, tags 7..14 = [${tags.slice(7, 15)}], idx and when strictly increasing = ${increasing}`,
+    `entries = ${journal.entries.length}, tags 7..15 = [${tags.slice(7, 16)}], idx and when strictly increasing = ${increasing}`,
   );
   const [applied] = await sql<{ n: string }[]>`select count(*)::text as n from drizzle.__drizzle_migrations_reading`;
-  assert("M2", applied.n === "15", `rows in __drizzle_migrations_reading = ${applied.n}`);
+  assert("M2", applied.n === "16", `rows in __drizzle_migrations_reading = ${applied.n}`);
 }
 
 // `reading.sync_gate(user, device)`, written from the plan's M30 contract and never from the migration: it takes the

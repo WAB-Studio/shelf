@@ -11,12 +11,12 @@ import type { z } from "zod";
 import { env } from "@/lib/env";
 import { keyCaller } from "@/lib/keys";
 import { descriptionOf, titleOf, tools, type ToolName } from "@/lib/mcp/tools";
-import { dbFacts, failureText, fitting, groupIndex, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
+import { dbFacts, failureText, fitting, groupIndex, missingNote, occurrences, pageOf, refusalText, renderAnswer, say } from "@/lib/mcp/shape";
 import { bogotaNow, DIARY_FOLDER, diaryLine, parseDiaryEntry } from "@/lib/notes/diary";
 import { agedRanges, lineDates } from "@/lib/notes/blame";
 import { readHints } from "@/lib/notes/hint-queries";
 import { findSecret } from "@/lib/notes/privacy";
-import { readNote, type NoteDetail } from "@/lib/notes/note-queries";
+import { readNote, readTrashedNote, type NoteDetail } from "@/lib/notes/note-queries";
 import { parseNoteFilterStrict, type NoteFilter } from "@/lib/notes/params";
 import { noteByTitle, readIndex, searchNotes } from "@/lib/notes/queries";
 import { failureOf, newNoteSchema } from "@/lib/notes/schema";
@@ -54,6 +54,13 @@ async function openNote(ref: string, options?: { backlinks?: boolean; body?: boo
   if (note) return note;
   const found = await noteByTitle(ref, { body: false });
   return found ? readNote(found.id, options) : null;
+}
+
+// RC-105: a ref that is the id of the caller's note in «Papelera» says so; a title never does, since a trashed note's title is
+// free and may name another note. RLS keeps another person's trashed note a plain miss.
+async function missing(ref: string): Promise<Answer> {
+  const { error, ...extra } = missingNote(await readTrashedNote(ref));
+  return refuse(error, extra);
 }
 
 // RC-15: a filter field that does not parse is refused by name.
@@ -107,7 +114,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
 
   async read_note(input) {
     const note = await openNote(input.note, { versions: true });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const { body, backlinks, savedAt, tags, linkTargets, vigencia, versions, ...rest } = note;
     // RC-57: the date each line was last written, from the versions kept and the note itself; only the old lines are answered.
     const aged = agedRanges(body, lineDates([...versions, { body, savedAt }]), new Date());
@@ -137,7 +144,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   async write_note(input) {
     // A replace keeps the stored folder unless one is named; the database keeps the stored spelling of the title.
     const stored = input.baseVersion === undefined ? null : await noteByTitle(input.title);
-    if (input.baseVersion !== undefined && !stored) return refuse(say("mcp.errors.notFound"));
+    if (input.baseVersion !== undefined && !stored) return missing(input.title);
     const parsed = newNoteSchema.safeParse({ title: input.title, folder: input.folder ?? stored?.folder ?? "", body: input.body });
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
     const result = await saveNote({ id: stored?.id ?? null, baseVersion: input.baseVersion ?? null, ...parsed.data }, "claude");
@@ -150,7 +157,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
 
   async edit_note(input) {
     const note = await openNote(input.note, { backlinks: false });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const passage = input.passage.normalize("NFC");
     const replacement = input.replacement.normalize("NFC");
     const count = occurrences(note.body, passage);
@@ -180,7 +187,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   // RC-39: the links in the other notes follow the new title in the same transaction (RC-06).
   async rename_note(input) {
     const note = await openNote(input.note, { body: false, backlinks: false });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const parsed = newNoteSchema.safeParse({ title: input.title, folder: note.folder, body: "" });
     if (!parsed.success) return refuse(failureText(failureOf(parsed.error)));
     const result = await renameNote({ id: note.id, baseVersion: input.baseVersion, title: parsed.data.title }, "claude");
@@ -191,13 +198,13 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   // RC-40: the value goes in encrypted and never comes back in an answer of a write.
   async save_secret(input) {
     const note = await openNote(input.note, { body: false, backlinks: false });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const parsed = saveSecretSchema.safeParse({ noteId: note.id, label: input.label, value: input.value });
     if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
     try {
       const status = await saveSecret(parsed.data);
       if (status === "only_me") return refuse(say("mcp.errors.onlyMeKept"));
-      return status === "note_not_found" ? refuse(say("mcp.errors.notFound")) : done({ status, note: note.title, label: parsed.data.label });
+      return status === "note_not_found" ? await missing(input.note) : done({ status, note: note.title, label: parsed.data.label });
     } catch (error) {
       if (error instanceof SecretsKeyError) return refuse(say("secrets.problems.keyMissing"));
       throw error;
@@ -207,7 +214,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
   // RC-43: the read is logged before the value leaves, and the owner is mailed after it.
   async read_secret(input) {
     const note = await openNote(input.note, { body: false, backlinks: false });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const parsed = secretRefSchema.safeParse({ noteId: note.id, label: input.label });
     if (!parsed.success) return refuse(say(`secrets.problems.${secretProblem(parsed.error)}`));
     const keyHash = calling.getStore()?.keyHash;
@@ -232,7 +239,7 @@ const handlers: { [K in ToolName]: (input: z.infer<(typeof tools)[K]["input"]>) 
 
   async list_backlinks(input) {
     const note = await openNote(input.note, { body: false });
-    if (!note) return refuse(say("mcp.errors.notFound"));
+    if (!note) return missing(input.note);
     const { items, cut } = fitting(note.backlinks, LIST_BUDGET);
     return done({ title: note.title, backlinks: items, ...(cut ? { truncated: true, note: cutNote() } : {}) });
   },
