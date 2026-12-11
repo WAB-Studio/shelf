@@ -21,47 +21,20 @@ import {
 } from "@/components/ui";
 import { type Graph } from "@/lib/map/graph";
 import { agoUnit } from "@/lib/notes/ago";
-import { layout, type Point, type Positions } from "@/lib/map/layout";
+import type { Point, Positions } from "@/lib/map/positions";
 
 const MAX_RESULTS = 6;
 
-// «Mapa» (RC-99, RC-91, RC-92, RC-34): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
+// «Mapa» (RC-104, RC-91, RC-101, RC-103): the canvas, and the search, the card around it as DOM, so a keyboard reaches them.
 export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
   const t = useTranslations("map");
   const format = useFormatter();
-  // A phone arranges the folders tall to fill its screen and keeps nothing: the saved map is the one made for a wide window.
-  const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 699px)").matches);
-  // Where the person left each note, plus what a drag adds; the layout places only the notes missing from it.
-  const [known, setKnown] = useState(phone ? {} : saved);
-  const positions = useMemo(
-    () => layout({ nodes: graph.nodes, edges: graph.edges, saved: known, aspect: phone ? window.innerWidth / window.innerHeight : undefined }),
-    [graph.nodes, graph.edges, known, phone],
-  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [now] = useState(() => new Date());
   const [saveFailed, setSaveFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  // Saves every note whose place the server lacks: a new note the layout placed, a point just dropped.
-  const synced = useRef(saved);
   const latestSave = useRef(0);
-  useEffect(() => {
-    if (phone) return;
-    const dirty = Object.fromEntries(
-      graph.nodes.filter((node) => (synced.current[node.id]?.x !== positions[node.id].x || synced.current[node.id]?.y !== positions[node.id].y)).map((node) => [node.id, positions[node.id]]),
-    );
-    if (Object.keys(dirty).length === 0) return;
-    const sequence = ++latestSave.current;
-    void saveLayout(dirty).then((result) => {
-      if (result.ok) {
-        synced.current = { ...synced.current, ...dirty };
-        setKnown((current) => ({ ...dirty, ...current }));
-      }
-      // Only the newest save says whether the screen is saved.
-      if (sequence === latestSave.current) setSaveFailed(!result.ok);
-    });
-  }, [graph.nodes, positions, phone]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -88,7 +61,11 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
     setSelectedId(id);
     setQuery("");
   };
-  const drop = (id: string, at: Point) => setKnown((current) => ({ ...current, [id]: at }));
+  // Keeps a dragged note where it was left (RC-103); only the newest save says whether the screen is saved.
+  const drop = (id: string, at: Point) => {
+    const sequence = ++latestSave.current;
+    void saveLayout({ [id]: at }).then((result) => sequence === latestSave.current && setSaveFailed(!result.ok));
+  };
 
   const savedFrom = selected?.savedFrom === "claude" ? t("savedClaude") : t("savedWeb");
 
@@ -98,9 +75,8 @@ export function MapView({ graph, saved }: { graph: Graph; saved: Positions }) {
         label={t("canvas")}
         nodes={graph.nodes}
         edges={graph.edges}
-        positions={positions}
+        saved={saved}
         selectedId={selectedId}
-        groups
         rootName={t("root")}
         zoomIn={t("zoomIn")}
         zoomOut={t("zoomOut")}

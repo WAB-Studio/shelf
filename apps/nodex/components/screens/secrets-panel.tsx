@@ -327,7 +327,7 @@ export function SecretsPanel({ noteId, secrets, vault }: Props) {
           <Button
             type="button"
             color={ask?.kind === "delete" ? "red" : undefined}
-            disabled={pending}
+            loading={pending}
             onClick={() => (ask?.kind === "delete" ? remove(ask.label) : save())}
           >
             {ask?.kind === "delete" ? t("delete") : t("overwrite")}

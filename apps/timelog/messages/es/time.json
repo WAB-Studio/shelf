@@ -86,6 +86,7 @@
     "unused": "sin usar",
     "revoked": "revocada",
     "revoke": "Revocar",
+    "revoking": "Revocando…",
     "revokeLabel": "Revocar la llave {name}",
     "none": "Todavía no hay llaves: crea una para conectar tu PC.",
     "keyBlock": "Tu llave",

@@ -145,6 +145,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 export { Button } from "@radix-ui/themes";
 export { Bar, Bullets, Cell, Code, CodeBlock, Compare, ExternalLink, Heading, Item, MarginSection, Menu, Modal, MonoField, NeighbourRow, NoteFolderChip, NoteFrame, NoteTitle, Notice, Panel, Paragraph, Prose, Quote, Rule, ScrollTable, Segmented, SubTitle, TagLink, Unsaved, Version, WikiLink, type MenuItem } from "./note-parts";
 export { CopyButton } from "./copy-button";
+export { CenteredSkeleton, NoteSkeleton, PageSkeleton } from "./skeletons";
 export { DiffView, FeedCard, FeedExcerpt, FeedSection } from "./feed-parts";
 export { MapCanvas } from "./map-canvas";
 export { CardLead, CardTitle, ChipRow, FolderChip, LinkChip, MapBottom, MapCard, MapSearch, MapStage, MapTop } from "./map-parts";

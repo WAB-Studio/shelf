@@ -4,7 +4,7 @@ import { authenticatedRole, authUid, authUsers } from "drizzle-orm/supabase";
 
 import { nodex } from "./_schema";
 
-// Where each note sits on the map (RC-34): note id to `{ x, y }`. The browser writes it, so the policies are the whole gate.
+// Where each note sits on the map (RC-103): note id to `{ x, y }`. The browser writes it, so the policies are the whole gate.
 export const mapLayout = nodex.table(
   "map_layout",
   {

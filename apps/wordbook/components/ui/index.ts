@@ -37,6 +37,8 @@ export { Table } from "./table";
 
 export { Page } from "./page";
 
+export { Deferred } from "./deferred";
+
 export { Panels } from "./panels";
 
 export { Mosaic, Tile } from "./tile";

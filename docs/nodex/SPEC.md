@@ -249,32 +249,29 @@ model does not stop a second.
 
 #### Map
 
-- [x] **RC-92** *(successor of RC-69)* The map draws one island behind each top-level folder, named and in its colour, holding every
-  note of it and of its subfolders at any depth; each subfolder is a lighter island of its own, inside its parent's, in the same
-  colour. A parent's island is one piece round all its subfolders, at any depth: they sit side by side inside it, its name
-  on top of it and each subfolder's on top of its own. The layout keeps a folder's subfolders together inside their top-level
-  island, no two subfolders of one parent overlap and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
-  «Proyectos es el papá; si tiene hijos level 1 se renderizan dentro del level 0».
-- [x] **RC-100** *(successor of RC-93)* The map shows more titles as the zoom grows, relative to the fit of «Centrar»: at the fit
-  only the few most linked notes (8; 5 on the phone) have a title, and the titles grow with the square of the zoom; the selected
-  note always has its title. Every island, at every depth, is drawn and named at any zoom, and no island's name changes or moves
-  when a note is chosen or its card opens. The phone has the same levels. Asked by the user 2026-12-10: «TechSed» and its
-  subfolders read as two unrelated blobs whose label flipped with the chosen note.
-- [x] **RC-96** Links between two top-level islands are drawn as one bundle from island to island, wider the more links it
-  carries (log scale, 9 px at most); inside an island each link keeps its own line. The chosen note's links are all drawn, across
-  islands too, and the bundles dim while a note is chosen. A point grows with the square
-  root of its links and stops at 22 (17 on the phone). Chosen by the user 2026-12-09 among five drawn options («3»), after «la forma
-  de enlazar todo» on a map where «Inicio» links to every note.
-- [x] **RC-34** The map is laid out by a force layout in the browser and kept per person, so it does not move between
-  visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
-  enters next to the notes it links to; a note moved to another folder enters again beside its new folder. A folder's island never stretches into a long arm
-  to reach a point left far away: that point gets a small island of its own (2026-12-10).
-- [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
-  never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
-- [x] **RC-99** *(successor of RC-90)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+- [x] **RC-101** *(successor of RC-92 and RC-96)* The map draws every folder as a soft rounded outline round its notes,
+  named and in its colour, and every subfolder as a lighter outline inside its parent's, at any depth. A folder with one
+  note and no subfolders draws no outline of its own: its note sits in the folder above it, and its title says enough. Each
+  outline stays compact round its notes and subfolders, and no two outlines of one level overlap. A folder with no notes
+  of its own round a single subfolder is one outline carrying both names («WORK / CLIENT»), so no name sits on another.
+  Every link between two written notes is a fine line of its own, faint between folders; the chosen and the hovered note's
+  lines stand out and the rest dim. There is no toggle, no folder
+  legend and no count bar. Asked by the user 2026-12-10: a parent outline ran across the screen as a snake and a folder of
+  one note was an empty capsule.
+- [x] **RC-102** *(successor of RC-100)* Every note has its title. Where two titles would collide, one is left out, the same
+  one every time: the best linked note of every outline is named first, then the second of every outline, and so on, so no
+  folder takes every title while another has none; a title stays inside its folder's outline. Zooming in makes room and brings the rest back. The selected note, its
+  neighbours and the note under the pointer always have their titles. Every outline's name, in small capitals at its top,
+  is drawn at any zoom and never changes or moves when a note is chosen or its card opens. The phone works the same. Asked
+  by the user 2026-12-10: on a real account only one folder's notes had titles.
+- [x] **RC-103** *(successor of RC-34)* The map is laid out in the browser by Cytoscape's fCoSE layout, every folder a
+  compound node, from a fixed seed, so the same notes give the same map on every visit. A point dragged stays where it was
+  left, kept per person, until the note moves to another folder. The wheel, a pinch and + − zoom, dragging the field pans,
+  and «Centrar» fits the whole map.
+- [x] **RC-104** *(successor of RC-99)* «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
   RC-04), a point sized by its connections and coloured by its folder. A link to a note not written yet (RC-03) draws nothing, no point and no line; once that note is written it is a point like any other. The diary's
   notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
-  characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
+  characters with «…», where there is room (RC-102); an outline is named by the last segment of its
   folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
   dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
   (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
@@ -283,6 +280,8 @@ model does not stop a second.
   leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
   ven se haga en la misma aplicacion»)
   2026-12-10: «SON SIN HACER, no tienen contenido, por qué me deberían importar».
+- [x] **RC-36** The map's data is one read: every live note's id, title, folder, connection count and link targets,
+  never a body. Over 2 000 notes it opens on the most connected 2 000 and says how many it left out.
 - [x] **RC-91** The map's search takes the keyboard: Enter picks the first match (or the highlighted one), ↑ and ↓ move the
   highlight, Escape clears the search and, with it empty, closes the card. Two fingers pinch the map to zoom on a touch screen.
 - [x] **RC-40** A note keeps secrets beside its text: a label (1 to 80 characters, one line, unique per note, and
@@ -356,9 +355,44 @@ model does not stop a second.
   answer the same 401; for a token, signature, expiry, issuer, audience and role are checked, an address off RC-27's list is
   refused, and `read_secret`, whose log names a key, still asks for one. Successor of RNC-07. (2026-12-09, the user: one
   sign-in in Nexus Desktop for every app)
+- [x] **RNC-11** A screen that waits on the server draws its shape (a skeleton) once the wait passes 200 ms, and a button
+  that calls the server shows a spinner and takes no second press until it answers. A refresh keeps the screen on view.
+  (2026-12-11, the user: every page shows that something is happening)
 
 ### Retired
 
+- [x] **RC-92** (retired 2026-12-10, successor RC-101) The map draws one island behind each top-level folder, named and in its colour, holding every
+  note of it and of its subfolders at any depth; each subfolder is a lighter island of its own, inside its parent's, in the same
+  colour. A parent's island is one piece round all its subfolders, at any depth: they sit side by side inside it, its name
+  on top of it and each subfolder's on top of its own. The layout keeps a folder's subfolders together inside their top-level
+  island, no two subfolders of one parent overlap and no two top-level islands overlap. There is no toggle, no folder legend and no count bar. Asked by the user 2026-12-09:
+  «Proyectos es el papá; si tiene hijos level 1 se renderizan dentro del level 0».
+- [x] **RC-96** (retired 2026-12-10, successor RC-101) Links between two top-level islands are drawn as one bundle from island to island, wider the more links it
+  carries (log scale, 9 px at most); inside an island each link keeps its own line. The chosen note's links are all drawn, across
+  islands too, and the bundles dim while a note is chosen. A point grows with the square
+  root of its links and stops at 22 (17 on the phone). Chosen by the user 2026-12-09 among five drawn options («3»), after «la forma
+  de enlazar todo» on a map where «Inicio» links to every note.
+- [x] **RC-100** (retired 2026-12-10, successor RC-102) The map shows more titles as the zoom grows, relative to the fit of «Centrar»: at the fit
+  only the few most linked notes (8; 5 on the phone) have a title, and the titles grow with the square of the zoom; the selected
+  note always has its title. Every island, at every depth, is drawn and named at any zoom, and no island's name changes or moves
+  when a note is chosen or its card opens. The phone has the same levels. Asked by the user 2026-12-10: «TechSed» and its
+  subfolders read as two unrelated blobs whose label flipped with the chosen note.
+- [x] **RC-34** (retired 2026-12-10, successor RC-103) The map is laid out by a force layout in the browser and kept per person, so it does not move between
+  visits; a point dragged stays where it was left; the wheel and + − zoom, «Centrar» fits the whole map. A new note
+  enters next to the notes it links to; a note moved to another folder enters again beside its new folder. A folder's island never stretches into a long arm
+  to reach a point left far away: that point gets a small island of its own (2026-12-10).
+- [x] **RC-99** (retired 2026-12-10, successor RC-104) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
+  RC-04), a point sized by its connections and coloured by its folder. A link to a note not written yet (RC-03) draws nothing, no point and no line; once that note is written it is a point like any other. The diary's
+  notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
+  characters with «…», wherever there is room (zoomed out, only the most connected); an island is named by the last segment of its
+  folder, with no count. Touching a point (or choosing it in the search) selects it: its lines and neighbours stand out, the rest
+  dims, the view pans just enough to leave it and its neighbours clear of the card, and a card says its folder, title, first lines
+  (plain words, no heading, cut at a word), each linked note as a chip (touching one selects it), when and from where it was
+  saved, and «Abrir nota». The card closes
+  with Escape, by touching the empty map or, on the phone, by the grip. «Mapa» is the screen Nodex opens on; the mark in the dock
+  leaves for Nexus and the «Nodex» at the top left leads to «Mapa». (2026-11-28: «lo que vemos en obsidian que las conexiones se
+  ven se haga en la misma aplicacion»)
+  2026-12-10: «SON SIN HACER, no tienen contenido, por qué me deberían importar».
 - [x] **RC-90** (retired 2026-12-10, successor RC-99) «Mapa» draws every live note as a point and every link between two notes as a line (RC-03,
   RC-04), a point sized by its connections and coloured by its folder, a pending link as a dashed point of its own. The diary's
   notes are drawn dimmed unless one is selected or beside the selected note. A note's title is drawn beside its point, cut at 32
@@ -518,7 +552,7 @@ Schema `nodex`, owned by migrations under `apps/nodex/db/migrations`. Every tabl
 | `note_versions` | `note_id` fk cascade, `version`, `owner_user_id`, `title`, `folder`, `body`, `saved_at`, `saved_from` | pk `(note_id, version)`. Insert only, through the save function; no UPDATE or DELETE policy. |
 | `replacements` | `owner_user_id`, `note_id` fk cascade (the new note), `replaces_id` fk cascade (the old one), `created_at` | pk `(note_id, replaces_id)`. RC-53. Select under `owner_user_id = auth.uid()`; written only by the `notes_vigencia` trigger. |
 | `topic_hints` | `owner_user_id`, `note_id` fk cascade, `other_id` fk cascade, `created_at`, `dismissed_at` null | pk `(note_id, other_id)`, `note_id <> other_id`. RC-55. Select under `owner_user_id = auth.uid()`; written by the trigger and `nodex.dismiss_hint`. |
-| `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-34. Written by the browser when the layout settles or a point is dropped; a note missing from it is placed by the layout. |
+| `map_layout` | `owner_user_id` pk, `positions jsonb` (note id → x, y), `saved_at` | RC-103. Written by the browser when a point is dropped; a note missing from it is placed by the layout. |
 | `secrets` | `id` pk, `note_id` fk cascade, `owner_user_id`, `label`, `ciphertext`, `iv`, `auth_tag` (base64), `sealed_by` (`server`/`browser`), `key_version` smallint, `created_at`, `updated_at` | RC-40, RC-45 (`browser` rows carry `key_version` 0, server ones 1 or more; a CHECK pairs them). Unique `(note_id, label)`. Select, insert, update and delete under `owner_user_id = auth.uid()`; a write also needs the person's own live note. |
 | `secret_reveals` | `id` pk, `owner_user_id`, `note_id` fk cascade, `label`, `source` (`web`/`claude`), `via` null, `revealed_at`, `outcome` (`revealed`/`revoked`), `caller_id` null, `alerted_at` null | RC-43, RC-48, RC-49. Select and insert under `owner_user_id = auth.uid()`, an insert only for a secret the person holds; no update or delete grant. `via` is set exactly when `source` is `claude`. |
 | `vault` | `owner_user_id` pk, `kdf` (`pbkdf2-sha256`), `iterations` (at least 600 000), `salt`, `verifier`, `verifier_iv`, `created_at` | RC-45. Select and insert under `owner_user_id = auth.uid()`; no update or delete grant. No passphrase, no key. |
@@ -571,7 +605,7 @@ The monorepo's, as `docs/SPEC.md` §4 lists it, plus what the user approved on 2
 |---|---|---|
 | Render Markdown (RC-59) | **react-markdown** + **remark-gfm** | Renders to React elements, never `dangerouslySetInnerHTML`, so raw HTML stays text (RNC-08); the `components` prop maps every element to a `components/ui` primitive. A `[[link]]` is a small remark plugin written here. |
 | Write a `.zip` (RC-65) | **fflate** | No dependencies, streams. `@repo/zip-guard` reads; it does not write. |
-| Force layout (RC-34) | Written here, about 150 lines, drawn on a `<canvas>` | No install. Revisit `d3-force` only if RNC-09 fails. |
+| Map layout and drawing (RC-101, RC-103) | **cytoscape** (`^3.35.1`) + **cytoscape-fcose** (`^2.2.0`) | Compound nodes for nested folders and a seeded force layout that keeps each one compact; loaded on «Mapa» alone, by a dynamic import. Replaced the layout written here on 2026-12-10, which failed on real accounts. |
 
 ### Do not install
 

@@ -27,6 +27,8 @@
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "@t3-oss/env-nextjs": "^0.13.11",
+    "cytoscape": "^3.35.1",
+    "cytoscape-fcose": "^2.2.0",
     "drizzle-orm": "^0.45.2",
     "fflate": "^0.8.3",
     "lucide-react": "^1.34.0",

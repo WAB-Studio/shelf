@@ -42,7 +42,7 @@ export function TrashActions({ id, title, leaves }: { id: string; title: string;
   return (
     <>
       <Row>
-        <Button variant="soft" disabled={pending} onClick={() => run(restore, () => setMessage(null))}>{t("restore")}</Button>
+        <Button variant="soft" disabled={pending} loading={pending && !asking} onClick={() => run(restore, () => setMessage(null))}>{t("restore")}</Button>
         <Button variant="soft" color="red" disabled={pending} onClick={() => { setMessage(null); setAsking(true); }}>{t("purge")}</Button>
       </Row>
       {message && !asking ? <Text error>{message}</Text> : null}
@@ -51,7 +51,7 @@ export function TrashActions({ id, title, leaves }: { id: string; title: string;
         <Form onSubmit={(event) => { event.preventDefault(); run(purge, () => setAsking(false)); }}>
           {message ? <Text error>{message}</Text> : null}
           <Row>
-            <Button type="submit" color="red" disabled={pending}>{t("purgeConfirm", { title })}</Button>
+            <Button type="submit" color="red" loading={pending}>{t("purgeConfirm", { title })}</Button>
             <Button type="button" variant="soft" onClick={() => setAsking(false)}>{t("cancel")}</Button>
           </Row>
         </Form>

@@ -151,7 +151,14 @@ export function SubscriptionsScreen({ subscriptions }: { subscriptions: Subscrip
       align: "end",
       cell: (row) =>
         row.status === "detected" && (
-          <Button type="button" size="2" variant="surface" color="gray" onClick={() => confirm.execute({ id: row.id })}>
+          <Button
+            type="button"
+            size="2"
+            variant="surface"
+            color="gray"
+            loading={confirm.isPending && confirm.input?.id === row.id}
+            onClick={() => confirm.execute({ id: row.id })}
+          >
             {t("act.confirm")}
           </Button>
         ),

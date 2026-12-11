@@ -21,7 +21,7 @@ ui»), B on its own (light, pills) and C (editorial).
 ## Idea
 
 - **The map is the home.** Nodex opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
-  its folder an island behind it. Behind the map, a static sky: on dark a sparse star field at three brightnesses with a
+  its folder an outline round it. Behind the map, a static sky: on dark a sparse star field at three brightnesses with a
   faint vignette, on light a day star chart (declination arcs, hour lines, a graduated rim and a few constellations in a darker tint of the misty ground, the points darkened to stand out). Asked by the
   user 2026-12-10; it stays quieter than the notes, islands and titles.
 - **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
@@ -82,31 +82,35 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
     colour, the title (serif 26), the first lines in plain words (no heading, cut at a word with «…»), each linked note
     as a one-line chip that selects it (long titles end in «…»), «Guardada hace… · desde…», «Abrir nota». No figures: the chips
     say it. Choosing a note pans the map just enough that it and its neighbours sit clear of the card;
-  - no bar at the bottom: no toggles, no legend, no counts. The islands name the folders. Asked by the user 2026-12-09:
+  - no bar at the bottom: no toggles, no legend, no counts. The outlines name the folders. Asked by the user 2026-12-09:
     «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
-- **Lines** (RC-96). Inside an island: soft curves (a quadratic with a slight bend), 1 px in the map line (`--cb-map-line`). Between two top-level islands:
-  one bundle from centre to centre, the map line at 35 % (15 % while a note is chosen), 1.5 px plus 1.6 per doubling of its links, 9 px
-  at most. The selected note's lines, across islands too, 2 px in the accent. A link to a note not written yet draws nothing: no point, no line (RC-99). The canvas reads its inks off the page's tokens and
-  repaints when the theme changes; on the light theme the island names are drawn in body ink, not the folder pastel.
-- **Islands** (always drawn; nested by folder, see **Levels**): a rounded blob behind each top-level folder's points, its subfolders' included, the smoothed hull of the points
-  and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
-  in capitals, only the folder's last segment and no count («EDNET»), sits just above the blob's top, never outside the free area
-  and at the first spot that hides no point and no other label. A label never shapes a blob. A note's title (32 characters at most, then «…»)
-  goes to the right of its point, else to the left, below, above or diagonally, and is left out when none is free; zoomed out
-  only the 8 most connected try for one; the most linked notes' titles are bold.
-  (Decided by the user 2026-11-29: «me gusta la 5 pero como se separa en obsidian».)
-- **Levels.** A subfolder's island sits inside its parent's, the same colour, filled at 7 % and outlined 1 px at 38 %. A parent's
-  island is one piece round all its subfolders, which sit side by side inside it, at any depth: each level out reaches a band
-  further, so every name has room above its own island. Every island and its name are drawn at any zoom, parents named first;
-  a name depends on the points alone and never changes or moves when a note is chosen or the card opens (RC-100). At the fit
-  8 titles (5 on the phone); the titles allowed grow with the square of the zoom, and the selected note always has its title.
-- **Layout.** Points are placed by a force layout run in the browser, folder by folder, a folder's subfolders packed together inside it, with air as in Obsidian: long
-  links, points pushing each other well apart, and the islands packed with clear empty space between them so none
-  meet. A link across folders places a new note (at its folder's edge nearest) or a new folder next to what it links
-  to, and never drags a folder into another. The result is kept per person so the map does not move between visits.
-  Drag a point to move it; zoom with the wheel and the + − buttons; «Centrar» fits the whole map.
+- **Lines** (RC-101). Every link between two written notes is its own straight line, 1 px in the map line (`--cb-map-line`):
+  at 80 % inside a folder, at 12 % across folders. The chosen and the hovered note's lines go to 2 px in the accent; while a
+  note is chosen the others drop to 20 % (4 % across folders). A link to a note not written yet
+  draws nothing: no point, no line (RC-104). The map reads its inks off the page's tokens and takes the new ones when the theme
+  changes; on the light theme the outline names are drawn in body ink (`--cb-map-island`), not the folder pastel.
+- **Outlines** (RC-101): a soft, rounded blob round each folder's points, their titles and its subfolders' blobs, traced
+  along rays from its middle to the last padded member each ray crosses and rounded with its neighbouring rays, drawn under
+  the points (Cytoscape's compound nodes only hold the room), filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. A subfolder's outline sits inside its parent's, the same
+  colour, filled at 7 % and outlined 1 px at 38 %, at any depth. A folder with one note and no subfolders has no outline: the
+  note sits in the folder above. A folder with no notes of its own round a single subfolder is one blob named with both
+  («WORK / CLIENT»). Its name in small capitals (600, 11 px, spaced 1.5 px), only the folder's last segment and no
+  count («EDNET»), sits centred just above the blob at any zoom; it depends on the outline alone and never changes or
+  moves when a note is chosen or the card opens.
+- **Titles** (RC-102): every note's title (32 characters at most, then «…»), 13 px, shrinking to 10 px zoomed out, in body ink,
+  inside its folder's blob; the selected note's
+  15/600 and, with its neighbours' and the hovered note's, in the ink. A title goes to the right of its point, else left, below
+  or above, and is left out where it would cover a point, a name, the card or another title. They claim room in turns, the best
+  linked note of every outline first, then the second of each, so zoomed out every folder keeps some titles; zooming in brings
+  the rest back. The selected note, its neighbours and the hovered note are always named.
+- **Layout** (RC-103). Cytoscape's fCoSE places the points in the browser, every folder a compound so each outline stays
+  compact and its subfolders packed inside it, the notes loose within it, not in rows; a link across folders pulls only gently, so it never drags one outline into
+  another. Then sibling folders slide in toward their middle until they almost touch, so a parent wraps its subfolders
+  snugly. It runs from a fixed seed: the same notes give the same map. Drag a point to move it (it is kept per person); drag
+  the field to pan; zoom with the wheel, a pinch and the + − buttons; «Centrar» fits the whole map. Cytoscape loads with «Mapa»
+  alone.
 
 ## Nota (desktop)
 
@@ -133,7 +137,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
 
 ## Teléfono (under 700)
 
-- «Mapa» full screen with its islands and search at the top; the same levels of detail as the desktop (every island named, 5 titles at the fit).
+- «Mapa» full screen with its outlines and search at the top; titles and names as on the desktop (RC-102).
 - Touching a point raises a sheet over the map: folder, title, the linked notes as a row of chips, «Abrir nota». Its grip closes it
   (a tap or a drag down). Two fingers pinch to zoom.
 - A floating bottom bar: Hoy, Notas, Cambios, Mapa, Conexiones, each with its label (the brand for Nexus is in the desktop's header alone); the current one filled in the accent.

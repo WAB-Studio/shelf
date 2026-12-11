@@ -319,3 +319,4 @@ export function CodeBlock({ row, children }: { row?: boolean; children: ReactNod
 export function Code({ children }: { children: ReactNode }) {
   return <pre className={styles.code}>{children}</pre>;
 }
+export { NarrowSkeleton, PeriodSkeleton } from "./skeletons";

@@ -1,4 +1,4 @@
-// RC-99, RC-36: the map's nodes and edges, built from one read of the notes. Pure.
+// RC-104, RC-36: the map's nodes and edges, built from one read of the notes. Pure.
 export const MAP_CAP = 2000;
 
 export type NoteRow = {
@@ -75,9 +75,3 @@ export function buildGraph(rows: NoteRow[], cap = MAP_CAP): Graph {
   return { ...connect(kept), leftOut: rows.length - cap };
 }
 
-/** The notes per folder, for the legend. */
-export function folderCounts(nodes: MapNode[]): { folder: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const node of nodes) counts.set(node.folder, (counts.get(node.folder) ?? 0) + 1);
-  return [...counts].map(([folder, count]) => ({ folder, count })).sort((a, b) => a.folder.localeCompare(b.folder));
-}
