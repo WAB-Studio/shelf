@@ -498,6 +498,10 @@ a.brand:hover {
   outline-offset: 2px;
 }
 
+.dockEnd {
+  display: none;
+}
+
 @media (min-width: 700px) {
   .dock {
     left: 0;
@@ -521,6 +525,15 @@ a.brand:hover {
 
   .dockBrand {
     display: flex;
+  }
+
+  .dockEnd {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .phoneOnly {
+    display: none;
   }
 
   .dockLink {

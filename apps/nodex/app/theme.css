@@ -1,5 +1,5 @@
 /* docs/nodex/DESIGN.md «Colour»: the misty notebook. Dark is the default; `.light` on <html> (set before paint from the
-   system's choice, app/layout.tsx) swaps every token. Screens read these and nothing else. */
+   person's «Tema» or the system's, lib/theme.ts) swaps every token. Screens read these and nothing else. */
 :root {
   color-scheme: dark;
   --cb-field: #131a21;

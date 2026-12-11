@@ -12,6 +12,12 @@
     "changes": "Cambios",
     "connections": "Conexiones"
   },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
   "signIn": {
     "title": "Entrar",
     "intro": "Te mandamos un código de seis dígitos al correo.",

@@ -26,8 +26,9 @@ ui»), B on its own (light, pills) and C (editorial).
   user 2026-12-10; it stays quieter than the notes, islands and titles.
 - **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
   to it. Decided by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que nadie usa».
-- **Dark and light.** The page follows the system: a script in `app/layout.tsx` puts `dark` or `light` on `<html>`
-  before the first paint and again when the system changes; `app/theme.css` holds both token sets and Radix inherits the class.
+- **Dark and light.** The page follows «Tema» (RC-98), the system by default: a script from `lib/theme.ts` puts `dark` or
+  `light` on `<html>` before the first paint and again on a choice or a change of the system; `app/theme.css` holds both
+  token sets and Radix inherits the class.
 - **Desktop and phone are drawn apart.** Neither is the other stretched.
 
 ## Colour
@@ -68,7 +69,8 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
 
 - 64 px across the top on the header ground with a hairline under it: the mark and «Nodex» (serif 16/600, a link out to
   Nexus), then the sections as text pills 34 tall: Hoy, Notas, Cambios, Mapa, Conexiones. The current one is filled in the
-  accent. It replaces the side dock; the screens start 40 px under it.
+  accent. At the right end, «Tema»: a ghost icon (monitor, sun or moon, the chosen one) opening Sistema, Claro, Oscuro; on
+  the phone it sits in «Conexiones»' header. It replaces the side dock; the screens start 40 px under it.
 
 ## Mapa (desktop, from 1100)
 
@@ -88,7 +90,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
 - **Lines** (RC-96). Inside an island: soft curves (a quadratic with a slight bend), 1 px in the map line (`--cb-map-line`). Between two top-level islands:
   one bundle from centre to centre, the map line at 35 % (15 % while a note is chosen), 1.5 px plus 1.6 per doubling of its links, 9 px
   at most. The selected note's lines, across islands too, 2 px in the accent; a line to a pending link dashed amber. The canvas reads its inks off the page's tokens and
-  repaints when the system theme changes; on the light theme the island names are drawn in body ink, not the folder pastel.
+  repaints when the theme changes; on the light theme the island names are drawn in body ink, not the folder pastel.
 - **Islands** (always drawn; nested by folder, see **Levels**): a rounded blob behind each top-level folder's points, its subfolders' included, the smoothed hull of the points
   and the titles beside them with padding, filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. Its name
   in capitals, only the folder's last segment and no count («EDNET»), sits just above the blob's top, never outside the free area

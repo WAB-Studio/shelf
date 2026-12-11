@@ -186,13 +186,12 @@ export function MapCanvas(props: MapCanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.selectedId]);
 
-  // The system's light or dark flips the class on <html> (app/layout.tsx) first; the map then repaints in the new inks.
+  // A chosen theme or the system's flips the class on <html> (lib/theme.ts); the map then repaints in the new inks.
   useEffect(() => {
-    const scheme = matchMedia("(prefers-color-scheme: light)");
-    scheme.addEventListener("change", draw);
-    return () => scheme.removeEventListener("change", draw);
+    const watch = new MutationObserver(draw);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
     // `draw` reads only refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useSized(ref, () => {
