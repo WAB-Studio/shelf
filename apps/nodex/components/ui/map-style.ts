@@ -1,4 +1,4 @@
-import type { NodeSingular, StylesheetJson } from "cytoscape";
+import type { Css, NodeSingular, StylesheetJson } from "cytoscape";
 
 import { folderColour } from "./theme";
 
@@ -67,6 +67,9 @@ export function mapStyle(ink: Ink, compact: boolean): StylesheetJson {
         "text-halign": "center",
       },
     },
+    // Cytoscape draws a dark disc where the field is pressed, to show a pan began; the map moves under the pointer instead.
+    // Its types mark every core property required, so the one set here is cast.
+    { selector: "core", style: { "active-bg-opacity": 0 } as Css.Core },
     // Cytoscape darkens a pressed note or line; the map marks a choice its own way.
     { selector: "node.note:active, edge:active", style: { "overlay-opacity": 0 } },
     { selector: "edge", style: { "curve-style": "haystack", "haystack-radius": 0, width: 1, "line-color": ink.line, opacity: 0.8 } },
