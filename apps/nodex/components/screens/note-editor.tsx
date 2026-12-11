@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { saveExisting, type Current } from "@/app/actions/notes";
 import { Bar, Button, Compare, MonoField, Panel, Row, Segmented, Stack, Text, Unsaved, Version } from "@/components/ui";
+import { clearDraft, noteDraft, noteDraftBody, readDraft, subscribeNothing, writeDraft } from "@/lib/drafts";
 import { agoUnit } from "@/lib/notes/ago";
 import { failureOf, saveSchema, type NoteFailure } from "@/lib/notes/schema";
 import { MarkdownBody, type KnownEntries } from "./markdown-body";
@@ -38,11 +39,26 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
   const field = useRef<HTMLTextAreaElement>(null);
   const [editing, setEditing] = useState(startEditing);
   const [preview, setPreview] = useState(false);
-  const [text, setText] = useState(note.body);
+  // A reload while editing reopens the editor (`?editar=1`) on the text typed so far, unless the note moved on since.
+  const draftKey = `note.${note.id}`;
+  const stored = useSyncExternalStore(subscribeNothing, () => readDraft(draftKey), () => null);
+  const restored = useMemo(() => noteDraftBody(stored, note.version), [stored, note.version]);
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed ?? restored ?? note.body;
   const [problem, setProblem] = useState<{ message: string; secret: boolean } | null>(null);
   const [conflict, setConflict] = useState<Current | null>(null);
   const [pending, startTransition] = useTransition();
   const dirty = editing && text !== note.body;
+
+  function setText(value: string) {
+    setTyped(value);
+    writeDraft(draftKey, noteDraft(note.version, value));
+  }
+
+  function dropText() {
+    setTyped(null);
+    clearDraft(draftKey);
+  }
 
   function refuse(message: string, failure?: NoteFailure) {
     const secret = failure?.kind !== undefined && failure.field === "body";
@@ -72,6 +88,7 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
       try {
         const result = await saveExisting(input);
         if (result.ok) {
+          clearDraft(draftKey);
           setProblem(null);
           setConflict(null);
           setEditing(false);
@@ -91,7 +108,7 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
 
   function cancel() {
     if (dirty && !window.confirm(t("leave"))) return;
-    setText(note.body);
+    dropText();
     setProblem(null);
     setConflict(null);
     setEditing(false);
@@ -121,6 +138,8 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
       if (!window.confirm(t("leave"))) {
         event.preventDefault();
         event.stopPropagation();
+      } else {
+        clearDraft(draftKey);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -131,21 +150,28 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [editing, t]);
+  }, [editing, t, draftKey]);
 
   // «Usar la de ahora»: drops this edit and reads what is saved.
   function takeTheirs() {
+    clearDraft(draftKey);
     setConflict(null);
     setEditing(false);
     router.replace(`/notas/${note.id}`);
     router.refresh();
   }
 
+  // The address says «editing» too, so a reload comes back to the editor rather than to the read view.
+  function startEdit() {
+    setEditing(true);
+    window.history.replaceState(null, "", `/notas/${note.id}?editar=1`);
+  }
+
   if (!editing) {
     return (
       <>
         <Bar start={chip}>
-          <Button onClick={() => setEditing(true)}>{t("edit")}</Button>
+          <Button onClick={startEdit}>{t("edit")}</Button>
           {menu}
         </Bar>
         {intro}
