@@ -55,6 +55,7 @@ import type { AwaitingCounterpartyRow } from "@/db/queries/transactions";
 import { categoryNamesById } from "@/lib/fund/category-names";
 import { deliveryCurrency } from "@/lib/fund/glance";
 import { proposedCategoryId } from "@/lib/fund/category-scope";
+import { jsonTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 function categoryInfo(
@@ -103,8 +104,12 @@ export function InboxScreen({
 
   // The row a menu targeted; both dialogs are mounted once for the whole page,
   // as the ledger does for its own edit and delete (RF-24).
-  const [reviewId, setReviewId] = useState<string | null>(null);
-  const [numberDraft, setNumberDraft] = useState<RecipientDraft | null>(null);
+  const [reviewId, setReviewId] = useDraftTarget<string>(
+    "inbox-review",
+    null,
+    { save: (id) => id, load: (id) => (deliveries.some((one) => one.id === id) ? id : null) },
+  );
+  const [numberDraft, setNumberDraft] = useDraftTarget("inbox-recipient", null, jsonTarget<RecipientDraft>());
   const [rejectId, setRejectId] = useState<string | null>(null);
   const silenceShape = useRef(false);
   // What the person set on each card (a category, whom it was for), and which ready ones they chose to record
@@ -439,6 +444,7 @@ export function InboxScreen({
               deliveryId={reviewing.id}
               defaults={movementDefaults(reviewing, options, choiceOf(reviewing.id))}
               dateBeforeOpening={reviewing.beforeOpening}
+              keepAs="inbox-review"
               onSaved={() => toast.success(t("acceptedToast"))}
               onDone={() => setReviewId(null)}
             />
@@ -448,6 +454,7 @@ export function InboxScreen({
 
       <RecipientFormDialog
         draft={numberDraft}
+        keepAs="inbox-recipient"
         options={options}
         onOpenChange={(open) => !open && setNumberDraft(null)}
       />

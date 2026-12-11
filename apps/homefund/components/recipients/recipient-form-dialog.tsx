@@ -23,6 +23,7 @@ import {
   TextField,
 } from "@/components/ui";
 import type { TransactionFormOptions } from "@/db/queries/transaction-form";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import {
   RECIPIENT_KINDS,
@@ -51,8 +52,11 @@ export function RecipientFormDialog({
   draft,
   options,
   onOpenChange,
+  keepAs,
 }: {
   draft: RecipientDraft | null;
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   options: RecipientOptions;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -63,7 +67,7 @@ export function RecipientFormDialog({
       <Dialog.Content>
         <Dialog.Title>{t(draft?.id ? "editTitle" : "addTitle")}</Dialog.Title>
         {/* Closing unmounts the content, so the form is born with fresh defaults. */}
-        {draft && <RecipientForm key={draft.id ?? "create"} draft={draft} options={options} onOpenChange={onOpenChange} />}
+        {draft && <RecipientForm key={draft.id ?? "create"} draft={draft} options={options} onOpenChange={onOpenChange} keepAs={keepAs} />}
       </Dialog.Content>
     </Dialog.Root>
   );
@@ -73,8 +77,10 @@ function RecipientForm({
   draft,
   options,
   onOpenChange,
+  keepAs,
 }: {
   draft: RecipientDraft;
+  keepAs?: string;
   options: RecipientOptions;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -83,9 +89,10 @@ function RecipientForm({
   const tKey = useTranslations();
   const isEdit = !!draft.id;
 
+  const kept = useFormDraft<RecipientFormValues>(keepAs);
   const form = useForm<RecipientFormValues>({
     resolver: zodResolver(saveRecipientSchema) as unknown as Resolver<RecipientFormValues>,
-    defaultValues: {
+    defaultValues: kept?.values ?? {
       id: draft.id ?? undefined,
       identifier: draft.identifier ?? "",
       name: draft.name ?? "",
@@ -94,6 +101,7 @@ function RecipientForm({
       categoryId: draft.categoryId ?? null,
     },
   });
+  useKeepFormDraft(keepAs, form);
   const kind = useWatch({ control: form.control, name: "kind" });
   // A person's account is their «Me debe»: only a receivable one can be that, so no other account is offered.
   const accountChoices =

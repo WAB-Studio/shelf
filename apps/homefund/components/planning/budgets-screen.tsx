@@ -42,6 +42,7 @@ import type { CurrencyCode } from "@/lib/currency";
 import type { Locale } from "@/lib/locales";
 import { budgetPercent, budgetTotals } from "@/lib/fund/glance";
 import { useMoneyText } from "@/lib/use-privacy";
+import { rowTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 const PERIOD_KEY = { weekly: "periodWeekly", monthly: "periodMonthly", yearly: "periodYearly" } as const;
@@ -88,9 +89,7 @@ export function BudgetsScreen({
   const onActionError = useActionErrorToast();
 
   // "new" and a row share one dialog instance; its own key resets the form.
-  const [formTarget, setFormTarget] = useState<BudgetStatus | "new" | null>(
-    null,
-  );
+  const [formTarget, setFormTarget] = useDraftTarget("budget-form", null, rowTarget(budgets));
   const [rowAction, setRowAction] = useState<RowAction | null>(null);
 
   const archiveState = useAction(archiveBudgetAction, {
@@ -305,6 +304,7 @@ export function BudgetsScreen({
       </Box>
 
       <BudgetFormDialog
+        keepAs="budget-form"
         open={formTarget !== null}
         onOpenChange={(open) => {
           if (!open) setFormTarget(null);

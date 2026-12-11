@@ -43,6 +43,7 @@ import {
 } from "@/lib/transactions/transfer-words";
 import { deriveRate } from "@/lib/money";
 import { foreignSettlementCurrency } from "@/lib/validation/transaction";
+import { useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { accountNamesById, touchesForeignAccount } from "@/lib/fund/account-names";
 import { categoryNamesById, categoryPathsById } from "@/lib/fund/category-names";
@@ -95,7 +96,12 @@ export function MovementDetail({
   const router = useRouter();
   const onActionError = useActionErrorToast();
 
-  const [editOpen, setEditOpen] = useState(false);
+  const [editing, setEditing] = useDraftTarget<string>(
+    "movement-detail",
+    null,
+    { save: (id) => id, load: (id) => (id === movement.id ? id : null) },
+  );
+  const editOpen = editing !== null;
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const remove = useAction(deleteTransactionAction, {
@@ -579,7 +585,7 @@ export function MovementDetail({
               grow
               variant={isUnreviewedGenerated ? "soft" : undefined}
               color={isUnreviewedGenerated ? "gray" : undefined}
-              onClick={() => setEditOpen(true)}
+              onClick={() => setEditing(movement.id)}
             >
               <PencilIcon size={15} />
               {t("edit")}
@@ -593,7 +599,7 @@ export function MovementDetail({
         </Flex>
       </Flex>
 
-      <Dialog.Root open={editOpen} onOpenChange={setEditOpen}>
+      <Dialog.Root open={editOpen} onOpenChange={(open) => setEditing(open ? movement.id : null)}>
         <Dialog.Content maxWidth={movementFormDialogWidth}>
           {/* The form carries its own heading; the title stays for the a11y tree. */}
           <VisuallyHidden>
@@ -607,7 +613,8 @@ export function MovementDetail({
               movement={movement}
               causedByTransactionId={cause?.id ?? null}
               causeOptions={cause ? [cause] : []}
-              onDone={() => setEditOpen(false)}
+              keepAs="movement-detail"
+              onDone={() => setEditing(null)}
             />
           )}
         </Dialog.Content>

@@ -46,6 +46,7 @@ import type { AccountPendingSettlement } from "@/db/queries/debt-statements";
 import type { OwedCurrency } from "@/lib/owed-to-me";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { freePartToShow } from "@/lib/account-detail";
+import { rowTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { BASE_CURRENCY, type CurrencyCode } from "@/lib/currency";
 import type { ACCOUNT_SUBTYPES } from "@/lib/validation/account";
@@ -145,9 +146,7 @@ export function AccountsScreen({
   // "new" and a row share one dialog instance; its own key resets the form. A
   // named class opens it on arrival, so the tile that asked for it lands on the
   // form rather than on the list.
-  const [formTarget, setFormTarget] = useState<AccountRow | "new" | null>(
-    newSubtype ? "new" : null,
-  );
+  const [formTarget, setFormTarget] = useDraftTarget("account-form", newSubtype ? "new" : null, rowTarget(accounts));
   const [reconcileTarget, setReconcileTarget] = useState<AccountRow | null>(null);
   const [limitTarget, setLimitTarget] = useState<AccountRow | null>(null);
   const [rowAction, setRowAction] = useState<RowAction | null>(null);
@@ -552,6 +551,7 @@ export function AccountsScreen({
       {!archived && <OwedToMeSection owed={owed} />}
 
       <AccountFormDialog
+        keepAs="account-form"
         hasGroup={groupName !== null}
         open={formTarget !== null}
         onOpenChange={(open) => {

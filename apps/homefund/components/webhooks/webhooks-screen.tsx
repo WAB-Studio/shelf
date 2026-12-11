@@ -41,6 +41,7 @@ import type { AlertChannel } from "@/lib/alert-channels";
 import { credentialBadge, type CredentialBadge, type CredentialKind } from "@/lib/validation/webhook";
 import { scopedCategoryName } from "@/lib/fund/category-names";
 import { TIME_ZONE } from "@/lib/locales";
+import { useKeptFold } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 type ConnectionId = "bank-emails" | "android" | "iphone" | "widget" | "claude" | "alert-channels";
@@ -106,11 +107,11 @@ export function WebhooksScreen({
 
   // The kind the dialog opens on; null keeps it closed.
   const [issuing, setIssuing] = useState<CredentialKind | null>(null);
-  const [showRevoked, setShowRevoked] = useState(false);
+  const [showRevoked, setShowRevoked] = useKeptFold("connections.revoked");
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null);
   // The connection whose setup is open; null keeps every dialog closed.
   const [setup, setSetup] = useState<ConnectionId | null>(null);
-  const [showCredentials, setShowCredentials] = useState(false);
+  const [showCredentials, setShowCredentials] = useKeptFold("connections.credentials");
 
   const onActionError = useActionErrorToast();
 
@@ -166,7 +167,7 @@ export function WebhooksScreen({
         type="button"
         variant="ghost"
         color="gray"
-        onClick={() => setShowRevoked((shown) => !shown)}
+        onClick={() => setShowRevoked(!showRevoked)}
       >
         {t(showRevoked ? "hideRevoked" : "showRevoked", { count: revokedCount })}
       </Button>
@@ -407,7 +408,7 @@ export function WebhooksScreen({
             {t("connections.credentialsLine", { count: activeCount })}
           </Text>
         </Flex>
-        <Button type="button" variant="ghost" color="gray" onClick={() => setShowCredentials((shown) => !shown)}>
+        <Button type="button" variant="ghost" color="gray" onClick={() => setShowCredentials(!showCredentials)}>
           {t(showCredentials ? "connections.hide" : "connections.show")}
         </Button>
       </Flex>

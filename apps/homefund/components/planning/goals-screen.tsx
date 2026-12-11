@@ -46,6 +46,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { civilDateToDate, todayInBogota } from "@/lib/dates";
 import { goalPastDue } from "@/lib/fund/glance";
 import { useMoneyText } from "@/lib/use-privacy";
+import { rowTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 const PAGE_SIZE = 10;
@@ -101,9 +102,7 @@ export function GoalsScreen({
   const locale = useLocale();
 
   // "new" and a row share one dialog instance; its own key resets the form.
-  const [formTarget, setFormTarget] = useState<GoalProgress | "new" | null>(
-    null,
-  );
+  const [formTarget, setFormTarget] = useDraftTarget("goal-form", null, rowTarget(goals));
   const [contributeTarget, setContributeTarget] = useState<GoalProgress | null>(
     null,
   );
@@ -281,6 +280,7 @@ export function GoalsScreen({
       </Box>
 
       <GoalFormDialog
+        keepAs="goal-form"
         open={formTarget !== null}
         onOpenChange={(open) => {
           if (!open) setFormTarget(null);

@@ -47,10 +47,13 @@ import { useRouter } from "@/i18n/navigation";
 import type { CurrencyCode } from "@/lib/currency";
 import { civilDateToDate, todayInBogota } from "@/lib/dates";
 import { dateAfterSkip, previewOf, upcomingItems, type UpcomingItem } from "@/lib/fund/upcoming";
+import { useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { useMoneyText } from "@/lib/use-privacy";
 
 type Removal = { payment: PlannedPaymentRow } | { rule: RecurringRuleRow };
+// What the form dialog opens for: a new one, or the payment or rule it edits.
+type UpcomingTarget = Removal | "new";
 
 // One line of the list, whatever it is: the table and the phone's list both read it.
 type Line = {
@@ -117,9 +120,15 @@ export function UpcomingScreen({
   const router = useRouter();
 
   // "new" and a row share one dialog instance; its own key resets the form.
-  const [formTarget, setFormTarget] = useState<
-    { payment: PlannedPaymentRow } | { rule: RecurringRuleRow } | "new" | null
-  >(null);
+  const [formTarget, setFormTarget] = useDraftTarget<UpcomingTarget>("upcoming-form", null, {
+    save: (target) => (target === "new" ? "new" : "payment" in target ? `payment:${target.payment.id}` : `rule:${target.rule.id}`),
+    load: (saved) => {
+      if (saved === "new") return "new";
+      const payment = payments.find((row) => `payment:${row.id}` === saved);
+      const rule = rules.find((row) => `rule:${row.id}` === saved);
+      return payment ? { payment } : rule ? { rule } : null;
+    },
+  });
   const [settleTarget, setSettleTarget] = useState<PlannedPaymentRow | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PlannedPaymentRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Removal | null>(null);
@@ -502,6 +511,7 @@ export function UpcomingScreen({
       )}
 
       <UpcomingFormDialog
+        keepAs="upcoming-form"
         open={formTarget !== null}
         onOpenChange={(open) => {
           if (!open) setFormTarget(null);

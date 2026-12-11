@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Flex, Heading, Panel, PanelBlock, Separator } from "@/components/ui";
 import type { MonthReview } from "@/db/queries/month-review";
 import type { FixItem } from "@/lib/fund/home-lines";
 import { civilDateToDate } from "@/lib/dates";
+import { useKeptFold } from "@/lib/kept-ui";
 
 import { FixLines } from "./fix-lines";
 import { MonthReviewRow } from "./month-review-row";
@@ -46,7 +47,7 @@ export function MonthStandouts({
 }) {
   const t = useTranslations("review");
   const format = useFormatter();
-  const [showReviewed, setShowReviewed] = useState(false);
+  const [showReviewed, setShowReviewed] = useKeptFold("review.reviewed");
   const monthName = format.dateTime(civilDateToDate(`${month}-01`), { month: "long" });
   const pending = review.items.filter((item) => !item.reviewed);
   const reviewed = review.items.filter((item) => item.reviewed);
@@ -65,7 +66,7 @@ export function MonthStandouts({
 
         {reviewed.length > 0 && (
           <Flex direction="column" gap="2">
-            <Button variant="ghost" aria-expanded={showReviewed} onClick={() => setShowReviewed((open) => !open)}>
+            <Button variant="ghost" aria-expanded={showReviewed} onClick={() => setShowReviewed(!showReviewed)}>
               {t("reviewed", { count: reviewed.length })}
             </Button>
             {showReviewed && <ReviewList items={reviewed} creatorNames={creatorNames} />}

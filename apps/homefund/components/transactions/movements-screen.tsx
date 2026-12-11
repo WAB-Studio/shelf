@@ -75,6 +75,7 @@ import {
 import { accountNamesById, touchesForeignAccount } from "@/lib/fund/account-names";
 import { categoryNamesById } from "@/lib/fund/category-names";
 import { dayNet } from "@/lib/fund/glance";
+import { useDraftTarget, useKeptFold } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { HOUSEHOLD_MAKER, MOVEMENT_SEARCH_MAX, NO_PERSON } from "@/lib/validation/transaction";
 
@@ -135,10 +136,14 @@ export function MovementsScreen({
   const tagLabels = options.labels.filter((label) => label.kind === "tag");
   const personLabels = options.labels.filter((label) => label.kind === "person");
 
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useKeptFold("movements.filters");
   // The row a menu opened a dialog over; the ledger holds it, so both dialogs
   // are mounted once for the whole page (RF-24).
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useDraftTarget<string>(
+    "movement-edit",
+    null,
+    { save: (id) => id, load: (id) => (rows.some((row) => row.id === id) ? id : null) },
+  );
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const confirm = useAction(markMovementReviewedAction, {
@@ -455,7 +460,7 @@ export function MovementsScreen({
                 size="3"
                 aria-label={t("filtersLabel")}
                 aria-expanded={showFilters}
-                onClick={() => setShowFilters((open) => !open)}
+                onClick={() => setShowFilters(!showFilters)}
               >
                 <SlidersHorizontal size={18} />
               </IconButton>
@@ -854,6 +859,7 @@ export function MovementsScreen({
               movement={editing}
               causedByTransactionId={editing.causedByTransactionId}
               causeOptions={editingCauseOptions}
+              keepAs="movement-edit"
               onDone={() => setEditingId(null)}
             />
           )}

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 import { createMemberSchema, updateMemberSchema } from "@/lib/validation/member";
+import { useFormDraft, useKeepFormDraft } from "@/lib/kept-ui";
 
 type FormValues = { memberId?: string; name: string; email?: string };
 
@@ -48,7 +49,10 @@ export function MemberFormDialog({
   onOpenChange,
   member,
   withEmail = true,
+  keepAs,
 }: {
+  // Where the typing waits out a reload (`useDraftTarget`); absent, nothing is kept.
+  keepAs?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   member?: Member;
@@ -64,6 +68,7 @@ export function MemberFormDialog({
           {/* Closing unmounts the content, and the key remounts on a change of
               subject, so the form below is always born with fresh defaults. */}
           <MemberForm
+          keepAs={keepAs}
             key={member?.id ?? "create"}
             member={member}
             withEmail={withEmail}
@@ -79,7 +84,9 @@ function MemberForm({
   member,
   withEmail,
   onOpenChange,
+  keepAs,
 }: {
+  keepAs?: string;
   member?: Member;
   withEmail: boolean;
   onOpenChange: (open: boolean) => void;
@@ -90,12 +97,16 @@ function MemberForm({
   const isEdit = !!member;
   const schema = member ? updateMemberSchema : createMemberSchema;
 
+  const kept = useFormDraft<FormValues>(keepAs);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
-    defaultValues: member
+    defaultValues: kept
+      ? kept.values
+      : member
       ? { memberId: member.id, name: member.name, email: "" }
       : { name: "", email: "" },
   });
+  useKeepFormDraft(keepAs, form);
 
   function onActionSuccess() {
     toast.success(t(isEdit ? "updated" : "created"));

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { sendSignInCode, verifySignInCode, type SendCodeResult, type VerifyCodeResult } from "@/app/actions/sign-in";
 import { Button, Field, Form, Stack, Text } from "@/components/ui";
+import { dropSignIn, keepSignIn, pendingSignIn, subscribeNothing } from "@/lib/drafts";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/email";
 
 export type Failure = Extract<SendCodeResult, { ok: false }>["error"] | VerifyCodeResult["error"] | "linkInvalid";
@@ -12,9 +13,13 @@ export type Failure = Extract<SendCodeResult, { ok: false }>["error"] | VerifyCo
 // RC-27: an address, then the six digits it was sent.
 export function SignInForm({ initialFailure, next }: { initialFailure: Failure | null; next: string | null }) {
   const t = useTranslations("signIn");
-  const [email, setEmail] = useState("");
+  // A reload after the send opens on the code step; the server cannot know, so it draws the address step.
+  const sentTo = useSyncExternalStore(subscribeNothing, pendingSignIn, () => null);
+  const [typedEmail, setEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sentHere, setSent] = useState<boolean | null>(null);
+  const email = typedEmail ?? sentTo ?? "";
+  const sent = sentHere ?? sentTo !== null;
   const [failure, setFailure] = useState<Failure | null>(initialFailure);
   const [pending, startTransition] = useTransition();
 
@@ -28,7 +33,10 @@ export function SignInForm({ initialFailure, next }: { initialFailure: Failure |
       try {
         const result = await sendSignInCode(email, next);
         setFailure(result.ok ? null : result.error);
-        if (result.ok) setSent(true);
+        if (result.ok) {
+          keepSignIn(email);
+          setSent(true);
+        }
       } catch {
         setFailure("sendFailed");
       }
@@ -41,18 +49,28 @@ export function SignInForm({ initialFailure, next }: { initialFailure: Failure |
       setFailure("codeInvalid");
       return;
     }
+    // A success redirects and may never resolve: the kept address goes first, held in state meanwhile, and comes back
+    // on a refusal.
+    setEmail(email);
+    setSent(true);
+    dropSignIn();
     startTransition(async () => {
       try {
-        // A success redirects and resolves to nothing.
         const result = await verifySignInCode(email, code, next);
-        if (result) setFailure(result.error);
+        if (result) {
+          keepSignIn(email);
+          setFailure(result.error);
+        }
       } catch {
+        keepSignIn(email);
         setFailure("codeInvalid");
       }
     });
   }
 
   function changeAddress() {
+    setEmail(email);
+    dropSignIn();
     setSent(false);
     setCode("");
     setFailure(null);

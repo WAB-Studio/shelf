@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, createElement, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 import type { CurrencyCode } from "@/lib/currency";
 import type { Locale } from "@/lib/locales";
@@ -13,14 +13,18 @@ import {
   writeStoredHidden,
 } from "@/lib/privacy";
 
-// The server and the hydration pass both draw visible; the stored choice lands
-// right after mount, so no markup differs between the two.
-function getServerSnapshot(): boolean {
-  return false;
+// What the server read from the request's cookie. The server and the hydration pass
+// both draw from it, so a hidden choice is masked from the first paint. With no
+// provider above, nothing is known, and the figures start masked.
+const ServerHidden = createContext(true);
+
+export function PrivacyProvider({ hidden, children }: { hidden: boolean; children: ReactNode }) {
+  return createElement(ServerHidden.Provider, { value: hidden }, children);
 }
 
 export function usePrivacy() {
-  const hidden = useSyncExternalStore(subscribeToPrivacy, readStoredHidden, getServerSnapshot);
+  const serverHidden = useContext(ServerHidden);
+  const hidden = useSyncExternalStore(subscribeToPrivacy, readStoredHidden, () => serverHidden);
   const toggle = useCallback(() => writeStoredHidden(!readStoredHidden()), []);
   return { hidden, toggle };
 }

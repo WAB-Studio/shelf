@@ -29,6 +29,7 @@ import {
   type DataSection,
 } from "@/components/ui";
 import type { LabelManagementRow } from "@/db/queries/labels";
+import { jsonTarget, useDraftTarget } from "@/lib/kept-ui";
 import { useActionErrorToast } from "@/lib/use-action-toast";
 
 // A desktop row carries its own placement: the table hands the exact row
@@ -67,7 +68,7 @@ export function LabelsScreen({
   // Root-scoped: `common`'s labels are full catalogue paths.
   const tKey = useTranslations();
 
-  const [formTarget, setFormTarget] = useState<FormTarget | null>(null);
+  const [formTarget, setFormTarget] = useDraftTarget("label-form", null, jsonTarget<FormTarget>());
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   const onActionError = useActionErrorToast();
@@ -184,6 +185,7 @@ export function LabelsScreen({
 
       {/* Below Dialog.Content the form keys itself on the subject; closing unmounts it. */}
       <LabelFormDialog
+        keepAs="label-form"
         open={formTarget !== null}
         onOpenChange={(open) => {
           if (!open) setFormTarget(null);
