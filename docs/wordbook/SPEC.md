@@ -157,7 +157,7 @@ this gets built, and no schema, table or column is "prepared for" it.
   reader's behalf: `verifyOtp` is not idempotent and a timeout says nothing about whether the token
   was spent.
 - [x] **RL-67** — When sending a sign-in link times out, the screen says the link may have been sent, before the reader asks for another. A board is drawn before it is built. Decided by the user 2026-10-15.
-- [x] **RL-69** — Access is by invitation only. Public sign-ups are off in Supabase Auth and the app keeps a list of allowed emails; the server refuses a sign-in link for an email not on the list before any email is sent. PKCE applies: a link only works in the browser that asked for it. Decided by the user 2026-10-15.
+- [x] **RL-69** — Access is by invitation only. Public sign-ups are off in Supabase Auth and the app keeps a list of allowed emails; the server refuses a sign-in link for an email not on the list before any email is sent. PKCE applies: a link only works in the browser that asked for it. Decided by the user 2026-10-15. The list is one for every app of the monorepo (`access.allowed_emails`; each app reads it under its own `allowed_emails`): an address added once, by hand or by a HomeFund invitation, may sign in to HomeFund, Nodex, TimeLog and WordBook. Decided by the user 2026-12-11.
 
 - [x] **RL-07** — Autocomplete appears only while the string is being treated as a word. A sentence never raises it.
 - [x] **RL-26** — A headword's answer can be heard. The device speaks it with the voice the browser

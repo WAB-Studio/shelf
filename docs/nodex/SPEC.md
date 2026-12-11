@@ -176,7 +176,7 @@ model does not stop a second.
   del teclado se cambia en VIA»). The refusal names the line and what it looked like, never echoes the value, and stores
   nothing. The same Zod schema runs on the form and on the server. (2026-11-28: «el filtro rechaza patrones con valor,
   no la sola palabra»)
-- [x] **RC-27** Signing in is by email code, and only an address on Nodex's allow-list may.
+- [x] **RC-27** Signing in is by email code, and only an address on Nodex's allow-list may. The list is one for every app of the monorepo (`access.allowed_emails`; each app reads it under its own `allowed_emails`): an address added once, by hand or by a HomeFund invitation, may sign in to HomeFund, Nodex, TimeLog and WordBook. Decided by the user 2026-12-11.
 
 #### Web
 

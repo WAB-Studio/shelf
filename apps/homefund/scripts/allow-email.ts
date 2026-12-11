@@ -1,5 +1,5 @@
-// Adds one address to `finances.allowed_emails`, the list of people invited to HomeFund (RF-145), and gives it a
-// confirmed Auth user so its first sign-in link finds one. Usage: npm run allow-email -- <address>.
+// Adds one address to the list every app shares (`access.allowed_emails`, read here as `finances.allowed_emails`, RF-145), so it
+// may sign in to all of them, and gives it a confirmed Auth user so its first sign-in link finds one. Usage: npm run allow-email -- <address>.
 // It reads the service-role key from this machine's environment; the server's own `SUPABASE_SECRET_KEY` (`lib/env.ts`,
 // the invitation's mail, RF-148) is another variable and never reaches this script.
 import { createClient } from "@supabase/supabase-js";

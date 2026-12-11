@@ -106,6 +106,13 @@
       "when": 1796934514844,
       "tag": "0014_review_days",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797022353352,
+      "tag": "0015_one_allow_list_for_every_app",
+      "breakpoints": true
     }
   ]
 }

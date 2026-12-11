@@ -5247,8 +5247,8 @@ const INSERT_GRANT_GAPS: Record<string, string[]> = {
   account_reconciliations: ["created_at", "created_by", "id"],
   account_statements: ["closed_at", "id"],
   accounts: ["archived_at", "created_at", "id", "updated_at"],
-  // The allowed list and the sign-in counter carry no grant at all (RF-145, RF-143).
-  allowed_emails: ["added_at", "email"],
+  // The sign-in counter carries no grant at all (RF-143). The allowed list is a view over the shared
+  // `access.allowed_emails` since 0124, so it is not a table here; 337 checks it holds no privilege (RF-145).
   app_users: ["created_at", "updated_at"],
   audit_log: [
     "action",
@@ -5406,7 +5406,6 @@ const UPDATE_GRANT_GAPS: Record<string, string[]> = {
   // source and its own stamps never move.
   account_statements: ["account_id", "closed_at", "id", "source"],
   accounts: ["created_at", "group_id", "id", "kind", "owner_user_id", "updated_at"],
-  allowed_emails: ["added_at", "email"],
   app_users: ["created_at", "id", "updated_at"],
   audit_log: [
     "action",
@@ -10483,7 +10482,9 @@ function m1MigrationFile(): string {
 // is transactional, so the ROLLBACK puts the shared database back as it was.
 async function m1Install(tx: M1Tx): Promise<void> {
   await tx.unsafe(`drop function if exists private.list_invited_email() cascade`);
-  await tx.unsafe(`drop table if exists finances.allowed_emails, finances.sign_in_claims cascade`);
+  // Since 0124 the name is a view over the shared `access.allowed_emails`; 0058 makes it a table again, rolled back.
+  await tx.unsafe(`drop view if exists finances.allowed_emails cascade`);
+  await tx.unsafe(`drop table if exists finances.sign_in_claims cascade`);
 }
 
 async function m1RunMigration(tx: M1Tx, file: string): Promise<void> {
@@ -10584,13 +10585,13 @@ async function checkAllowedEmailList() {
   };
 
   const ROLES = ["authenticated", "anon", "service_role"] as const;
-  const TABLES = ["finances.allowed_emails", "finances.sign_in_claims"] as const;
+  const TABLES = ["finances.allowed_emails", "access.allowed_emails", "finances.sign_in_claims"] as const;
 
   await m1Rows([labels.listClosed], async (tx) => {
     const [rel] = await tx<{ rls: boolean; policies: number }[]>`
       select c.relrowsecurity as rls,
         (select count(*)::int from pg_policy p where p.polrelid = c.oid) as policies
-      from pg_class c where c.oid = 'finances.allowed_emails'::regclass`;
+      from pg_class c where c.oid = 'access.allowed_emails'::regclass`;
     const verdict: string[] = [];
     let closed = true;
     for (const role of ROLES) {

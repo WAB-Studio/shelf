@@ -1,0 +1,1745 @@
+{
+  "id": "516135c4-4c9b-4780-ad47-b59bfbd01482",
+  "prevId": "83a2f3c6-5dba-46dd-83d5-8ba4d769301b",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "nodex.keys": {
+      "name": "keys",
+      "schema": "nodex",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "keys_owner_user_id_idx": {
+          "name": "keys_owner_user_id_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "keys_client_id_idx": {
+          "name": "keys_client_id_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "keys_owner_user_id_users_id_fk": {
+          "name": "keys_owner_user_id_users_id_fk",
+          "tableFrom": "keys",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "keys_client_id_oauth_clients_id_fk": {
+          "name": "keys_client_id_oauth_clients_id_fk",
+          "tableFrom": "keys",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "oauth_clients",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "keys_hash_unique": {
+          "name": "keys_hash_unique",
+          "columns": [
+            "hash"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "keys_select_self": {
+          "name": "keys_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"keys\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "keys_name_length": {
+          "name": "keys_name_length",
+          "value": "char_length(\"nodex\".\"keys\".\"name\") between 1 and 80"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.map_layout": {
+      "name": "map_layout",
+      "schema": "nodex",
+      "columns": {
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "positions": {
+          "name": "positions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "map_layout_owner_user_id_users_id_fk": {
+          "name": "map_layout_owner_user_id_users_id_fk",
+          "tableFrom": "map_layout",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "map_layout_select_self": {
+          "name": "map_layout_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"map_layout\".\"owner_user_id\""
+        },
+        "map_layout_insert_self": {
+          "name": "map_layout_insert_self",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"map_layout\".\"owner_user_id\""
+        },
+        "map_layout_update_self": {
+          "name": "map_layout_update_self",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"map_layout\".\"owner_user_id\"",
+          "withCheck": "(select auth.uid()) = \"nodex\".\"map_layout\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "nodex.note_versions": {
+      "name": "note_versions",
+      "schema": "nodex",
+      "columns": {
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folder": {
+          "name": "folder",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saved_from": {
+          "name": "saved_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "note_versions_owner_user_id_idx": {
+          "name": "note_versions_owner_user_id_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "note_versions_note_id_notes_id_fk": {
+          "name": "note_versions_note_id_notes_id_fk",
+          "tableFrom": "note_versions",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "note_versions_owner_user_id_users_id_fk": {
+          "name": "note_versions_owner_user_id_users_id_fk",
+          "tableFrom": "note_versions",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "note_versions_note_id_version_pk": {
+          "name": "note_versions_note_id_version_pk",
+          "columns": [
+            "note_id",
+            "version"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "note_versions_select_self": {
+          "name": "note_versions_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"note_versions\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "note_versions_saved_from_known": {
+          "name": "note_versions_saved_from_known",
+          "value": "\"nodex\".\"note_versions\".\"saved_from\" in ('web', 'claude')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.notes": {
+      "name": "notes",
+      "schema": "nodex",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folder": {
+          "name": "folder",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "saved_from": {
+          "name": "saved_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_targets": {
+          "name": "link_targets",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "type": "stored",
+            "as": "nodex.link_targets_of(body)"
+          }
+        },
+        "tags": {
+          "name": "tags",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "type": "stored",
+            "as": "nodex.tags_of(body)"
+          }
+        },
+        "search": {
+          "name": "search",
+          "type": "tsvector",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "type": "stored",
+            "as": "nodex.search_of(title, body)"
+          }
+        }
+      },
+      "indexes": {
+        "notes_owner_title_unique": {
+          "name": "notes_owner_title_unique",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"title\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"nodex\".\"notes\".\"deleted_at\" is null",
+          "concurrently": false
+        },
+        "notes_owner_folder_idx": {
+          "name": "notes_owner_folder_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "folder",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "notes_link_targets_idx": {
+          "name": "notes_link_targets_idx",
+          "columns": [
+            {
+              "expression": "nodex.lower_all(link_targets)",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "gin",
+          "concurrently": false
+        },
+        "notes_tags_idx": {
+          "name": "notes_tags_idx",
+          "columns": [
+            {
+              "expression": "tags",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "gin",
+          "concurrently": false
+        },
+        "notes_search_idx": {
+          "name": "notes_search_idx",
+          "columns": [
+            {
+              "expression": "search",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "gin",
+          "concurrently": false
+        },
+        "notes_title_trgm_idx": {
+          "name": "notes_title_trgm_idx",
+          "columns": [
+            {
+              "expression": "nodex.fold(title) extensions.gin_trgm_ops",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "gin",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "notes_owner_user_id_users_id_fk": {
+          "name": "notes_owner_user_id_users_id_fk",
+          "tableFrom": "notes",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "notes_select_self": {
+          "name": "notes_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"notes\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "notes_title_shape": {
+          "name": "notes_title_shape",
+          "value": "char_length(\"nodex\".\"notes\".\"title\") between 1 and 120 and translate(\"nodex\".\"notes\".\"title\", '\\/:*?\"<>|#^[]', '') = \"nodex\".\"notes\".\"title\" and left(\"nodex\".\"notes\".\"title\", 1) <> '.' and \"nodex\".\"notes\".\"title\" = btrim(\"nodex\".\"notes\".\"title\")"
+        },
+        "notes_folder_shape": {
+          "name": "notes_folder_shape",
+          "value": "\"nodex\".\"notes\".\"folder\" = '' or (\"nodex\".\"notes\".\"folder\" ~ '^[^/.][^/]{0,119}(/[^/.][^/]{0,119}){0,2}$' and translate(\"nodex\".\"notes\".\"folder\", '\\:*?\"<>|#^[]', '') = \"nodex\".\"notes\".\"folder\")"
+        },
+        "notes_title_windows": {
+          "name": "notes_title_windows",
+          "value": "\"nodex\".\"notes\".\"title\" !~* '^(con|prn|aux|nul|com[1-9]|lpt[1-9])([.]|$)'"
+        },
+        "notes_folder_windows": {
+          "name": "notes_folder_windows",
+          "value": "\"nodex\".\"notes\".\"folder\" !~* '(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])([.][^/]*)?(/|$)' and \"nodex\".\"notes\".\"folder\" !~ '[. ](/|$)'"
+        },
+        "notes_body_length": {
+          "name": "notes_body_length",
+          "value": "char_length(\"nodex\".\"notes\".\"body\") <= 100000"
+        },
+        "notes_saved_from_known": {
+          "name": "notes_saved_from_known",
+          "value": "\"nodex\".\"notes\".\"saved_from\" in ('web', 'claude')"
+        },
+        "notes_version_positive": {
+          "name": "notes_version_positive",
+          "value": "\"nodex\".\"notes\".\"version\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.oauth_calls": {
+      "name": "oauth_calls",
+      "schema": "nodex",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "oauth_calls_bucket_source_window_start_pk": {
+          "name": "oauth_calls_bucket_source_window_start_pk",
+          "columns": [
+            "bucket",
+            "source",
+            "window_start"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "oauth_calls_bucket_known": {
+          "name": "oauth_calls_bucket_known",
+          "value": "\"nodex\".\"oauth_calls\".\"bucket\" in ('register')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "nodex.oauth_clients": {
+      "name": "oauth_clients",
+      "schema": "nodex",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "client_name": {
+          "name": "client_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "redirect_uris": {
+          "name": "redirect_uris",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_active_at": {
+          "name": "last_active_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "oauth_clients_name_length": {
+          "name": "oauth_clients_name_length",
+          "value": "char_length(\"nodex\".\"oauth_clients\".\"client_name\") between 1 and 80"
+        },
+        "oauth_clients_redirect_uris_count": {
+          "name": "oauth_clients_redirect_uris_count",
+          "value": "cardinality(\"nodex\".\"oauth_clients\".\"redirect_uris\") between 1 and 5"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "nodex.oauth_codes": {
+      "name": "oauth_codes",
+      "schema": "nodex",
+      "columns": {
+        "code_hash": {
+          "name": "code_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_challenge": {
+          "name": "code_challenge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "redirect_uri": {
+          "name": "redirect_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "redeemed_at": {
+          "name": "redeemed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "key_id": {
+          "name": "key_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "oauth_codes_owner_user_id_idx": {
+          "name": "oauth_codes_owner_user_id_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "oauth_codes_client_id_idx": {
+          "name": "oauth_codes_client_id_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "oauth_codes_key_id_idx": {
+          "name": "oauth_codes_key_id_idx",
+          "columns": [
+            {
+              "expression": "key_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "oauth_codes_owner_user_id_users_id_fk": {
+          "name": "oauth_codes_owner_user_id_users_id_fk",
+          "tableFrom": "oauth_codes",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "oauth_codes_client_id_oauth_clients_id_fk": {
+          "name": "oauth_codes_client_id_oauth_clients_id_fk",
+          "tableFrom": "oauth_codes",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "oauth_clients",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "oauth_codes_key_id_keys_id_fk": {
+          "name": "oauth_codes_key_id_keys_id_fk",
+          "tableFrom": "oauth_codes",
+          "columnsFrom": [
+            "key_id"
+          ],
+          "tableTo": "keys",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "oauth_codes_insert": {
+          "name": "oauth_codes_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"oauth_codes\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "nodex.replacements": {
+      "name": "replacements",
+      "schema": "nodex",
+      "columns": {
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "replaces_id": {
+          "name": "replaces_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "replacements_replaces_idx": {
+          "name": "replacements_replaces_idx",
+          "columns": [
+            {
+              "expression": "replaces_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "replacements_owner_user_id_idx": {
+          "name": "replacements_owner_user_id_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "replacements_owner_user_id_users_id_fk": {
+          "name": "replacements_owner_user_id_users_id_fk",
+          "tableFrom": "replacements",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "replacements_note_id_notes_id_fk": {
+          "name": "replacements_note_id_notes_id_fk",
+          "tableFrom": "replacements",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "replacements_replaces_id_notes_id_fk": {
+          "name": "replacements_replaces_id_notes_id_fk",
+          "tableFrom": "replacements",
+          "columnsFrom": [
+            "replaces_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "replacements_note_id_replaces_id_pk": {
+          "name": "replacements_note_id_replaces_id_pk",
+          "columns": [
+            "note_id",
+            "replaces_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "replacements_select_self": {
+          "name": "replacements_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"replacements\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "nodex.secret_reveals": {
+      "name": "secret_reveals",
+      "schema": "nodex",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "via": {
+          "name": "via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revealed_at": {
+          "name": "revealed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'revealed'"
+        },
+        "caller_id": {
+          "name": "caller_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "secret_reveals_owner_revealed_idx": {
+          "name": "secret_reveals_owner_revealed_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "revealed_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "secret_reveals_caller_idx": {
+          "name": "secret_reveals_caller_idx",
+          "columns": [
+            {
+              "expression": "caller_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "revealed_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"nodex\".\"secret_reveals\".\"outcome\" = 'revealed'",
+          "concurrently": false
+        },
+        "secret_reveals_pending_idx": {
+          "name": "secret_reveals_pending_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"nodex\".\"secret_reveals\".\"source\" = 'claude' and \"nodex\".\"secret_reveals\".\"outcome\" = 'revealed' and \"nodex\".\"secret_reveals\".\"alerted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "secret_reveals_owner_user_id_users_id_fk": {
+          "name": "secret_reveals_owner_user_id_users_id_fk",
+          "tableFrom": "secret_reveals",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "secret_reveals_note_id_notes_id_fk": {
+          "name": "secret_reveals_note_id_notes_id_fk",
+          "tableFrom": "secret_reveals",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "secret_reveals_select_self": {
+          "name": "secret_reveals_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"secret_reveals\".\"owner_user_id\""
+        },
+        "secret_reveals_insert_self": {
+          "name": "secret_reveals_insert_self",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"secret_reveals\".\"owner_user_id\" and exists (select 1 from nodex.secrets s where s.note_id = \"nodex\".\"secret_reveals\".\"note_id\" and s.label = \"nodex\".\"secret_reveals\".\"label\" and s.owner_user_id = (select auth.uid()))"
+        }
+      },
+      "checkConstraints": {
+        "secret_reveals_outcome_known": {
+          "name": "secret_reveals_outcome_known",
+          "value": "\"nodex\".\"secret_reveals\".\"outcome\" in ('revealed', 'revoked')"
+        },
+        "secret_reveals_source_known": {
+          "name": "secret_reveals_source_known",
+          "value": "\"nodex\".\"secret_reveals\".\"source\" in ('web', 'claude')"
+        },
+        "secret_reveals_via_for_claude": {
+          "name": "secret_reveals_via_for_claude",
+          "value": "(\"nodex\".\"secret_reveals\".\"source\" = 'claude') = (\"nodex\".\"secret_reveals\".\"via\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.secrets": {
+      "name": "secrets",
+      "schema": "nodex",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ciphertext": {
+          "name": "ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iv": {
+          "name": "iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "auth_tag": {
+          "name": "auth_tag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sealed_by": {
+          "name": "sealed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'server'"
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "secrets_note_id_notes_id_fk": {
+          "name": "secrets_note_id_notes_id_fk",
+          "tableFrom": "secrets",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "secrets_owner_user_id_users_id_fk": {
+          "name": "secrets_owner_user_id_users_id_fk",
+          "tableFrom": "secrets",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "secrets_note_label_unique": {
+          "name": "secrets_note_label_unique",
+          "columns": [
+            "note_id",
+            "label"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "secrets_select_self": {
+          "name": "secrets_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"secrets\".\"owner_user_id\""
+        },
+        "secrets_insert_self": {
+          "name": "secrets_insert_self",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"secrets\".\"owner_user_id\" and exists (select 1 from nodex.notes n where n.id = \"nodex\".\"secrets\".\"note_id\" and n.owner_user_id = (select auth.uid()) and n.deleted_at is null)"
+        },
+        "secrets_update_self": {
+          "name": "secrets_update_self",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"secrets\".\"owner_user_id\"",
+          "withCheck": "(select auth.uid()) = \"nodex\".\"secrets\".\"owner_user_id\" and exists (select 1 from nodex.notes n where n.id = \"nodex\".\"secrets\".\"note_id\" and n.owner_user_id = (select auth.uid()) and n.deleted_at is null)"
+        },
+        "secrets_delete_self": {
+          "name": "secrets_delete_self",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"secrets\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "secrets_label_length": {
+          "name": "secrets_label_length",
+          "value": "char_length(\"nodex\".\"secrets\".\"label\") between 1 and 80"
+        },
+        "secrets_sealed_by_known": {
+          "name": "secrets_sealed_by_known",
+          "value": "\"nodex\".\"secrets\".\"sealed_by\" in ('server', 'browser')"
+        },
+        "secrets_sealed_by_key_version": {
+          "name": "secrets_sealed_by_key_version",
+          "value": "(\"nodex\".\"secrets\".\"sealed_by\" = 'server' and \"nodex\".\"secrets\".\"key_version\" >= 1) or (\"nodex\".\"secrets\".\"sealed_by\" = 'browser' and \"nodex\".\"secrets\".\"key_version\" = 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.topic_hints": {
+      "name": "topic_hints",
+      "schema": "nodex",
+      "columns": {
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note_id": {
+          "name": "note_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other_id": {
+          "name": "other_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "dismissed_at": {
+          "name": "dismissed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "topic_hints_other_idx": {
+          "name": "topic_hints_other_idx",
+          "columns": [
+            {
+              "expression": "other_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "topic_hints_owner_user_id_idx": {
+          "name": "topic_hints_owner_user_id_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "topic_hints_owner_user_id_users_id_fk": {
+          "name": "topic_hints_owner_user_id_users_id_fk",
+          "tableFrom": "topic_hints",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "topic_hints_note_id_notes_id_fk": {
+          "name": "topic_hints_note_id_notes_id_fk",
+          "tableFrom": "topic_hints",
+          "columnsFrom": [
+            "note_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "topic_hints_other_id_notes_id_fk": {
+          "name": "topic_hints_other_id_notes_id_fk",
+          "tableFrom": "topic_hints",
+          "columnsFrom": [
+            "other_id"
+          ],
+          "tableTo": "notes",
+          "schemaTo": "nodex",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "topic_hints_note_id_other_id_pk": {
+          "name": "topic_hints_note_id_other_id_pk",
+          "columns": [
+            "note_id",
+            "other_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "topic_hints_select_self": {
+          "name": "topic_hints_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"topic_hints\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "topic_hints_distinct": {
+          "name": "topic_hints_distinct",
+          "value": "\"nodex\".\"topic_hints\".\"note_id\" <> \"nodex\".\"topic_hints\".\"other_id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.vault": {
+      "name": "vault",
+      "schema": "nodex",
+      "columns": {
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kdf": {
+          "name": "kdf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "iterations": {
+          "name": "iterations",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "salt": {
+          "name": "salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verifier": {
+          "name": "verifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verifier_iv": {
+          "name": "verifier_iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vault_owner_user_id_users_id_fk": {
+          "name": "vault_owner_user_id_users_id_fk",
+          "tableFrom": "vault",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "vault_select_self": {
+          "name": "vault_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"vault\".\"owner_user_id\""
+        },
+        "vault_insert_self": {
+          "name": "vault_insert_self",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"vault\".\"owner_user_id\""
+        }
+      },
+      "checkConstraints": {
+        "vault_kdf_known": {
+          "name": "vault_kdf_known",
+          "value": "\"nodex\".\"vault\".\"kdf\" = 'pbkdf2-sha256'"
+        },
+        "vault_iterations_floor": {
+          "name": "vault_iterations_floor",
+          "value": "\"nodex\".\"vault\".\"iterations\" >= 600000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "nodex.mcp_commands": {
+      "name": "mcp_commands",
+      "schema": "nodex",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "auth.uid()"
+        },
+        "command_id": {
+          "name": "command_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tool": {
+          "name": "tool",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mcp_commands_user_id_users_id_fk": {
+          "name": "mcp_commands_user_id_users_id_fk",
+          "tableFrom": "mcp_commands",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "mcp_commands_pkey": {
+          "name": "mcp_commands_pkey",
+          "columns": [
+            "user_id",
+            "command_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "mcp_commands_select_self": {
+          "name": "mcp_commands_select_self",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"mcp_commands\".\"user_id\""
+        },
+        "mcp_commands_insert_self": {
+          "name": "mcp_commands_insert_self",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "(select auth.uid()) = \"nodex\".\"mcp_commands\".\"user_id\""
+        },
+        "mcp_commands_update_self": {
+          "name": "mcp_commands_update_self",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"mcp_commands\".\"user_id\"",
+          "withCheck": "(select auth.uid()) = \"nodex\".\"mcp_commands\".\"user_id\""
+        },
+        "mcp_commands_delete_self": {
+          "name": "mcp_commands_delete_self",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select auth.uid()) = \"nodex\".\"mcp_commands\".\"user_id\""
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

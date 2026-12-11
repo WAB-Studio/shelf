@@ -39,7 +39,7 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   ‹ › step a week at a time back to the first upload and forward to this week.
 - [x] **RT-06** «Llaves» creates a key, names it, shows it once with the command that adds TimeLog to
   Claude Code, lists the keys with their last use, and revokes one. Nexus needs no key (RT-40).
-- [x] **RT-08** A person signs in by email. Only an allowed address may.
+- [x] **RT-08** A person signs in by email. Only an allowed address may. The list is one for every app of the monorepo (`access.allowed_emails`; each app reads it under its own `allowed_emails`): an address added once, by hand or by a HomeFund invitation, may sign in to HomeFund, Nodex, TimeLog and WordBook. Decided by the user 2026-12-11.
 - [x] **RT-11** Any past day opens on its own screen, with the same block and the same list as «Hoy»;
   from «Semana» the day is reached by touching it, and the day's screen carries ‹ › to the day before
   and the day after. A day that is not a real date, or is still to come ("has not arrived" means the future only), is a 404;

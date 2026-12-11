@@ -1,5 +1,5 @@
-// Adds one address to `reading.allowed_emails`, the list of people invited to WordBook (RL-69), and gives it a
-// confirmed Auth user so its first sign-in link finds one. Usage: npm run allow-email -- <address>.
+// Adds one address to the list every app shares (`access.allowed_emails`, read here as `reading.allowed_emails`, RL-69), so it
+// may sign in to all of them, and gives it a confirmed Auth user so its first sign-in link finds one. Usage: npm run allow-email -- <address>.
 // The service-role key comes from this machine's environment alone: never `lib/env.ts`, never a Vercel project.
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
