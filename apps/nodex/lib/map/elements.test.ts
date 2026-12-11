@@ -19,8 +19,10 @@ test("each note sits in its folder's outline, outlines nest by path, and only wr
   const c4 = graph.nodes.find((node) => node.folder === "Work/Client/C4")!;
   assert.equal(nodes.get(c4.id)?.parent, folderId("Work/Client/C4"));
   assert.equal(nodes.get(folderId("Work/Client/C4"))?.parent, folderId("Work/Client"));
-  assert.equal(nodes.get(folderId("Work/Client"))?.parent, folderId("Work"));
-  assert.equal(nodes.get(folderId("Work"))?.parent, undefined);
+  // «Work» holds nothing but «Client»: one outline carries both names.
+  assert.equal(nodes.get(folderId("Work/Client"))?.parent, undefined);
+  assert.equal(nodes.get(folderId("Work/Client"))?.label, "WORK / CLIENT");
+  assert.equal(nodes.has(folderId("Work")), false);
   assert.equal(nodes.get(folderId("Projects"))?.parent, undefined);
   // Every parent is drawn, every note is a written one and every line joins two drawn notes.
   for (const data of nodes.values()) if ("parent" in data && data.parent) assert.ok(nodes.has(data.parent));

@@ -46,31 +46,52 @@ export function outlines(folders: string[]) {
       if (parent !== null && parent !== "") subfolders.set(parent, (subfolders.get(parent) ?? 0) + 1);
     } else if (parent !== null) notes.set(parent, notes.get(parent)! + count);
   }
-  const drawnIn = (folder: string): string | null => {
-    for (let path: string | null = folder; path !== null; path = parentPath(path)) if (kept.has(path)) return path;
+  // A folder with no notes of its own round a single subfolder is drawn as one outline with both names («WORK / CLIENT»).
+  const prefix = new Map<string, string[]>();
+  const names = new Map<string, string[]>();
+  for (const path of [...kept].sort((a, b) => depthOf(a) - depthOf(b) || a.localeCompare(b))) {
+    if (path === "") continue;
+    const segments = [...(prefix.get(path) ?? []), path.split("/").pop()!];
+    const children = [...kept].filter((other) => other !== "" && parentPath(other) === path);
+    if (notes.get(path) === 0 && children.length === 1) {
+      kept.delete(path);
+      prefix.set(children[0], segments);
+    } else names.set(path, segments);
+  }
+  const outlined = (from: string | null): string | null => {
+    for (let path = from; path !== null; path = parentPath(path)) if (kept.has(path)) return path;
     return null;
   };
-  const parentOf = new Map([...kept].map((path) => [path, path === "" || parentPath(path) === "" ? null : parentPath(path)]));
-  return { parentOf, drawnIn };
+  const drawnIn = (folder: string) => outlined(folder);
+  const parentOf = new Map([...kept].map((path) => [path, path === "" ? null : (outlined(parentPath(path)) || null)]));
+  return { parentOf, drawnIn, names };
 }
 
 export function mapElements(nodes: MapNode[], edges: MapEdge[], rootName: string): MapElement[] {
-  const { parentOf, drawnIn } = outlines(nodes.map((node) => node.folder));
+  const { parentOf, drawnIn, names } = outlines(nodes.map((node) => node.folder));
+  const level = (path: string): number => (parentOf.get(path) ? 1 + level(parentOf.get(path)!) : 0);
   const folders: MapElement[] = [...parentOf].sort(([a], [b]) => a.localeCompare(b)).map(([path, parent]) => ({
     group: "nodes",
     classes: "folder",
-    data: { id: folderId(path), ...(parent !== null && { parent: folderId(parent) }), label: folderName(path, rootName), folder: path, depth: parent === null ? 0 : depthOf(path) },
+    data: {
+      id: folderId(path),
+      ...(parent !== null && { parent: folderId(parent) }),
+      label: path === "" ? folderName(path, rootName) : names.get(path)!.join(" / ").toUpperCase(),
+      folder: path,
+      depth: level(path),
+    },
   }));
   const notes: MapElement[] = [...nodes].sort((a, b) => a.id.localeCompare(b.id)).map((node) => {
     const parent = drawnIn(node.folder);
     return { group: "nodes", classes: isDiaryFolder(node.folder) ? "note diary" : "note", data: { id: node.id, ...(parent !== null && { parent: folderId(parent) }), label: clipTitle(node.title), folder: node.folder, degree: node.degree } };
   });
   const folderOf = new Map(nodes.map((node) => [node.id, node.folder]));
+  const outlineOf = (id: string) => drawnIn(folderOf.get(id)!);
   const lines: MapElement[] = edges
     .filter((edge) => folderOf.has(edge.from) && folderOf.has(edge.to))
     .map((edge) => ({
       group: "edges" as const,
-      classes: [edge.from, edge.to].some((id) => isDiaryFolder(folderOf.get(id)!)) ? "diary" : "",
+      classes: [[edge.from, edge.to].some((id) => isDiaryFolder(folderOf.get(id)!)) && "diary", outlineOf(edge.from) !== outlineOf(edge.to) && "across"].filter(Boolean).join(" "),
       data: { id: `${edge.from}|${edge.to}`, source: edge.from, target: edge.to },
     }))
     .sort((a, b) => a.data.id.localeCompare(b.data.id));

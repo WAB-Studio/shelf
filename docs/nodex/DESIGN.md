@@ -86,23 +86,26 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
     «aca nada me sirve».
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
-- **Lines** (RC-101). Every link between two written notes is its own straight line, 1 px in the map line (`--cb-map-line`) at 80 %;
-  while a note is chosen the others drop to 20 % and its own lines go to 2 px in the accent. A link to a note not written yet
+- **Lines** (RC-101). Every link between two written notes is its own straight line, 1 px in the map line (`--cb-map-line`):
+  at 80 % inside a folder, at 12 % across folders. The chosen and the hovered note's lines go to 2 px in the accent; while a
+  note is chosen the others drop to 20 % (4 % across folders). A link to a note not written yet
   draws nothing: no point, no line (RC-104). The map reads its inks off the page's tokens and takes the new ones when the theme
   changes; on the light theme the outline names are drawn in body ink (`--cb-map-island`), not the folder pastel.
-- **Outlines** (RC-101; Cytoscape compound nodes): a soft rounded rectangle (corner 36) round each folder's points and titles,
-  filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. A subfolder's outline sits inside its parent's, the same
+- **Outlines** (RC-101): a soft blob round each folder's points, their titles and its subfolders' blobs: the hull of them,
+  padded and rounded by corner cutting, drawn under the points (Cytoscape's compound nodes only hold the room), filled with the folder's colour at 10 % and outlined 1.5 px at 50 %. A subfolder's outline sits inside its parent's, the same
   colour, filled at 7 % and outlined 1 px at 38 %, at any depth. A folder with one note and no subfolders has no outline: the
-  note sits in the folder above. Its name in small capitals (600, 11 px, spaced 1.5 px), only the folder's last segment and no
-  count («EDNET»), sits centred just above the outline's top at any zoom; it depends on the outline alone and never changes or
+  note sits in the folder above. A folder with no notes of its own round a single subfolder is one blob named with both
+  («WORK / CLIENT»). Its name in small capitals (600, 11 px, spaced 1.5 px), only the folder's last segment and no
+  count («EDNET»), sits centred just above the blob at any zoom; it depends on the outline alone and never changes or
   moves when a note is chosen or the card opens.
-- **Titles** (RC-102): every note's title (32 characters at most, then «…»), 13 px at any zoom, in body ink; the selected note's
+- **Titles** (RC-102): every note's title (32 characters at most, then «…»), 13 px, shrinking to 10 px zoomed out, in body ink,
+  inside its folder's blob; the selected note's
   15/600 and, with its neighbours' and the hovered note's, in the ink. A title goes to the right of its point, else left, below
   or above, and is left out where it would cover a point, a name, the card or another title. They claim room in turns, the best
   linked note of every outline first, then the second of each, so zoomed out every folder keeps some titles; zooming in brings
   the rest back. The selected note, its neighbours and the hovered note are always named.
 - **Layout** (RC-103). Cytoscape's fCoSE places the points in the browser, every folder a compound so each outline stays
-  compact and its subfolders packed inside it; a link across folders pulls only gently, so it never drags one outline into
+  compact and its subfolders packed inside it, the notes loose within it, not in rows; a link across folders pulls only gently, so it never drags one outline into
   another. It runs from a fixed seed: the same notes give the same map. Drag a point to move it (it is kept per person); drag
   the field to pan; zoom with the wheel, a pinch and the + − buttons; «Centrar» fits the whole map. Cytoscape loads with «Mapa»
   alone.

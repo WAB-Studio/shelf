@@ -252,13 +252,15 @@ model does not stop a second.
 - [x] **RC-101** *(successor of RC-92 and RC-96)* The map draws every folder as a soft rounded outline round its notes,
   named and in its colour, and every subfolder as a lighter outline inside its parent's, at any depth. A folder with one
   note and no subfolders draws no outline of its own: its note sits in the folder above it, and its title says enough. Each
-  outline stays compact round its notes and subfolders, and no two outlines of one level overlap. Every link between two
-  written notes is a fine line of its own; the chosen note's lines stand out and the rest dim. There is no toggle, no folder
+  outline stays compact round its notes and subfolders, and no two outlines of one level overlap. A folder with no notes
+  of its own round a single subfolder is one outline carrying both names («WORK / CLIENT»), so no name sits on another.
+  Every link between two written notes is a fine line of its own, faint between folders; the chosen and the hovered note's
+  lines stand out and the rest dim. There is no toggle, no folder
   legend and no count bar. Asked by the user 2026-12-10: a parent outline ran across the screen as a snake and a folder of
   one note was an empty capsule.
 - [x] **RC-102** *(successor of RC-100)* Every note has its title. Where two titles would collide, one is left out, the same
   one every time: the best linked note of every outline is named first, then the second of every outline, and so on, so no
-  folder takes every title while another has none. Zooming in makes room and brings the rest back. The selected note, its
+  folder takes every title while another has none; a title stays inside its folder's outline. Zooming in makes room and brings the rest back. The selected note, its
   neighbours and the note under the pointer always have their titles. Every outline's name, in small capitals at its top,
   is drawn at any zoom and never changes or moves when a note is chosen or its card opens. The phone works the same. Asked
   by the user 2026-12-10: on a real account only one folder's notes had titles.

@@ -7,6 +7,7 @@ import { Minus, Plus, Scan } from "lucide-react";
 import { labelOrder, mapElements } from "@/lib/map/elements";
 import type { MapEdge, MapNode } from "@/lib/map/graph";
 import type { Point, Positions } from "@/lib/map/positions";
+import { drawHulls, type Hull, hullsOf } from "./map-hulls";
 import { type Box, drawLabels } from "./map-labels";
 import { type Ink, mapStyle } from "./map-style";
 import styles from "./map.module.css";
@@ -73,17 +74,16 @@ export function layoutMap(cy: Core, saved: Positions) {
       animate: false,
       fit: false,
       nodeDimensionsIncludeLabels: true,
-      tile: true,
-      tilingPaddingVertical: 12,
-      tilingPaddingHorizontal: 12,
+      // Notes with no links float loose in their folder, not in rows.
+      tile: false,
       // A link inside a folder pulls hard and short; one across folders only gently, so it never drags outlines into each other.
       idealEdgeLength: (edge: EdgeSingular) => (sameFolder(edge) ? 60 : 200),
       edgeElasticity: (edge: EdgeSingular) => (sameFolder(edge) ? 0.45 : 0.02),
-      nodeRepulsion: 20000,
+      nodeRepulsion: 5000,
       nestingFactor: 0.1,
-      gravity: 0.25,
-      gravityCompound: 1.2,
-      gravityRangeCompound: 1.2,
+      gravity: 1,
+      gravityCompound: 4,
+      gravityRangeCompound: 1.5,
       numIter: 2500,
       ...(fixed.length > 0 && { fixedNodeConstraint: fixed }),
     };
@@ -160,23 +160,27 @@ type MapCanvasProps = {
 };
 
 /**
- * The map (RC-104, RC-101, RC-102, RNC-09): Cytoscape draws the outlines, points and lines; the titles go on a canvas over it.
+ * The map (RC-104, RC-101, RC-102, RNC-09): Cytoscape draws the points and lines; the folders' blobs go on a canvas under it, the names and titles on one over it.
  * Drag a point to move it, drag the field to pan; the wheel, a pinch and the buttons zoom. Everything a keyboard needs
  * lives in the DOM around it.
  */
 export function MapCanvas(props: MapCanvasProps) {
   const graphRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ cy: null as Core | null, props, hovered: null as string | null, order: [] as string[], ink: null as Ink | null, frame: 0 });
+  const hullsRef = useRef<HTMLCanvasElement>(null);
+  const live = useRef({ cy: null as Core | null, props, hovered: null as string | null, order: [] as string[], ink: null as Ink | null, frame: 0, hulls: null as Hull[] | null });
 
   const paintLabels = () => {
     cancelAnimationFrame(live.current.frame);
     live.current.frame = requestAnimationFrame(() => {
       const { cy, props: p, hovered, order, ink } = live.current;
       const canvas = labelsRef.current;
-      if (!cy || !canvas || !ink) return;
+      if (!cy || !canvas || !ink || !hullsRef.current) return;
+      // The blobs are measured again only after a point moves.
+      const hulls = (live.current.hulls ??= hullsOf(cy));
+      drawHulls(cy, hullsRef.current, hulls);
       const near = new Set(p.selectedId ? [p.selectedId, ...(p.nodes.find((node) => node.id === p.selectedId)?.neighbours ?? [])] : []);
-      drawLabels(cy, canvas, { order, selectedId: p.selectedId, hoveredId: hovered, near, cover: coverOf(canvas), ink });
+      drawLabels(cy, canvas, { order, selectedId: p.selectedId, hoveredId: hovered, near, cover: coverOf(canvas), ink, hulls });
     });
   };
 
@@ -225,14 +229,17 @@ export function MapCanvas(props: MapCanvasProps) {
       fitMap(cy);
       mark(cy, p.selectedId);
       cy.on("render", paintLabels);
+      cy.on("position", "node.note", () => (live.current.hulls = null));
       cy.on("tap", (event) => live.current.props.onSelect(event.target !== cy && event.target.hasClass("note") ? event.target.id() : null));
       cy.on("dragfree", "node.note", (event) => live.current.props.onDrop(event.target.id(), { ...event.target.position() }));
       cy.on("mouseover", "node.note", (event) => {
         live.current.hovered = event.target.id();
+        event.target.connectedEdges().addClass("lit");
         paintLabels();
       });
-      cy.on("mouseout", "node.note", () => {
+      cy.on("mouseout", "node.note", (event) => {
         live.current.hovered = null;
+        event.target.connectedEdges().removeClass("lit");
         paintLabels();
       });
     });
@@ -267,14 +274,14 @@ export function MapCanvas(props: MapCanvasProps) {
     return () => watch.disconnect();
   }, []);
 
-  // Keeps the titles' canvas at its CSS size times the pixel ratio.
+  // Keeps the blobs' and titles' canvases at their CSS size times the pixel ratio.
   useEffect(() => {
     const canvas = labelsRef.current;
     if (!canvas) return;
     const observer = new ResizeObserver(() => {
       const { width, height } = canvas.getBoundingClientRect();
       const ratio = window.devicePixelRatio || 1;
-      [canvas.width, canvas.height] = [Math.round(width * ratio), Math.round(height * ratio)];
+      for (const each of [canvas, hullsRef.current]) if (each) [each.width, each.height] = [Math.round(width * ratio), Math.round(height * ratio)];
       live.current.cy?.resize();
       paintLabels();
     });
@@ -289,6 +296,7 @@ export function MapCanvas(props: MapCanvasProps) {
 
   return (
     <div className={styles.field}>
+      <canvas ref={hullsRef} className={styles.labels} aria-hidden="true" />
       <div ref={graphRef} className={styles.graph} role="img" aria-label={props.label} />
       <canvas ref={labelsRef} className={styles.labels} aria-hidden="true" />
       <div className={styles.zoom}>

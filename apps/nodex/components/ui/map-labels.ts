@@ -1,7 +1,8 @@
 import type { Core } from "cytoscape";
 
 import { isDiaryFolder } from "@/lib/notes/diary";
-import { FOLDER_SIZE, type Ink, TITLE_SIZE } from "./map-style";
+import { type Hull, screenBox } from "./map-hulls";
+import { FOLDER_SIZE, type Ink, TITLE_ROOM, TITLE_SIZE } from "./map-style";
 import { folderColour } from "./theme";
 
 // RC-102: the outlines' names and the notes' titles, drawn over the map at a steady size. A title takes its room in `order` (labelOrder) and is
@@ -17,6 +18,7 @@ export type LabelScene = {
   near: Set<string>;
   cover: Box | null;
   ink: Ink;
+  hulls: Hull[];
 };
 
 // Boxes hashed into 64 px cells, so a title is tested only against the boxes near it.
@@ -67,25 +69,27 @@ export function drawLabels(cy: Core, canvas: HTMLCanvasElement, scene: LabelScen
 
   const taken = new Taken();
   if (scene.cover) taken.add(scene.cover);
-  // Each outline's name sits centred just above its top edge, parents first; it depends on the outline alone, so
+  // Each outline's name sits centred just above its blob, parents first; it depends on the outline alone, so
   // choosing a note never moves it.
   const names: { text: string; x: number; y: number; colour: string }[] = [];
   const nameFont = `600 ${FOLDER_SIZE}px ${scene.ink.display}`;
   ctx.letterSpacing = "1.5px";
-  cy.nodes(".folder").sort((a, b) => a.data("depth") - b.data("depth")).forEach((folder) => {
-    const outline = folder.renderedBoundingBox({ includeLabels: false, includeOverlays: false, includeUnderlays: false });
-    const [x, y] = [(outline.x1 + outline.x2) / 2, outline.y1 - FOLDER_SIZE / 2 - 4];
-    if (!onScreen(x, y)) return;
-    const w = widthOf(ctx, nameFont, folder.data("label")) + 6;
+  const boxes = new Map<string, Box>();
+  for (const hull of scene.hulls) {
+    const box = screenBox(cy, hull);
+    boxes.set(hull.id, box);
+    const [x, y] = [(box.x0 + box.x1) / 2, box.y0 - FOLDER_SIZE / 2 - 3];
+    if (!onScreen(x, y)) continue;
+    const w = widthOf(ctx, nameFont, hull.label) + 6;
     taken.add({ x0: x - w / 2, y0: y - FOLDER_SIZE / 2 - 2, x1: x + w / 2, y1: y + FOLDER_SIZE / 2 + 2 });
-    names.push({ text: folder.data("label"), x, y, colour: scene.ink.island || folderColour(folder.data("folder")) });
-  });
+    names.push({ text: hull.label, x, y, colour: scene.ink.island || folderColour(hull.folder) });
+  }
   ctx.letterSpacing = "0px";
-  const notes = new Map<string, { x: number; y: number; r: number; title: string; folder: string }>();
+  const notes = new Map<string, { x: number; y: number; r: number; title: string; folder: string; within: Box | null }>();
   cy.nodes(".note").forEach((node) => {
     const { x, y } = node.renderedPosition();
     const r = node.renderedWidth() / 2;
-    notes.set(node.id(), { x, y, r, title: node.data("label"), folder: node.data("folder") });
+    notes.set(node.id(), { x, y, r, title: node.data("label"), folder: node.data("folder"), within: boxes.get(node.data("parent")) ?? null });
     if (onScreen(x, y)) taken.add({ x0: x - r - 2, y0: y - r - 2, x1: x + r + 2, y1: y + r + 2 });
   });
 
@@ -97,7 +101,7 @@ export function drawLabels(cy: Core, canvas: HTMLCanvasElement, scene: LabelScen
     const note = notes.get(id);
     if (!note || !onScreen(note.x, note.y)) continue;
     const chosen = id === scene.selectedId;
-    const size = chosen ? 15 : TITLE_SIZE;
+    const size = chosen ? 15 : Math.round(Math.min(TITLE_SIZE, Math.max(10, TITLE_ROOM * cy.zoom())));
     const font = `${chosen ? 600 : 450} ${size}px ${scene.ink.sans}`;
     const w = widthOf(ctx, font, note.title) + 4;
     const h = size + 2;
@@ -109,8 +113,11 @@ export function drawLabels(cy: Core, canvas: HTMLCanvasElement, scene: LabelScen
       { x0: x - w / 2, y0: y + r + 5, x1: x + w / 2, y1: y + r + 5 + h },
       { x0: x - w / 2, y0: y - r - 5 - h, x1: x + w / 2, y1: y - r - 5 },
     ];
-    const fits = (spot: Box) => spot.x0 >= 4 && spot.x1 <= width - 4 && spot.y0 >= 0 && spot.y1 <= height;
-    const box = spots.find((spot) => fits(spot) && taken.free(spot)) ?? (always.has(id) ? (spots.find(fits) ?? spots[0]) : null);
+    // A title stays on screen and inside its own folder's outline; where it does not fit yet, zooming in makes room.
+    const inside = (spot: Box) => !note.within || (spot.x0 >= note.within.x0 - 6 && spot.x1 <= note.within.x1 + 6 && spot.y0 >= note.within.y0 - 6 && spot.y1 <= note.within.y1 + 6);
+    const onCanvas = (spot: Box) => spot.x0 >= 4 && spot.x1 <= width - 4 && spot.y0 >= 0 && spot.y1 <= height;
+    const fits = (spot: Box) => onCanvas(spot) && inside(spot);
+    const box = spots.find((spot) => fits(spot) && taken.free(spot)) ?? (always.has(id) ? (spots.find(onCanvas) ?? spots[0]) : null);
     if (!box) continue;
     taken.add(box);
     const alpha = scene.near.has(id) || id === scene.hoveredId ? 1 : isDiaryFolder(note.folder) ? 0.3 : scene.selectedId ? 0.5 : 1;
