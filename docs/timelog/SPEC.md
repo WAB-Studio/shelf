@@ -7,14 +7,17 @@ Decided by the user 2026-10-28 (P5): «1. A 2. TimeLog 3. A», over ActivityWatc
 forked from `ActivityWatch/aw-client` and adapted («de ese repo lo mejoramos y tales a nuestras
 necesidades»).
 
+ActivityWatch is deprecated since 2026-12-11 (decided by the user: no one uses it). Nexus, the desktop app
+(`WAB-Studio/nexus-desktop`), is the only source of uploads, and the interface names no other (RT-40).
+
 ---
 
 ## 1. Specification
 
 ### Context
 
-A person wants to know where the computer's hours go. ActivityWatch already records it on the PC,
-minute by minute, and never leaves the machine. TimeLog keeps a daily summary of it where the other
+A person wants to know where the computer's hours go. Nexus records it on the PC, minute by minute,
+and only its daily summary leaves the machine. TimeLog keeps a daily summary of it where the other
 apps and Claude can read it: which app, how long, on which day.
 
 Since 2026-10-30 the same upload also carries the **site-day** (seconds per website hostname), the
@@ -34,14 +37,9 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   day with no upload says so and says when the last upload arrived.
 - [x] **RT-05** «Semana» shows Monday to Sunday: each day's total, and the week's apps, longest first.
   ‹ › step a week at a time back to the first upload and forward to this week.
-- [x] **RT-06** «Llaves» creates a key, names it, shows it once with the command that uses it, lists
-  the keys with their last use, and revokes one.
+- [x] **RT-06** «Llaves» creates a key, names it, shows it once with the command that adds TimeLog to
+  Claude Code, lists the keys with their last use, and revokes one. Nexus needs no key (RT-40).
 - [x] **RT-08** A person signs in by email. Only an allowed address may.
-- [x] **RT-09** The uploader is `timelog-sync`, adapted from `aw-client`: `aw-client timelog --url
-  <TimeLog> --key <key> [--days N]` sends the last N days (default 2) and can run on a schedule.
-- [x] **RT-10** ActivityWatch + TimeLog, our fork of ActivityWatch's Windows installer, bundles
-  `aw-timelog`: it starts with ActivityWatch and uploads every hour with the key pasted in the tray,
-  «TimeLog: pegar llave…». «Llaves» links its latest release.
 - [x] **RT-11** Any past day opens on its own screen, with the same block and the same list as «Hoy»;
   from «Semana» the day is reached by touching it, and the day's screen carries ‹ › to the day before
   and the day after. A day that is not a real date, or is still to come ("has not arrived" means the future only), is a 404;
@@ -77,8 +75,7 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 - [x] **RT-20** The PC drops, before building anything, private windows (the browser watcher's incognito mark and
   a window title naming a private window) and everything on a local exclusion list of hosts (with their
   subdomains) and apps. The list ships with Colombian banks (bancolombia.com, davivienda.com, bbva.com.co,
-  nequi.com.co, daviplata.com) and password managers, and the person edits it in `aw-timelog.toml`
-  (`exclude`), by `--exclude`, or from the tray. Excluded hosts and apps leave the PC as nothing, not even as
+  nequi.com.co, daviplata.com) and password managers, and the person edits Nexus's copy of it on the PC. Excluded hosts and apps leave the PC as nothing, not even as
   seconds. (2026-10-30)
 - [x] **RT-23** The day shows «Proyectos» under Apps: the seconds in VS Code-family windows (VS Code, Insiders, OSS,
   VSCodium, Cursor) grouped by the workspace folder their window title names («file — folder — [profile —] product»,
@@ -113,8 +110,8 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   a day and of «Semana» use this split, with pages on both screens; a screen that has sites but no pages falls back to the host's
   class. The browser's own row stays in Apps, drawn in its sites' main class. Extends RT-04, RT-05 and RT-13; successor of RT-28
   and RT-31. (2026-11-19)
-- [ ] **RT-33** «Llaves» opens on the key name and «Crear llave», shows a new key once with its command, then lists the keys, then
-  one sentence on the Windows installer with its download. «Conectar Claude» is a collapsed section: one sentence and the command
+- [ ] **RT-33** «Llaves» opens on the key name and «Crear llave», shows a new key once, then lists the keys; no installer and no
+  upload command (RT-40). «Conectar Claude» is a collapsed section: one sentence and the command
   that adds the MCP server to Claude Code with the key (the key just created, else a placeholder), its copy button on the row of
   what it copies; a key revoked on the screen leaves it at once, with its commands. «Exportar» (RT-25) opens with one sentence;
   what the file holds is a collapsed «Qué trae el archivo». Successor of RT-27. (2026-11-19)
@@ -153,6 +150,13 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
   «oscuro», its glyph (a screen, a sun, a moon) shows the choice in force and its label names it and the next. «Sistema» is
   the default and follows the system's mode, live. The choice is kept on the device, applies before the first paint (no flash
   of the other mode) and reaches another open tab; every colour of the app follows it. (2026-12-10)
+- [ ] **RT-40** Uploads come from Nexus alone: the desktop app tracks the PC and, with TimeLog on, uploads every hour to
+  `/api/ingest` signed with the person's own sign-in (their Supabase access token, RT-37), so it needs no key. Wherever the
+  interface explains how data arrives (the first empty «Hoy» and «Semana», an empty day, a site list that never arrived,
+  «Llaves») it says to install Nexus and turn TimeLog on, and links Nexus's latest release
+  (`github.com/WAB-Studio/nexus-desktop/releases/latest`); ActivityWatch, its installer and its upload command are named
+  nowhere. «Llaves» says its keys are for Claude Code and that Nexus needs none. The ingest door still takes a key, for
+  compatibility, until it is retired. Successor of RT-09 and RT-10. (2026-12-11, the user: «ActivityWatch is deprecated»)
 
 ### Non-functional requirements
 
@@ -165,6 +169,9 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 - [x] **RNT-06** A screen that waits on the server draws its shape (a skeleton) once the wait passes 200 ms, and a button that calls the server says what it is doing and takes no second press until it answers. A refresh keeps the screen on view. (2026-12-11, the user)
 
 ### Retired
+
+- [x] **RT-09** — The uploader is `timelog-sync`, adapted from `aw-client`: `aw-client timelog --url <TimeLog> --key <key> [--days N]` sends the last N days (default 2) and can run on a schedule. _Retired 2026-12-11, by the user: ActivityWatch is deprecated. Successor: RT-40._
+- [x] **RT-10** — ActivityWatch + TimeLog, our fork of ActivityWatch's Windows installer, bundles `aw-timelog`: it starts with ActivityWatch and uploads every hour with the key pasted in the tray, «TimeLog: pegar llave…». «Llaves» links its latest release. _Retired 2026-12-11, by the user: ActivityWatch is deprecated. Successor: RT-40._
 
 - [x] **RT-01** — An upload carries, per device and day, the seconds each app was active with the person at the computer (ActivityWatch's AFK watcher says not-afk). It never carries a window title, a URL or an event. (P5, 1a) _Retired 2026-10-30, by the user («Me gustaría que rastree todo más detallado»). Successor: RT-16 (window titles, pages and Claude Code sessions join the upload, still never an event or a query; RT-20 drops private windows and an exclusion list on the PC)._
 - [x] **RT-17** — «Hoy» and any day show «Claude» (Claude Code, claude.ai and the Claude app, and «Claude en total» as their sum, then Claude Code's sessions) and «Internet» (the longest sites, each opening onto its pages); an app's row opens onto its longest window titles. «Semana» shows Claude's week total and a bar per day. Where a source never arrived the screen says how to connect it: the browser extension for sites, the Claude folder for Claude Code. (2026-10-30) _Retired 2026-11-01, by the user («solo quiero que todo dependa del programa»). Successor: RT-22 (sites come from the program reading the address bar or the browser's history; the screen asks to update the program instead of installing an extension)._
