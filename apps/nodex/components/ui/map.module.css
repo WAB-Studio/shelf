@@ -7,28 +7,29 @@
 }
 
 /* The field behind the canvas: a night sky on dark, a day star chart on light. Static CSS, so a frame costs nothing
-   more; each star layer tiles at its own odd size so the field does not read as a grid. */
+   more. The stars are one large tile of randomly placed points (map-stars.svg, an alpha mask), so they never line up
+   in rows; no faint gradients, which band into visible lines and rings on a dark field. */
 .field {
   position: absolute;
   inset: 0;
   background-color: var(--cb-field);
-  background-image:
-    radial-gradient(ellipse at 50% 45%, transparent 55%, var(--cb-map-vignette) 100%),
-    linear-gradient(115deg, transparent 30%, var(--cb-map-nebula) 48%, var(--cb-map-nebula) 56%, transparent 74%),
-    radial-gradient(circle at 55% 45%, var(--cb-map-star-bright) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 12% 78%, var(--cb-map-star-bright) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 40% 60%, var(--cb-map-star) 0 0.7px, transparent 1.2px),
-    radial-gradient(circle at 80% 20%, var(--cb-map-star) 0 0.7px, transparent 1.2px),
-    radial-gradient(circle at 20% 30%, var(--cb-map-star) 0 0.6px, transparent 1.1px),
-    radial-gradient(circle at 85% 65%, var(--cb-map-star-dim) 0 0.6px, transparent 1.1px),
-    radial-gradient(circle at 70% 80%, var(--cb-map-star-dim) 0 0.6px, transparent 1.1px),
-    radial-gradient(circle at 33% 12%, var(--cb-map-star-dim) 0 0.5px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 431px 397px, 613px 571px, 167px 151px, 229px 211px, 97px 103px, 131px 89px, 79px 113px, 61px 71px;
+}
+
+.field::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--cb-map-star-bright);
+  mask: url("./map-stars.svg") 0 0 / 1400px 1000px repeat;
+  pointer-events: none;
 }
 
 :global(.light) .field {
   background-color: var(--cb-map-ground);
-  background-image: none;
+}
+
+:global(.light) .field::after {
+  content: none;
 }
 
 /* The day's chart (map-chart.svg, an alpha mask): declination arcs, hour lines, a graduated rim and a few constellations. */
