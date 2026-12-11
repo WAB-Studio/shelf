@@ -173,7 +173,7 @@ export function NoteEditor({ note, known, startEditing, chip, menu, intro, child
             <Version caption={t("theirs")}>{conflict.body}</Version>
           </Compare>
           <Row>
-            <Button disabled={pending} onClick={() => save({ version: conflict.version, title: conflict.title, folder: conflict.folder })}>{t("keepMine")}</Button>
+            <Button loading={pending} onClick={() => save({ version: conflict.version, title: conflict.title, folder: conflict.folder })}>{t("keepMine")}</Button>
             <Button variant="soft" onClick={takeTheirs}>{t("useTheirs")}</Button>
             <Button
               variant="soft"

@@ -1,0 +1,12 @@
+/* `display: contents` leaves the layout to the children; `visibility` still reaches them by inheritance.
+   The 200ms wait lets a fast answer replace the loading state before it ever paints. */
+.deferred {
+  display: contents;
+  animation: reveal 0s 200ms both;
+}
+
+@keyframes reveal {
+  from {
+    visibility: hidden;
+  }
+}

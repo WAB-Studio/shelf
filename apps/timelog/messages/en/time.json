@@ -86,6 +86,7 @@
     "unused": "unused",
     "revoked": "revoked",
     "revoke": "Revoke",
+    "revoking": "Revoking…",
     "revokeLabel": "Revoke the key {name}",
     "none": "There are no keys yet: create one to connect your PC.",
     "keyBlock": "Your key",

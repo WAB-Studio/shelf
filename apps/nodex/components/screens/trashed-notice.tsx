@@ -32,7 +32,7 @@ export function TrashedNotice({ id, title }: { id: string; title: string }) {
   return (
     <Notice text={t("trashed", { title })} warn={message !== null}>
       <Row>
-        <Button variant="soft" disabled={pending} onClick={undo}>{t("undo")}</Button>
+        <Button variant="soft" loading={pending} onClick={undo}>{t("undo")}</Button>
       </Row>
       {message ? <Text error>{message}</Text> : null}
     </Notice>

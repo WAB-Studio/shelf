@@ -254,3 +254,15 @@
 .classRows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .classRows li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 96px; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--tl-track); }
 .classRows li > :last-child { text-align: right; }
+
+/* Loading: a shape in the track's colour that breathes, painted only after 200 ms so a fast answer never flashes it.
+   `display: contents` leaves the layout to what the wrapper holds. */
+.deferred { display: contents; animation: reveal 0s 200ms both; }
+@keyframes reveal { from { visibility: hidden; } }
+.bone { display: block; max-width: 100%; border-radius: 6px; background: var(--tl-track); animation: breathe 1.4s ease-in-out infinite; }
+.bone_title { height: 38px; }
+.bone_figure { height: 30px; }
+.bone_line { height: 16px; }
+.bone_bar { height: 8px; }
+@keyframes breathe { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }

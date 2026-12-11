@@ -8,6 +8,7 @@ import {
   Box,
   CategoryTile,
   DataTable,
+  Deferred,
   Flex,
   Page,
   Skeleton,
@@ -85,40 +86,42 @@ const TABLE_COLUMNS: DataColumn<number>[] = [
  */
 export default function Loading() {
   return (
-    <Page gutter="flush-md">
-      <Flex direction="column" gap="4">
-        <Box px={{ md: "6" }}>
-          <Skeleton width="9rem" height="var(--font-size-5)" />
-        </Box>
+    <Deferred>
+      <Page gutter="flush-md">
+        <Flex direction="column" gap="4">
+          <Box px={{ md: "6" }}>
+            <Skeleton width="9rem" height="var(--font-size-5)" />
+          </Box>
 
-        <Flex
-          display={{ initial: "flex", md: "none" }}
-          direction="column"
-          gap="4"
-        >
-          {ROWS.map((row) => (
-            <Flex key={row} align="center" gap="3">
-              {/* The tile a category without a colour already wears: the same
-                  neutral the skeleton pulses between, so it reads as one shape. */}
-              <CategoryTile color={null} icon={null} />
-              <Flex direction="column" gap="2" flexGrow="1" minWidth="0">
-                <Skeleton width="60%" height="var(--font-size-3)" />
-                <Skeleton width="35%" height="var(--font-size-2)" />
+          <Flex
+            display={{ initial: "flex", md: "none" }}
+            direction="column"
+            gap="4"
+          >
+            {ROWS.map((row) => (
+              <Flex key={row} align="center" gap="3">
+                {/* The tile a category without a colour already wears: the same
+                    neutral the skeleton pulses between, so it reads as one shape. */}
+                <CategoryTile color={null} icon={null} />
+                <Flex direction="column" gap="2" flexGrow="1" minWidth="0">
+                  <Skeleton width="60%" height="var(--font-size-3)" />
+                  <Skeleton width="35%" height="var(--font-size-2)" />
+                </Flex>
+                <Skeleton width="4.5rem" height="var(--font-size-3)" />
               </Flex>
-              <Skeleton width="4.5rem" height="var(--font-size-3)" />
-            </Flex>
-          ))}
-        </Flex>
+            ))}
+          </Flex>
 
-        <Box display={{ initial: "none", md: "block" }} aria-hidden="true">
-          <DataTable
-            label=""
-            columns={TABLE_COLUMNS}
-            rows={TABLE_ROWS}
-            rowKey={(row) => String(row)}
-          />
-        </Box>
-      </Flex>
-    </Page>
+          <Box display={{ initial: "none", md: "block" }} aria-hidden="true">
+            <DataTable
+              label=""
+              columns={TABLE_COLUMNS}
+              rows={TABLE_ROWS}
+              rowKey={(row) => String(row)}
+            />
+          </Box>
+        </Flex>
+      </Page>
+    </Deferred>
   );
 }

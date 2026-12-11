@@ -67,6 +67,7 @@ export { Switch } from "./switch";
 export { ConfirmDialog } from "./confirm-dialog";
 export { Dialog } from "./dialog";
 
+export { Deferred } from "./deferred";
 export { EmptyState } from "./empty-state";
 
 export { NavPanel } from "./nav-panel";

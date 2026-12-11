@@ -96,7 +96,7 @@ export function SilencedShapes({ shapes }: { shapes: SilencedShapeRow[] }) {
                   type="button"
                   size="2"
                   variant="soft"
-                  disabled={pendingId === shape.id}
+                  loading={pendingId === shape.id}
                   onClick={() => {
                     setPendingId(shape.id);
                     restore.execute({ shapeId: shape.id });

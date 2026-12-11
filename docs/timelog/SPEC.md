@@ -162,6 +162,7 @@ Interface language: Spanish or English, the person's choice (RT-12). A person re
 - [x] **RNT-03** Seconds are integers. Hours and minutes are derived for display, never stored.
 - [x] **RNT-04** A screen fans its reads out at once and pays one session settle per read.
 - [x] **RNT-05** No proof calls a paid service.
+- [x] **RNT-06** A screen that waits on the server draws its shape (a skeleton) once the wait passes 200 ms, and a button that calls the server says what it is doing and takes no second press until it answers. A refresh keeps the screen on view. (2026-12-11, the user)
 
 ### Retired
 
