@@ -17,7 +17,7 @@ import { PrivacyProvider } from "@/lib/use-privacy";
 
 // Figures start masked with no provider above (fail closed), so these markup checks render with amounts shown.
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
-  renderToStaticMarkup(createElement(PrivacyProvider, { hidden: false, children: node }));
+  renderToStaticMarkup(createElement(PrivacyProvider, { hidden: false } as ComponentProps<typeof PrivacyProvider>, node));
 
 test("Figure sets tabular numerals on text and on a heading", () => {
   assert.match(html(createElement(Figure, null, "1")), /font-variant-numeric:tabular-nums/);
