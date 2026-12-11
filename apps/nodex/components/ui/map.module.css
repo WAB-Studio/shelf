@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 
-/* The field behind the canvas: a night sky on dark, a clean sunny day on light. Static CSS, so a frame costs nothing
+/* The field behind the canvas: a night sky on dark, a day star chart on light. Static CSS, so a frame costs nothing
    more; each star layer tiles at its own odd size so the field does not read as a grid. */
 .field {
   position: absolute;
@@ -27,11 +27,22 @@
 }
 
 :global(.light) .field {
-  background-image: radial-gradient(circle 45vmax at 100% 0%, var(--cb-map-sun), transparent);
-  background-size: 100% 100%;
+  background-color: var(--cb-map-ground);
+  background-image: none;
+}
+
+/* The day's chart (map-chart.svg, an alpha mask): declination arcs, hour lines, a graduated rim and a few constellations. */
+:global(.light) .field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--cb-map-chart);
+  mask: url("./map-chart.svg") center / cover no-repeat;
+  pointer-events: none;
 }
 
 .canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;

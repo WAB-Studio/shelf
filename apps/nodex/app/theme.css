@@ -46,6 +46,8 @@
   --cb-map-star-dim: rgba(169, 192, 198, 0.4);
   --cb-map-nebula: rgba(126, 146, 196, 0.06);
   --cb-map-vignette: rgba(10, 14, 18, 0.45);
+  /* How far the map's points are mixed toward the ink: none on dark. */
+  --cb-map-point-darken: 0%;
   /* How far a folder's pastel is mixed toward the ink where it marks something: none on dark. */
   --cb-folder-darken: 0%;
 }
@@ -91,8 +93,11 @@
   --cb-map-line: #bfcacf;
   --cb-map-pending: #8a5a12;
   --cb-map-island: #3d4a54;
-  /* The map's sunny day: the clean field with one soft warm glow from the top right corner. */
-  --cb-map-sun: rgba(255, 214, 150, 0.3);
+  /* The map's day star chart: the misty ground and its lines a darker tint of it; the points darker than elsewhere so
+     they stand out on it. */
+  --cb-map-ground: #e6edf0;
+  --cb-map-chart: #9db0b8;
+  --cb-map-point-darken: 62%;
   /* The pastels are under 2:1 on white; 45 % toward the ink lifts the lightest (Finanzas) past 3:1 (WCAG 1.4.11). */
   --cb-folder-darken: 45%;
 }
