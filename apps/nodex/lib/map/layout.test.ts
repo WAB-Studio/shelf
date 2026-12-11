@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blobs, type Island, islands, layout, pointRadius, positionsSchema, savedPointSchema, stampPositions } from "./layout";
+import { blobs, type Island, islands, layout, pointRadius, type Positions, positionsSchema, savedPlace, stampPositions } from "./layout";
 
 const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, folder: i < 6 ? "Equipos" : "Diario" }));
 // A ring inside each folder, the two rings unlinked.
@@ -166,11 +166,12 @@ test("a portrait canvas arranges the folders taller than a landscape one", () =>
   assert.ok(span(0.55) < span(1.6));
 });
 
-test("only a place saved by the current layout is trusted", () => {
-  const stamped = stampPositions({ a: { x: 1, y: 2 } }).a;
-  assert.deepEqual(savedPointSchema.parse(stamped), { x: 1, y: 2 });
-  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2 }).success);
-  assert.ok(!savedPointSchema.safeParse({ ...stamped, v: stamped.v - 1 }).success);
+test("only a place saved by the current layout, in the note's current folder, is trusted", () => {
+  const stamped = { ...stampPositions({ a: { x: 1, y: 2 } }).a, f: "Trabajo" };
+  assert.deepEqual(savedPlace(stamped, "Trabajo"), { x: 1, y: 2 });
+  assert.equal(savedPlace(stamped, "Proyectos"), null);
+  assert.equal(savedPlace({ x: 1, y: 2 }, "Trabajo"), null);
+  assert.equal(savedPlace({ ...stamped, v: stamped.v - 1 }, "Trabajo"), null);
 });
 
 test("the saved positions schema takes note ids and finite numbers only", () => {
@@ -248,5 +249,40 @@ test("sibling subfolders stay apart and each one's blob sits inside its parent's
 });
 
 test("a saved map from an older layout is laid out again", () => {
-  assert.ok(!savedPointSchema.safeParse({ x: 1, y: 2, v: 3 }).success);
+  assert.equal(savedPlace({ x: 1, y: 2, v: 4, f: "Diario" }, "Diario"), null);
+});
+
+// The live shape that broke (synthetic): a work folder of dated notes that link to the same few people, who have no note.
+const PEOPLE = ["Ana", "Bruno", "Carla", "Dario", "Eva"];
+const dated = Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, folder: i < 14 ? "Trabajo/Cliente/Reuniones" : "Trabajo/Cliente/Soporte" }));
+const people = PEOPLE.map((name) => ({ id: `pending:${name}`, folder: null }));
+const others = Array.from({ length: 10 }, (_, i) => ({ id: `o${i}`, folder: "Proyectos" }));
+const meetingNodes = [...dated, ...people, ...others];
+const meetingEdges = [
+  ...dated.flatMap((note, i) => [{ from: note.id, to: people[i % 5].id }, { from: note.id, to: people[(i + 2) % 5].id }]),
+  ...others.map((note, i) => ({ from: note.id, to: others[(i + 1) % 10].id })),
+  { from: "m0", to: "o3" },
+];
+
+test("a pending link lands near the notes that link it, not at an island's far rim", () => {
+  const at = layout({ nodes: meetingNodes, edges: meetingEdges });
+  for (const person of people) {
+    const linkers = meetingEdges.filter((edge) => edge.to === person.id).map((edge) => at[edge.from]);
+    const nearest = Math.min(...linkers.map((p) => dist(p, at[person.id])));
+    assert.ok(nearest < 300, `${person.id} is ${Math.round(nearest)} from its nearest linker`);
+  }
+});
+
+test("a folder's blob stays compact when one of its notes was left far away", () => {
+  const at = layout({ nodes: meetingNodes, edges: meetingEdges });
+  // A note dropped far from its folder, beside another island.
+  const moved: Positions = { ...at, m0: { x: at.o3.x, y: at.o3.y - 200 } };
+  const blob = blobs(meetingNodes, moved).find((b) => b.folder === "Trabajo/Cliente/Reuniones")!;
+  const rest = dated.slice(1, 14).map((note) => moved[note.id]);
+  const span = Math.max(...rest.flatMap((a) => rest.map((b) => dist(a, b))));
+  // The far note has a blob of its own; the main one is no wider than the notes it holds plus a margin.
+  assert.ok(blob.outlines.length >= 2);
+  const main = blob.outlines.reduce((a, b) => (a.length > b.length ? a : b));
+  const reach = main.reduce((far, a) => main.reduce((most, b) => Math.max(most, dist(a, b)), far), 0);
+  assert.ok(reach < span + 2 * 74 + 150, `blob spans ${Math.round(reach)} for notes spanning ${Math.round(span)}`);
 });
