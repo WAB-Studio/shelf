@@ -6,5 +6,11 @@
   "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   "dayShort": "{month} {day}",
   "language": "Español",
-  "languageLabel": "Switch the language to Spanish"
+  "languageLabel": "Switch the language to Spanish",
+  "theme": {
+    "label": "Theme: {current}. Switch to {next}",
+    "system": "system",
+    "light": "light",
+    "dark": "dark"
+  }
 }
