@@ -95,6 +95,8 @@
      they stand out on it. */
   --cb-map-ground: #e6edf0;
   --cb-map-chart: #9db0b8;
+  /* The chart is a faint watermark behind the map, never competing with the notes. */
+  --cb-map-chart-opacity: 0.5;
   --cb-map-point-darken: 62%;
   /* The pastels are under 2:1 on white; 45 % toward the ink lifts the lightest (Finanzas) past 3:1 (WCAG 1.4.11). */
   --cb-folder-darken: 45%;

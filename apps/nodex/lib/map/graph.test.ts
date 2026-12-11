@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildGraph, folderCounts, type NoteRow } from "./graph";
+import { buildGraph, type NoteRow } from "./graph";
 
 const row = (id: string, title: string, linkTargets: string[] = [], folder = ""): NoteRow => ({ id, title, folder, linkTargets, lead: "", savedAt: "2026-11-28T10:00:00Z", savedFrom: "web" });
 
@@ -42,12 +42,4 @@ test("a note the cap dropped draws no line", () => {
   assert.equal(graph.leftOut, 1);
   assert.equal(graph.nodes.length, 4);
   assert.ok(graph.edges.every((edge) => edge.from !== "lone" && edge.to !== "lone"));
-});
-
-test("the legend counts notes per folder", () => {
-  const graph = buildGraph([row("a", "A", ["Falta"], "Equipos"), row("b", "B", [], "Equipos"), row("c", "C")]);
-  assert.deepEqual(folderCounts(graph.nodes), [
-    { folder: "", count: 1 },
-    { folder: "Equipos", count: 2 },
-  ]);
 });

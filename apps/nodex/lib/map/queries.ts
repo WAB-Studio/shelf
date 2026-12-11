@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { withNodexDb } from "@/lib/session";
 import type { NoteRow } from "./graph";
-import { savedPlace, type Positions } from "./layout";
+import { savedPlace, type Positions } from "./positions";
 import { leadOf } from "./lead";
 
 // Only a note's opening is read, never the whole body (RC-36): enough that the Markdown cleaned off still leaves about 200 characters.
