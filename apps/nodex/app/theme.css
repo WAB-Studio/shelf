@@ -39,12 +39,8 @@
   --cb-removed-ink: #efcfcf;
   --cb-shadow: rgba(10, 14, 18, 0.6);
   --cb-map-line: #3a4957;
-  /* The map's night sky (map.module.css .field): the stars' color (their places and brightness are map-stars.svg), a
-     faint milky band, a vignette and the grain that keeps those two from banding. */
+  /* The map's night sky (map.module.css .field): the stars' color; their places and brightness are map-stars.svg. */
   --cb-map-star-bright: rgba(240, 245, 247, 0.85);
-  --cb-map-nebula: rgba(126, 146, 196, 0.06);
-  --cb-map-vignette: rgba(10, 14, 18, 0.45);
-  --cb-map-grain: 0.05;
   /* How far the map's points are mixed toward the ink: none on dark. */
   --cb-map-point-darken: 0%;
   /* How far a folder's pastel is mixed toward the ink where it marks something: none on dark. */
