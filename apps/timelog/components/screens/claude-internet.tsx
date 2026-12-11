@@ -5,7 +5,7 @@ import { BarRows, capped, type BarRow } from "@/components/screens/app-rows";
 import { Disclosure, Section, Text, TextLink } from "@/components/ui";
 import { siteClass } from "@/lib/app-classes";
 import { projectName } from "@/lib/claude-project";
-import { INSTALLER_URL } from "@/lib/installer";
+import { NEXUS_DOWNLOAD_URL } from "@/lib/nexus";
 import { sum } from "@/lib/totals";
 import type { ClaudeSessionTime, PageTime, SiteTime } from "@/lib/queries";
 import type { ProjectTime } from "@/lib/vscode-project";
@@ -88,7 +88,7 @@ export async function SitesBlock({ isToday, sites, pages, hasSites, words }: { i
         <>
           <Text as="p" variant="meta">{t(hasSites ? (isToday ? "emptyToday" : "empty") : "never")}</Text>
           {hasSites ? null : (
-            <TextLink href={INSTALLER_URL} target="_blank" rel="noreferrer">
+            <TextLink href={NEXUS_DOWNLOAD_URL} target="_blank" rel="noreferrer">
               {t("install")} ›
             </TextLink>
           )}

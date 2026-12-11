@@ -10,6 +10,7 @@ import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp, readableApp } from "@/lib/app-names";
 import { untrackedOf, withBlocks } from "@/lib/blocks";
 import { claudeScreen } from "@/lib/daily";
+import { NEXUS_DOWNLOAD_URL } from "@/lib/nexus";
 import type { AppTime } from "@/lib/queries";
 import { appsBetween, blocksBetween, claudeBetween, claudeSessionsBetween, devicesBetween, pagesBetween, sitesBetween, uploadSpan, windowsBetween } from "@/lib/queries";
 import { withTimeDb } from "@/lib/session";
@@ -121,7 +122,7 @@ export async function DayView({ day }: { day: string }) {
       ) : (
         <Overview total={total} apps={apps.length} classes={classes} top={{ name: displayApp(apps[0].app), seconds: apps[0].seconds }} claude={{ screen: claude === undefined ? 0 : claudeScreen(claude), agent: claude?.code ?? 0 }} words={words} />
       )}
-      {firstUse ? <TextLink button href="/llaves">{t("connect")}</TextLink> : null}
+      {firstUse ? <TextLink button href={NEXUS_DOWNLOAD_URL} target="_blank" rel="noreferrer">{t("connect")}</TextLink> : null}
       {firstUse || emptyPast ? null : (
         <Columns
           main={

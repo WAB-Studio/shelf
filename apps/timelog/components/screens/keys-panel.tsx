@@ -5,12 +5,11 @@ import { useTranslations } from "next-intl";
 
 import { createKey, revokeKey } from "@/app/actions/keys";
 import { keyNameSchema } from "@/lib/forms";
-import { INSTALLER_URL } from "@/lib/installer";
-import { Between, Button, Code, CodeBlock, Confirm, Disclosure, Field, Form, Stack, Text, TextLink } from "@/components/ui";
+import { Between, Button, Code, CodeBlock, Confirm, Disclosure, Field, Form, Stack, Text } from "@/components/ui";
 
 export type KeyLine = { id: string; name: string; when: string | null; revoked: boolean };
 
-// «Llaves» (RT-06, RT-10): create one, see it once with its command, revoke one; the installer to paste it in.
+// «Llaves» (RT-06, RT-40): create one, see it once, revoke one; a key is for Claude Code, since Nexus uploads with the sign-in.
 export function KeysPanel({ keys, siteUrl }: { keys: KeyLine[]; siteUrl: string }) {
   const t = useTranslations("time.keys");
   const [name, setName] = useState("");
@@ -51,6 +50,7 @@ export function KeysPanel({ keys, siteUrl }: { keys: KeyLine[]; siteUrl: string 
 
   return (
     <Stack gap={4}>
+      <Text as="p">{t("intro")}</Text>
       <Form onSubmit={submit}>
         <Field
           label={t("name")}
@@ -68,7 +68,6 @@ export function KeysPanel({ keys, siteUrl }: { keys: KeyLine[]; siteUrl: string 
         <Stack gap={2}>
           <Text as="p">{t("shown")}</Text>
           <CopyBlock key={fresh.key} label={t("keyBlock")} action={t("copyKey")} value={fresh.key} />
-          <CopyBlock key={`command-${fresh.key}`} label={t("command")} action={t("copyCommand")} value={`py -m aw_client timelog --url ${siteUrl} --key ${fresh.key}`} />
         </Stack>
       ) : null}
       {keys.length === 0 ? (
@@ -100,10 +99,6 @@ export function KeysPanel({ keys, siteUrl }: { keys: KeyLine[]; siteUrl: string 
           ))}
         </Stack>
       )}
-      <Stack gap={1}>
-        <Text as="p">{t("install")}</Text>
-        <TextLink button href={INSTALLER_URL}>{t("download")}</TextLink>
-      </Stack>
       <Disclosure summary={<Text>{t("claudeTitle")}</Text>}>
         <Stack gap={2}>
           <Text as="p" variant="meta">{t("claudeIntro")}</Text>

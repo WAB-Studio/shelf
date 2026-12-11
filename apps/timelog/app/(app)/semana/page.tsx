@@ -11,6 +11,7 @@ import { appTone, mainSiteClass, timeByClass } from "@/lib/app-classes";
 import { displayApp } from "@/lib/app-names";
 import { untrackedOf, withBlocks } from "@/lib/blocks";
 import { claudeScreen } from "@/lib/daily";
+import { NEXUS_DOWNLOAD_URL } from "@/lib/nexus";
 import { withTimeDb } from "@/lib/session";
 import { appsByDay, blocksBetween, claudeBetween, claudeSessionsBetween, dayTotals, editorWindowsBetween, pagesBetween, sitesBetween, uploadSpan } from "@/lib/queries";
 import { fill, sum } from "@/lib/totals";
@@ -98,7 +99,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
       {firstUse ? (
         <Stack gap={2}>
           <Text as="p">{t("firstUse")}</Text>
-          <TextLink button href="/llaves">{tToday("connect")}</TextLink>
+          <TextLink button href={NEXUS_DOWNLOAD_URL} target="_blank" rel="noreferrer">{tToday("connect")}</TextLink>
         </Stack>
       ) : (
         <>
