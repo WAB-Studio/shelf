@@ -14,6 +14,8 @@ import { getTransactionFormOptions } from "@/db/queries/transaction-form";
 import { requireUser, withSharedTransaction } from "@/db/session";
 import { routing } from "@/i18n/routing";
 import { readKeepSignedIn } from "@/lib/auth/keep-signed-in";
+import { readHiddenCookie } from "@/lib/privacy-server";
+import { PrivacyProvider } from "@/lib/use-privacy";
 
 // Written by `proxy.ts` under this name, on every request it matches.
 const PATHNAME_HEADER = "x-pathname";
@@ -52,7 +54,7 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
   // The proxy already redirected an anonymous visitor; this is what enforces it.
   // Quick-entry options are fetched here so every route opens the sheet or form
   // without a second round trip (RF-22).
-  const [user, [options, summary], t, tNav, requestHeaders, keepSignedIn] = await Promise.all([
+  const [user, [options, summary], t, tNav, requestHeaders, keepSignedIn, amountsHidden] = await Promise.all([
     requireUser(),
     // One transaction for both reads: the pool holds eight connections.
     withSharedTransaction(() => Promise.all([getTransactionFormOptions(), getShellSummary()])),
@@ -61,6 +63,7 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
     headers(),
     // Both Ajustes sheets hold the select (RF-190).
     readKeepSignedIn(),
+    readHiddenCookie(),
   ]);
 
   const group = summary.group;
@@ -79,62 +82,64 @@ export default async function AppLayout(props: LayoutProps<"/[locale]">) {
   const personName = summary.memberName ?? user.email.split("@")[0];
 
   return (
-    <MovementEntryProvider options={options}>
-      <Flex direction="column" flexGrow="1">
-        <AppHeader
-          appName={t("appName")}
-          hasGroup={group !== null}
-          personName={personName}
-          personHint={
-            summary.role
-              ? tNav("personHintRole", {
-                  role: tNav(summary.role === "leader" ? "roleLeader" : "roleMember"),
-                })
-              : tNav("personHint")
-          }
-          pendingCount={summary.inboxPending}
-          keepSignedIn={keepSignedIn}
-        />
-        <Flex direction="column" flexGrow="1" minWidth="0">
-          {/* The header names the app from `sm` up, so this bar is the phone's alone. */}
-          <Box display={{ initial: "block", sm: "none" }}>
-            <Flex asChild align="center" gap="3" px="4" pt="4" pb="1">
-              <header>
-                <AppMark size={28} />
-                <Flex flexGrow="1" minWidth="0">
-                  <Heading as="h2" size="5" truncate>
-                    {fundName}
-                  </Heading>
-                </Flex>
-                <PrivacyToggle />
-              </header>
-            </Flex>
-          </Box>
-          <InstallHint />
-          {withoutFund ? (
-            <Page>
-              <EmptyState
-                title={t("noFundTitle")}
-                description={t("noFundBody")}
-                action={
-                  <ButtonLink href="/onboarding" mt="2">
-                    {tNav("createFund")}
-                  </ButtonLink>
-                }
-              />
-            </Page>
-          ) : (
-            props.children
-          )}
+    <PrivacyProvider hidden={amountsHidden}>
+      <MovementEntryProvider options={options}>
+        <Flex direction="column" flexGrow="1">
+          <AppHeader
+            appName={t("appName")}
+            hasGroup={group !== null}
+            personName={personName}
+            personHint={
+              summary.role
+                ? tNav("personHintRole", {
+                    role: tNav(summary.role === "leader" ? "roleLeader" : "roleMember"),
+                  })
+                : tNav("personHint")
+            }
+            pendingCount={summary.inboxPending}
+            keepSignedIn={keepSignedIn}
+          />
+          <Flex direction="column" flexGrow="1" minWidth="0">
+            {/* The header names the app from `sm` up, so this bar is the phone's alone. */}
+            <Box display={{ initial: "block", sm: "none" }}>
+              <Flex asChild align="center" gap="3" px="4" pt="4" pb="1">
+                <header>
+                  <AppMark size={28} />
+                  <Flex flexGrow="1" minWidth="0">
+                    <Heading as="h2" size="5" truncate>
+                      {fundName}
+                    </Heading>
+                  </Flex>
+                  <PrivacyToggle />
+                </header>
+              </Flex>
+            </Box>
+            <InstallHint />
+            {withoutFund ? (
+              <Page>
+                <EmptyState
+                  title={t("noFundTitle")}
+                  description={t("noFundBody")}
+                  action={
+                    <ButtonLink href="/onboarding" mt="2">
+                      {tNav("createFund")}
+                    </ButtonLink>
+                  }
+                />
+              </Page>
+            ) : (
+              props.children
+            )}
+          </Flex>
         </Flex>
-      </Flex>
-      <Box display={{ initial: "block", sm: "none" }}>
-        <AppTabs
-          hasGroup={group !== null}
-          inboxCount={summary.inboxPending}
-          keepSignedIn={keepSignedIn}
-        />
-      </Box>
-    </MovementEntryProvider>
+        <Box display={{ initial: "block", sm: "none" }}>
+          <AppTabs
+            hasGroup={group !== null}
+            inboxCount={summary.inboxPending}
+            keepSignedIn={keepSignedIn}
+          />
+        </Box>
+      </MovementEntryProvider>
+    </PrivacyProvider>
   );
 }
