@@ -4,6 +4,8 @@ import localFont from "next/font/local";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { themeScript } from "@/lib/theme";
+
 import "./theme.css";
 
 // Sentences (docs/timelog/DESIGN.md).
@@ -23,7 +25,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${sans.variable} ${mono.variable} ${display.variable}`}>
+    // `data-theme` is set by the script below before hydration (RT-39), so the server's <html> never carries it.
+    <html lang={locale} className={`${sans.variable} ${mono.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>

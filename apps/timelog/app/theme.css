@@ -1,65 +1,45 @@
 /* The Nexus reskin (boards TimeLogDay / TimeLogWeek): a neutral grey ground; the rooster's wheat is the accent alone
-   (links, the current section, buttons). The ten classes are muted tones of one family, so no class shouts. */
+   (links, the current section, buttons). The ten classes are muted tones of one family, so no class shouts.
+   Each token is light-dark(light, dark): the system's mode picks until the person chooses one (RT-39), which lands as
+   `data-theme` on <html>. */
 :root {
-  --tl-bg: #161513;
-  --tl-raised: #1f1e1b; /* the header and every panel */
-  --tl-track: #2b2925; /* a bar's track, a panel's border, the line between rows */
-  --tl-edge: #3a3833; /* the border of a quiet button or an input */
-  --tl-text: #eceae5;
-  --tl-muted: #a39f96;
-  --tl-nav: #cfccc5; /* a section not current */
+  color-scheme: light dark;
+  --tl-bg: light-dark(#f8f7f4, #161513);
+  --tl-raised: light-dark(#ffffff, #1f1e1b); /* the header and every panel */
+  --tl-track: light-dark(#e9e6df, #2b2925); /* a bar's track, a panel's border, the line between rows */
+  --tl-edge: light-dark(#d6d2c9, #3a3833); /* the border of a quiet button or an input */
+  --tl-text: light-dark(#24211c, #eceae5);
+  --tl-muted: light-dark(#6b665c, #a39f96);
+  --tl-nav: light-dark(#45413a, #cfccc5); /* a section not current */
   --tl-accent: #e3c590; /* wheat: the current section, the primary button */
   --tl-accent-ink: #1b1a18;
-  --tl-link: #e3c590;
-  --tl-link-hover: #f3ead8;
-  --tl-bar: #c8b48e; /* a bar with no class of its own: a day of the week, a project */
-  --tl-tone-code: #c8b48e;
-  --tl-tone-ai: #c29a72;
-  --tl-tone-work: #b48a80;
-  --tl-tone-messages: #8c9ea2;
-  --tl-tone-games: #a98a9c;
-  --tl-tone-social: #9a93ad;
-  --tl-tone-shopping: #a8a27e;
-  --tl-tone-study: #8fa38a;
-  --tl-tone-system: #8c887f;
-  --tl-tone-other: #6f6b63; /* graphics clear 3:1 on raised in both faces; text clears AA */
-  --tl-tone-claude: #c99474;
-  --tl-tone-claude-web: #dcc2aa;
-  --tl-tone-claude-app: #a8704f;
-  --tl-danger: #d9796b; /* red is for danger alone: the confirmed revoke */
-  --tl-danger-ink: #1b1a18;
-  --tl-danger-text: #e48a7c;
+  --tl-link: light-dark(#8a5a1c, #e3c590);
+  --tl-link-hover: light-dark(#4a2418, #f3ead8);
+  --tl-bar: light-dark(#a8884a, #c8b48e); /* a bar with no class of its own: a day of the week, a project */
+  --tl-tone-code: light-dark(#a8884a, #c8b48e);
+  --tl-tone-ai: light-dark(#a87a48, #c29a72);
+  --tl-tone-work: light-dark(#a8655a, #b48a80);
+  --tl-tone-messages: light-dark(#6f8a90, #8c9ea2);
+  --tl-tone-games: light-dark(#966379, #a98a9c);
+  --tl-tone-social: light-dark(#7f7898, #9a93ad);
+  --tl-tone-shopping: light-dark(#8a8150, #a8a27e);
+  --tl-tone-study: light-dark(#66825f, #8fa38a);
+  --tl-tone-system: light-dark(#6f6a61, #8c887f);
+  --tl-tone-other: light-dark(#948f84, #6f6b63); /* graphics clear 3:1 on raised in both faces; text clears AA */
+  --tl-tone-claude: light-dark(#a5623c, #c99474);
+  --tl-tone-claude-web: light-dark(#cf9c78, #dcc2aa);
+  --tl-tone-claude-app: light-dark(#6f3a1e, #a8704f);
+  --tl-danger: light-dark(#b3261e, #d9796b); /* red is for danger alone: the confirmed revoke */
+  --tl-danger-ink: light-dark(#ffffff, #1b1a18);
+  --tl-danger-text: light-dark(#b3261e, #e48a7c);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --tl-bg: #f8f7f4;
-    --tl-raised: #ffffff;
-    --tl-track: #e9e6df;
-    --tl-edge: #d6d2c9;
-    --tl-text: #24211c;
-    --tl-muted: #6b665c;
-    --tl-nav: #45413a;
-    --tl-link: #8a5a1c;
-    --tl-link-hover: #4a2418;
-    --tl-bar: #a8884a;
-    --tl-tone-code: #a8884a;
-    --tl-tone-ai: #a87a48;
-    --tl-tone-work: #a8655a;
-    --tl-tone-messages: #6f8a90;
-    --tl-tone-games: #966379;
-    --tl-tone-social: #7f7898;
-    --tl-tone-shopping: #8a8150;
-    --tl-tone-study: #66825f;
-    --tl-tone-system: #6f6a61;
-    --tl-tone-other: #948f84;
-    --tl-tone-claude: #a5623c;
-    --tl-tone-claude-web: #cf9c78;
-    --tl-tone-claude-app: #6f3a1e;
-    --tl-danger: #b3261e;
-    --tl-danger-ink: #ffffff;
-    --tl-danger-text: #b3261e;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {

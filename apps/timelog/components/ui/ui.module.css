@@ -26,6 +26,7 @@
 }
 .headerEnd { flex: 1; min-width: 0; display: flex; align-items: center; gap: 20px; }
 .headerEnd > :last-child { margin-left: auto; }
+.headerTools { display: flex; align-items: center; gap: 4px; }
 .brand { flex: none; display: inline-flex; align-items: center; gap: 10px; color: var(--tl-text); text-decoration: none; font-family: var(--font-display), var(--font-sans), sans-serif; font-size: 16px; font-weight: 600; }
 .logo { width: 28px; height: 28px; border-radius: 8px; }
 
@@ -180,7 +181,6 @@
   background: var(--tl-raised);
   color: var(--tl-text);
   font: inherit;
-  color-scheme: light dark;
 }
 .input:focus-visible { outline: 2px solid var(--tl-accent); outline-offset: 1px; }
 
