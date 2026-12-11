@@ -167,5 +167,11 @@
     "study": "Estudio",
     "system": "Sistema",
     "other": "Otras"
+  },
+  "blocks": {
+    "title": "Reuniones y estudio",
+    "meeting": "Reunión · {when}",
+    "study": "Estudio · {when}",
+    "bar": "{title}: {duration}"
   }
 }

@@ -100,7 +100,7 @@ export const plannedPayments = finances.table(
     pgPolicy("planned_payments_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(coalesce(${table.groupId}, private.owner_group_id(${table.ownerUserId})))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids())::uuid[])))`,
     }),
     // Write is bounded to own-or-shared accounts (RF-62), the same as the transaction it will settle into.
     pgPolicy("planned_payments_insert_writable", {

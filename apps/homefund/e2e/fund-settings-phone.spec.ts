@@ -54,7 +54,7 @@ async function rows(surface: Locator): Promise<{ href: string | null; name: stri
   );
 }
 
-// Planeación's four and Reportes lead the sheet; «Ajustes del fondo» opens the list that follows them.
+// Planeación's screens and Reportes lead the sheet; «Ajustes del fondo» opens the list that follows them.
 async function expectFundRowAfterTheLead(surface: Locator) {
   const row = surface.getByRole("link", { name: nav.fundSettings, exact: true });
   await expect(row).toHaveCount(1);
@@ -62,15 +62,16 @@ async function expectFundRowAfterTheLead(surface: Locator) {
   await expect(row).toHaveAttribute("href", GROUP_HREF);
 
   const list = await rows(surface);
-  expect(list.slice(0, 6).map((one) => one.name)).toEqual([
+  expect(list.slice(0, 7).map((one) => one.name)).toEqual([
     nav.budgets,
     nav.goals,
     nav.upcoming,
+    nav.subscriptions,
     nav.debts,
     nav.reports,
     nav.fundSettings,
   ]);
-  expect(list[6]?.name).toBe(nav.accounts);
+  expect(list[7]?.name).toBe(nav.accounts);
 }
 
 async function expectNoRow(surface: Locator) {

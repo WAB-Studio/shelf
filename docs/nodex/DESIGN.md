@@ -21,7 +21,9 @@ ui»), B on its own (light, pills) and C (editorial).
 ## Idea
 
 - **The map is the home.** Nodex opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
-  its folder an island behind it.
+  its folder an island behind it. Behind the map, a static sky: on dark a sparse star field at three brightnesses with a
+  faint vignette, on light a day star chart (declination arcs, hour lines, a graduated rim and a few constellations in a darker tint of the misty ground, the points darkened to stand out). Asked by the
+  user 2026-12-10; it stays quieter than the notes, islands and titles.
 - **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
   to it. Decided by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que nadie usa».
 - **Dark and light.** The page follows the system: a script in `app/layout.tsx` puts `dark` or `light` on `<html>`

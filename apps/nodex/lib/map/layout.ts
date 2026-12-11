@@ -6,9 +6,17 @@ export type Positions = Record<string, Point>;
 
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 // A place saved by the current algorithm carries its version; one saved before has none and is laid out again.
-const LAYOUT_VERSION = 4;
-/** Reads a saved place: `{ x, y }` when the current layout wrote it, a failure otherwise. */
-export const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION) }).transform(({ x, y }) => ({ x, y }));
+const LAYOUT_VERSION = 5;
+// The server stamps each saved place with the note's folder (`f`, app/actions/save-layout.ts).
+const savedPointSchema = pointSchema.extend({ v: z.literal(LAYOUT_VERSION), f: z.string() });
+/**
+ * A saved place, when the current layout wrote it while the note was in `folder`; null otherwise. A note moved to
+ * another folder is placed again beside its new folder, so its old place does not stretch the new island across the map.
+ */
+export function savedPlace(raw: unknown, folder: string): Point | null {
+  const parsed = savedPointSchema.safeParse(raw);
+  return parsed.success && parsed.data.f === folder ? { x: parsed.data.x, y: parsed.data.y } : null;
+}
 /** The places as they are written down, each with the layout version. */
 export const stampPositions = (positions: Positions) => Object.fromEntries(Object.entries(positions).map(([id, at]) => [id, { ...at, v: LAYOUT_VERSION }]));
 // The saved layout: note id to its place. One schema for the browser and the server action.
@@ -205,8 +213,11 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
   };
   for (const folder of [...members.keys()].sort()) branch(folder);
 
+  // Every folder's own notes, for the pending links to keep clear of.
+  const owned: { ids: number[]; padding: number }[] = [];
   // A folder's own notes as one compact cluster; its footprint is a circle holding its island.
   const ownCluster = (folder: string, ids: number[], padding: number): Cluster => {
+    owned.push({ ids, padding });
     const anchored = ids.filter((i) => fixed[i]);
     const spread = 70 * Math.sqrt(ids.length) + 30;
     const centre = anchored.length ? mean(place(anchored)) : { x: 0, y: 0 };
@@ -309,9 +320,10 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
   const tops = [...branches.values()].filter((b) => !b.path.includes("/") && b.path === topOf(b.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
   const clusters = tops.map((root) => build(root, true));
   pack(clusters, ISLAND_GAP, wide);
-  const placed = clusters;
 
-  // A pending link starts beside the notes that link it, spreads from the other pending links and leaves every island.
+  // A pending link starts beside the notes that link it, spreads from the other pending links and leaves each folder's
+  // own cluster. It may sit inside a top-level island: pushed out of a whole island it would end at its far rim, its
+  // dashed lines crossing the map.
   const pending = nodes.flatMap((node, i) => (node.folder === null && !fixed[i] ? [i] : []));
   for (const i of pending) {
     const around = near[i].filter((j) => nodes[j].folder !== null);
@@ -319,7 +331,7 @@ export function layout({ nodes, edges, saved = {}, aspect = 1, seed = 1, iterati
     x[i] = base.x + (unit(nodes[i].id, 1) - 0.5) * LINK_LENGTH;
     y[i] = base.y + (unit(nodes[i].id, 2) - 0.5) * LINK_LENGTH;
   }
-  const grounds = tops.map((root, k) => islandOf(place(placed[k].ids), root.kids.length ? GROUP_PADDING : ISLAND_PADDING));
+  const grounds = owned.map(({ ids, padding }) => islandOf(place(ids), padding));
   for (let pass = 0; pass < 20; pass++) {
     let moved = false;
     for (const i of pending) {
@@ -470,6 +482,10 @@ function contours(spots: Point[], radius: number): Point[][] {
   });
 }
 
+// A gap wider than this is not bridged: a point left far from its folder (dropped there) gets a blob of its own
+// instead of a long arm across the map.
+const BRIDGE_REACH = 4 * BLOB_RADIUS;
+
 /** Spots along the shortest links that join a folder's points into one piece, so a folder is one island. */
 function bridges(points: Point[]): Point[] {
   // Past this many points the folder is dense enough to hold together, and the search would cost a frame.
@@ -483,7 +499,7 @@ function bridges(points: Point[]): Point[] {
       if (!reached.has(i) && (next < 0 || n.d < nearest[next].d)) next = i;
     });
     const [a, b] = [points[nearest[next].from], points[next]];
-    for (let t = BLOB_RADIUS / 2; t < nearest[next].d; t += BLOB_RADIUS / 2) spots.push({ x: a.x + ((b.x - a.x) * t) / nearest[next].d, y: a.y + ((b.y - a.y) * t) / nearest[next].d });
+    if (nearest[next].d <= BRIDGE_REACH) for (let t = BLOB_RADIUS / 2; t < nearest[next].d; t += BLOB_RADIUS / 2) spots.push({ x: a.x + ((b.x - a.x) * t) / nearest[next].d, y: a.y + ((b.y - a.y) * t) / nearest[next].d });
     reached.add(next);
     points.forEach((p, i) => {
       const d = distance(p, points[next]);

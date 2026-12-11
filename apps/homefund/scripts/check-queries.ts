@@ -57,7 +57,7 @@ import {
   restoreAccount,
   updateAccount,
 } from "@/db/queries/accounts";
-import { getAuditFilterOptions, listAuditLog } from "@/db/queries/audit-log";
+import { listAuditLog } from "@/db/queries/audit-log";
 import {
   archiveBudget,
   createBudget,
@@ -192,6 +192,7 @@ import {
   listWebhookCredentials,
 } from "@/db/queries/webhook-credentials";
 import { getSessionUser, withUserDb } from "@/db/session";
+import { confirmSubscription, dismissSubscription, listSubscriptions, restoreSubscription } from "@/db/queries/subscriptions";
 import { BASE_CURRENCY } from "@/lib/currency";
 import {
   addCivilMonths,
@@ -2285,7 +2286,7 @@ async function readSuite(
 
   await checkRead("getDebtTerms", () => getDebtTerms(debtAccountId));
   await checkRead("listAuditLog", () => listAuditLog({ limit: 20, offset: 0 }));
-  await checkRead("getAuditFilterOptions", () => getAuditFilterOptions());
+  await checkRead("listAuditLog filtered by entity", () => listAuditLog({ entity: "transactions", limit: 20, offset: 0 }));
   await checkRead("listWebhookCredentials", () => listWebhookCredentials());
   await checkRead("getWebhookCredentialOptions", () => getWebhookCredentialOptions());
   await checkRead("listPendingDeliveries", () => listPendingDeliveries());
@@ -4211,6 +4212,7 @@ async function main(): Promise<void> {
   await alreadyOwedSuite();
   await cardCupoSuite();
   await mcpCommandSuite();
+  await subscriptionsSuite();
 }
 
 // A member recorded without a login is someone in the fund: a leader whose fund holds one is not alone, so an
@@ -15472,6 +15474,7 @@ const TOOL_CLASSES = [
   ["list_reconciliations", ...READ_CLASS],
   ["list_recurring_rules", ...READ_CLASS],
   ["list_silenced_shapes", ...READ_CLASS],
+  ["list_subscriptions", ...READ_CLASS],
   ["list_third_party_credits", ...READ_CLASS],
   ["mark_month_review", ...OVERWRITE_CLASS],
   ["mark_movement_reviewed", ...OVERWRITE_CLASS],
@@ -23608,5 +23611,92 @@ async function mcpCommandSuite(): Promise<void> {
     !theirs.isError && theirs.text !== first.text && (await booked("ajeno")) === 1 && !reads.isError &&
       (await commands(owner)) === 5 && (await commands(stranger)) === 0 && replayed.text === first.text && (await booked("repetido")) === 1,
     JSON.stringify({ theirs, replayed, owner: await commands(owner), stranger: await commands(stranger) }),
+  );
+}
+
+// RF-370: a merchant charged monthly is a subscription with its price change; confirming makes the rule that books
+// it, dismissing hides it from that person alone, and `list_subscriptions` answers the same list to Nexus.
+async function subscriptionsSuite(): Promise<void> {
+  console.log("");
+  const tag = randomUUID().slice(0, 8);
+  const { POST } = await import("@/app/mcp/route");
+  const today = todayInBogota();
+  const [owner, stranger] = [await createMembershipFreeUser(), await createMembershipFreeUser()];
+  const ids = { bank: randomUUID(), category: randomUUID() };
+  const series = `Harness Streaming ${tag}`;
+  const charges = [
+    { date: addCivilMonths(today, -4), cents: 38_900_00 },
+    { date: addCivilMonths(today, -3), cents: 38_900_00 },
+    { date: addCivilMonths(today, -2), cents: 38_900_00 },
+    { date: addCivilMonths(today, -1), cents: 44_900_00 },
+  ];
+  const booked = await fixtureSql.begin(async (tx) => {
+    await tx`insert into accounts (id, owner_user_id, name, kind, subtype, initial_balance_cents, initial_balance_on, settlement_currency)
+      values (${ids.bank}, ${owner.id}, ${`Harness rf370 banco ${tag}`}, 'asset', 'bank', 1000000000, '2026-01-01', 'COP')`;
+    await tx`insert into categories (id, owner_user_id, name, kind, color)
+      values (${ids.category}, ${owner.id}, ${`Harness rf370 gasto ${tag}`}, 'expense', '#8C4A4A')`;
+    const rows: string[] = [];
+    for (const charge of charges) {
+      const [row] = await tx<{ id: string }[]>`
+        insert into transactions (from_account_id, amount_cents, occurred_at, description, created_by, owner_user_id)
+        values (${ids.bank}, ${charge.cents}, ${charge.date}::date, ${series}, ${owner.id}, ${owner.id})
+        returning id`;
+      await tx`insert into transaction_splits (transaction_id, category_id, amount_cents) values (${row.id}, ${ids.category}, ${charge.cents})`;
+      rows.push(row.id);
+    }
+    return rows;
+  });
+  track("categories", ids.category);
+  track("accounts", ids.bank);
+  for (const id of booked) track("transactions", id);
+
+  const mine = async (who: HarnessUser) => (await asUser(who, () => listSubscriptions(today))).filter((one) => one.name === series);
+  const [found] = await mine(owner);
+  assert(
+    next("RF-370: four monthly charges of one merchant, the last one higher, are one subscription flagged as a rise"),
+    found !== undefined && found.cadence === "monthly" && found.lastCents === 44_900_00 && found.previousCents === 38_900_00 &&
+      found.priceChange === "up" && found.status === "detected" && found.nextExpected === addCivilMonths(charges[3].date, 1),
+    JSON.stringify(found),
+  );
+
+  const { id, token } = await asUser(owner, () =>
+    issueWebhookCredential({ name: `Harness rf370 clave ${tag}`, purpose: "mcp", defaultAccountId: null, defaultCategoryId: null }),
+  );
+  keep("webhook_credentials", id);
+  const { rpc } = mcpClient(POST, token);
+  const { body } = await rpc(token, "tools/call", { name: "list_subscriptions", arguments: {} });
+  const answered = JSON.parse(String(body?.result?.content?.[0]?.text ?? "{}")) as { today?: string; subscriptions?: { id: string; priceChange: string }[] };
+  assert(
+    next("RF-370: list_subscriptions answers today and the same subscription, by id, with its price change"),
+    answered.today === today && answered.subscriptions?.some((one) => one.id === found?.id && one.priceChange === "up") === true,
+    JSON.stringify(answered),
+  );
+
+  // Dismissed by the owner it is gone for them; the stranger can neither dismiss on the owner's account nor undo it.
+  await asUser(owner, () => dismissSubscription(found.id));
+  const strangerInsert = await asUser(stranger, () => dismissSubscription(found.id)).then(
+    () => "inserted",
+    () => "refused",
+  );
+  await asUser(stranger, () => restoreSubscription(found.id));
+  const afterDismiss = await mine(owner);
+  await asUser(owner, () => restoreSubscription(found.id));
+  const afterRestore = await mine(owner);
+  assert(
+    next("RF-370: a dismissed subscription leaves the owner's list, a stranger cannot dismiss or restore it, and «Deshacer» brings it back"),
+    afterDismiss.length === 0 && strangerInsert === "refused" && afterRestore.length === 1,
+    JSON.stringify({ afterDismiss, strangerInsert, afterRestore }),
+  );
+
+  // Confirming makes the monthly rule at the last price, and the subscription then reads as confirmed.
+  const { recurringRuleId } = await asUser(owner, () => confirmSubscription(found.id, today));
+  keep("recurring_rules", recurringRuleId);
+  const [rule] = await fixtureSql<{ amount_cents: string; frequency: string; next_run_on: string }[]>`
+    select amount_cents::text, frequency, next_run_on::text from recurring_rules where id = ${recurringRuleId}`;
+  const [confirmed] = await mine(owner);
+  assert(
+    next("RF-370: confirming a subscription stores a monthly rule at the last charge from the next charge to come, and lists it as confirmed"),
+    rule?.amount_cents === "4490000" && rule.frequency === "monthly" && rule.next_run_on > today && confirmed?.status === "confirmed",
+    JSON.stringify({ rule, confirmed }),
   );
 }

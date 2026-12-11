@@ -20,6 +20,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "^2.3.1",
     "@radix-ui/themes": "^3.3.0",
+    "@repo/mcp-commands": "*",
     "@repo/supabase-auth": "*",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",

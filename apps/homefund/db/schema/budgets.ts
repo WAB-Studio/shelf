@@ -81,41 +81,25 @@ export const budgets = finances.table(
     pgPolicy("budgets_select_member", {
       for: "select",
       to: authenticatedRole,
-      using: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(coalesce(${table.groupId}, private.owner_group_id(${table.ownerUserId})))))`,
+      using: sql`(${table.ownerUserId} = ${authUid} or ${table.groupId} = (select private.owner_group_id(${authUid})) or (${table.groupId} is null and ${table.ownerUserId} = any ((select private.group_user_ids())::uuid[])))`,
     }),
-    // A personal budget is written by its owner.
-    pgPolicy("budgets_insert_personal", {
+    // A personal budget is written by its owner; a group budget by any member (not leader-only).
+    // One policy per command, its branches joined by `or`: Postgres evaluates every permissive policy of a command.
+    pgPolicy("budgets_insert_scope", {
       for: "insert",
       to: authenticatedRole,
-      withCheck: sql`${authUid} = ${table.ownerUserId}`,
+      withCheck: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(${table.groupId})))`,
     }),
-    // A group budget any member may write (not leader-only).
-    pgPolicy("budgets_insert_group", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`(select private.is_group_member(${table.groupId}))`,
-    }),
-    pgPolicy("budgets_update_personal", {
+    pgPolicy("budgets_update_scope", {
       for: "update",
       to: authenticatedRole,
-      using: sql`${authUid} = ${table.ownerUserId}`,
-      withCheck: sql`${authUid} = ${table.ownerUserId}`,
+      using: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(${table.groupId})))`,
+      withCheck: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(${table.groupId})))`,
     }),
-    pgPolicy("budgets_update_group", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`(select private.is_group_member(${table.groupId}))`,
-      withCheck: sql`(select private.is_group_member(${table.groupId}))`,
-    }),
-    pgPolicy("budgets_delete_personal", {
+    pgPolicy("budgets_delete_scope", {
       for: "delete",
       to: authenticatedRole,
-      using: sql`${authUid} = ${table.ownerUserId}`,
-    }),
-    pgPolicy("budgets_delete_group", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`(select private.is_group_member(${table.groupId}))`,
+      using: sql`(${authUid} = ${table.ownerUserId} or (select private.is_group_member(${table.groupId})))`,
     }),
   ],
 );

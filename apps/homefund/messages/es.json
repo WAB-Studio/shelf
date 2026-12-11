@@ -249,7 +249,8 @@
     "roleMember": "Miembro",
     "personHint": "Ajustes y sesión",
     "personHintRole": "{role} · Ajustes",
-    "personOpens": "Ajustes de {name}"
+    "personOpens": "Ajustes de {name}",
+    "subscriptions": "Suscripciones"
   },
   "members": {
     "invitationEyebrow": "Invitación",
@@ -1164,6 +1165,38 @@
     },
     "loanOverdue": "Cuota {number} vencida · {amount} · venció el {date}"
   },
+  "subscriptions": {
+    "title": "Suscripciones",
+    "emptyTitle": "Aún no hay suscripciones",
+    "emptyDescription": "Cuando un mismo comercio te cobre lo mismo cada mes o cada año, aparecerá aquí con su próximo cobro.",
+    "columns": {
+      "next": "Próximo cobro",
+      "name": "Nombre",
+      "account": "Cuenta",
+      "amount": "Último cobro"
+    },
+    "cadence": {
+      "monthly": "Cada mes",
+      "yearly": "Cada año"
+    },
+    "status": {
+      "confirmed": "Confirmada"
+    },
+    "price": {
+      "up": "Subió · antes {before}",
+      "down": "Bajó · antes {before}"
+    },
+    "act": {
+      "confirm": "Confirmar",
+      "dismiss": "No es una suscripción"
+    },
+    "confirmed": "Listo: ahora está en «Lo que viene».",
+    "dismissed": "No volverá a aparecer.",
+    "errors": {
+      "invalid": "Esa suscripción ya no está. Recarga la página.",
+      "noCategory": "El último cobro no tiene categoría. Ponle una y vuelve a confirmar."
+    }
+  },
   "recurringRules": {
     "title": "Recurrentes",
     "pausedFailed": "Pausada: no se pudo generar el movimiento. Revisa la regla y reanúdala.",
@@ -2045,7 +2078,11 @@
     "selectedCount": "{count, plural, one {# elegida} other {# elegidas}}",
     "acceptSelected": "Anotar {count}",
     "clearSelection": "Quitar la selección",
-    "group": { "ready": "Listos para anotar", "missing": "Les falta algo", "recorded": "Ya registrados" },
+    "group": {
+      "ready": "Listos para anotar",
+      "missing": "Les falta algo",
+      "recorded": "Ya registrados"
+    },
     "headerMeta": "{count, plural, one {# aviso} other {# avisos}} · {ready, plural, one {# listo} other {# listos}}",
     "acceptAllReady": "Anotar {count, plural, one {la lista} other {las # listas}}",
     "refusedSummary": "Mensajes que no entraron · {count}",
@@ -2148,7 +2185,7 @@
       "reviewMonth": "«Revisar el mes»: los movimientos que destacan en un mes cerrado según reglas fijas (monto muy por encima de lo que la persona paga en ese mismo lugar o categoría, con su rango usual, dos iguales el mismo día, monto leído de palabras, diferencia de una conciliación), con si ya se marcó «Está bien».",
       "monthParam": "El mes, AAAA-MM. Si falta, el último mes cerrado.",
       "alertChannels": "Dice si los avisos del banco están llegando, cuenta por cuenta (cuentas bancarias y tarjetas propias, y las que ya recibieron algún aviso): accountId, accountName, lastAlertAt (cuándo llegó el último, UTC), lastVia (email o phone, el celular por SMS, notificación o atajo), alertsLast30Days, daysSince y status: active (un aviso en los últimos {days} días), silent (tuvo avisos y lleva {days} días o más sin ninguno mientras otra cuenta sí recibe: el canal de esa cuenta probablemente se rompió), quiet (lleva {days} días o más sin avisos pero ninguna cuenta recibe: no apunta a una cuenta) o never (nunca ha llegado un aviso: sugiere cuadrarla cada mes con el extracto, reconcile_account). Úsala cuando la persona pregunte por qué falta un gasto o cuando un cuadre no cierre. Solo lee.",
-      "spendingPatterns": "Los patrones de gasto de la persona, de sus cuentas personales y de las del fondo que ve, en los últimos meses cerrados (12 si no se pasa months) más el mes en curso, calculados con reglas fijas: spending (gasto por categoría y mes, en centavos y por moneda), recurring (cobros que se repiten con la misma descripción en la misma cuenta, cada mes o cada semana: monto típico, cuántas veces, último cobro, próximo estimado y si sigue activo), outliers (gastos por encima de {factor} veces lo usual de su categoría en los {window} meses anteriores) y growing (categorías cuyo promedio de los meses recientes supera el {growth} % del de los anteriores). Las monedas nunca se suman: compara cada una por separado. Úsala cuando la persona pregunte en qué se le va la plata, qué suscripciones tiene o cómo gastar menos: busca los patrones, explícalos con cifras y propón acciones concretas (cancelar o renegociar un cobro, poner un presupuesto, revisar un gasto atípico). Solo lee: nada cambia hasta que la persona lo pida.",
+      "spendingPatterns": "Los patrones de gasto de la persona, de sus cuentas personales y de las del fondo que ve, en los últimos meses cerrados (12 si no se pasa months) más el mes en curso, calculados con reglas fijas: spending (gasto por categoría y mes, en centavos y por moneda), recurring (cobros que se repiten con la misma descripción en la misma cuenta, cada mes o cada año: monto típico, cuántas veces, último cobro, próximo estimado y si sigue activo), outliers (gastos por encima de {factor} veces lo usual de su categoría en los {window} meses anteriores) y growing (categorías cuyo promedio de los meses recientes supera el {growth} % del de los anteriores). Las monedas nunca se suman: compara cada una por separado. Úsala cuando la persona pregunte en qué se le va la plata, qué suscripciones tiene o cómo gastar menos: busca los patrones, explícalos con cifras y propón acciones concretas (cancelar o renegociar un cobro, poner un presupuesto, revisar un gasto atípico). Solo lee: nada cambia hasta que la persona lo pida.",
       "monthsParam": "Cuántos meses cerrados mirar, de 1 a 24. Si falta, 12.",
       "previewStatement": "Paso 1 de importar un extracto bancario: dice qué haría cada línea sin escribir nada. Cada línea: «new» (se creará), «matches» (ya está registrada a mano o como el otro lado de una transferencia; solo se enlaza), «already_imported» (se omite) o «invalid» (con su motivo). «proposal» es la cuenta que la persona usó antes para esa descripción: pregúntale antes de pasarla como counterAccountId. Una transferencia con una cuenta en otra moneda trae «counter»: pregúntale a la persona cuánto le llegó (o salió) en esa cuenta, pásalo como counterAmountCents y confírmale la TRM que resulta. Si el extracto imprime «1/36» en una compra de una tarjeta o deuda, pásalo como instalments (36): la línea sale con «deferral» (se propone diferir en 36 cuotas; el saldo no cambia) y el paso 2 lo escribe, porque la persona lo confirma al aceptar la vista previa. Nunca lo supongas: sin la cuota impresa, no lo pases. Pasa siempre «statement» (periodStart y cutOffDate como los imprime el extracto, y su saldo de cierre impreso, obligatorio y firmado como la cuenta: el de una deuda es negativo): la fecha de corte es como una reimportación encuentra el mismo extracto, y toda línea debe caer dentro del periodo. «removals» lista lo que una reimportación de ese extracto quitaría porque sus líneas ya no lo nombran («deletes» borra el movimiento, «unlinks» solo su vínculo con este extracto): muéstralo a la persona. Muestra el resumen a la persona antes del paso 2. Solo vale para el extracto que un banco imprimió, de una cuenta bank, card o loan: una cuenta de efectivo se rechaza, y también cinco o más gastos de un mismo día sin referencia del banco (parece un recibo: usa record_movement con splits). Nunca para mensajes de chat, recibos ni para cargar un histórico.",
       "importStatement": "Paso 2: importa exactamente lo que mostró preview_statement, con su previewKey. Todo o nada: si una línea cambió, o lo que la vista previa dijo de ella, o queda una inválida, no escribe nada y pide previsualizar de nuevo. Repetirlo nunca duplica movimientos: lo ya importado sale como «already_imported». Reimportar un extracto reemplaza sus filas: las líneas que ya no nombra se quitan (como dijo «removals» en la vista previa), las nuevas se agregan y las iguales conservan su categoría, etiquetas y notas.",
@@ -2252,7 +2289,8 @@
       "deletePlannedPayment": "Borra un pago programado (de list_planned_payments), UNA fila por llamada, como el botón «Borrar» de la pantalla. El movimiento que un pago ya pagado hizo no se borra: queda como cualquier otro. Devuelve before: la fila tal como la lee su list_*, para volver a programarlo con create_planned_payment. No se deshace solo: CONFIRMA con la persona cuál borras, nombrándola, antes de llamarla; nunca borres varias a la vez ni sin su sí por cada una.",
       "deleteRecurringRule": "Borra un movimiento recurrente (de list_recurring_rules), UNA fila por llamada, como el botón «Borrar» de la pantalla. Los movimientos que ya generó no se borran. Devuelve before: la fila tal como la lee su list_*, para volver a crearlo con create_recurring_rule. No se deshace solo: CONFIRMA con la persona cuál borras, nombrándola, antes de llamarla; nunca borres varias a la vez ni sin su sí por cada una.",
       "deleteMemberDebt": "Borra un asiento de deuda entre miembros (id de list_member_debts) (de list_member_debts), UNA fila por llamada, como el botón «Borrar» de la pantalla. Un abono siempre se borra; una deuda solo mientras las otras deudas del mismo deudor al mismo acreedor en esa moneda sigan cubriendo sus abonos, y si no se rechaza. Devuelve before: la fila tal como la lee su list_*, para volver a registrarlo con record_member_debt. No se deshace solo: CONFIRMA con la persona cuál borras, nombrándola, antes de llamarla; nunca borres varias a la vez ni sin su sí por cada una.",
-      "unlinkThirdPartyCredit": "Borra el vínculo de un crédito que paga otra persona, «Dejar de seguir» (liabilityAccountId de list_third_party_credits) (de list_third_party_credits), UNA fila por llamada, como el botón «Borrar» de la pantalla. Las dos cuentas y todos los movimientos se quedan; la cuenta interna «Me debe» se archiva. Devuelve before: la fila tal como la lee su list_*, para volver a vincularlo con link_third_party_credit. No se deshace solo: CONFIRMA con la persona cuál borras, nombrándola, antes de llamarla; nunca borres varias a la vez ni sin su sí por cada una."
+      "unlinkThirdPartyCredit": "Borra el vínculo de un crédito que paga otra persona, «Dejar de seguir» (liabilityAccountId de list_third_party_credits) (de list_third_party_credits), UNA fila por llamada, como el botón «Borrar» de la pantalla. Las dos cuentas y todos los movimientos se quedan; la cuenta interna «Me debe» se archiva. Devuelve before: la fila tal como la lee su list_*, para volver a vincularlo con link_third_party_credit. No se deshace solo: CONFIRMA con la persona cuál borras, nombrándola, antes de llamarla; nunca borres varias a la vez ni sin su sí por cada una.",
+      "listSubscriptions": "Las suscripciones de la persona: los cobros de un mismo comercio en la misma cuenta y moneda, por un monto parecido (±10 %), cada mes o cada año, con al menos dos cobros, que siguen activos y que la persona no descartó. Cada una trae id, name, accountName, currency, cadence (monthly o yearly), lastDate y lastCents (el último cobro, en centavos), previousCents (el cobro anterior), priceChange (up, down o null si el precio no cambió), nextExpected (el próximo cobro estimado), occurrences y status (detected, o confirmed si ya hay una regla que la anota). Úsala para avisar antes de una renovación o cuando sube un precio. Solo lee."
     },
     "deferralProposal": "Diferir en {count} cuotas",
     "warnings": {
@@ -2659,7 +2697,8 @@
       "deletePlannedPayment": "Borrar un pago programado",
       "deleteRecurringRule": "Borrar un movimiento recurrente",
       "deleteMemberDebt": "Borrar un asiento de deuda entre miembros",
-      "unlinkThirdPartyCredit": "Dejar de seguir un crédito que paga otra persona"
+      "unlinkThirdPartyCredit": "Dejar de seguir un crédito que paga otra persona",
+      "listSubscriptions": "Ver suscripciones"
     }
   },
   "oauth": {

@@ -331,6 +331,7 @@ async function main() {
   await checkLoanSchedule();
   await checkCardWithoutRate();
   await checkInboxRealtime();
+  await checkMembershipScopeRewrite();
 }
 
 // RF-136: a deferral is read and written exactly when its purchase's liability account is, carries 2 to 72
@@ -3286,14 +3287,15 @@ async function checkAuditLogPolicies() {
   // 114: no audited write path skips capture — every RLS-enabled public table but the log itself
   // carries a `capture_audit` trigger. The allowed list and the sign-in counter hold no fund data and no
   // scope, and no API role can write either, so they are exempt; so is `mcp_commands` (RF-367), which holds
-  // answers whose writes the trigger already captured on their own tables. Runs outside any role switch; it reads
+  // answers whose writes the trigger already captured on their own tables, and `dismissed_subscriptions` (RF-370), one
+  // person's view of their own list that moves no money. Runs outside any role switch; it reads
   // only the catalog.
   const uncovered = await sql<{ tablename: string }[]>`
     select c.relname as tablename
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'finances' and c.relkind = 'r' and c.relrowsecurity
-      and c.relname not in ('audit_log', 'oauth_calls', 'mcp_commands')
+      and c.relname not in ('audit_log', 'oauth_calls', 'mcp_commands', 'dismissed_subscriptions')
       and not exists (
         select 1 from pg_trigger t
         where t.tgrelid = c.oid and t.tgname = 'capture_audit' and not t.tgisinternal)`;
@@ -4502,7 +4504,7 @@ async function checkLabelPolicies() {
         select count(*)::text as count from labels where id = ${groupLabel}`;
       assert(labels[0], memberSeesGroupLabel === "1", `visible rows = ${memberSeesGroupLabel}`);
 
-      // 144: `labels_insert_group` gates on the leader claim, so the member's group label never lands.
+      // 144: `labels_insert_scope` gates its group branch on the leader claim, so the member's group label never lands.
       await tx
         .savepoint(async (sp) => {
           await sp`insert into labels (group_id, name, color)
@@ -5267,6 +5269,8 @@ const INSERT_GRANT_GAPS: Record<string, string[]> = {
   debt_terms: ["created_at", "updated_at"],
   // `created_by` is the column default from `auth.uid()`; the movement, the account and the count are the input.
   deferrals: ["created_at", "created_by", "id"],
+  // A dismissal names its series; the owner is `auth.uid()` (RF-370).
+  dismissed_subscriptions: ["created_at", "user_id"],
   goal_contributions: ["id"],
   group_members: ["archived_at", "created_at", "id", "invite_state", "updated_at"],
   groups: ["created_at", "updated_at"],
@@ -5423,6 +5427,8 @@ const UPDATE_GRANT_GAPS: Record<string, string[]> = {
   debt_terms: ["account_id", "created_at", "updated_at"],
   // A deferral is replaced by deleting it and deferring again: no column is writable.
   deferrals: ["account_id", "created_at", "created_by", "id", "instalments", "transaction_id"],
+  // A dismissal is written and taken back whole (RF-370): no column is writable.
+  dismissed_subscriptions: ["account_id", "created_at", "currency", "pattern_key", "user_id"],
   goal_contributions: ["amount_cents", "created_at", "external_ref", "goal_id", "id", "transaction_id"],
   group_members: [
     "created_at",
@@ -5595,6 +5601,8 @@ const DELETE_GRANTS: string[] = [
   "categories",
   "debt_terms",
   "deferrals",
+  // A person takes back their own dismissal (RF-370).
+  "dismissed_subscriptions",
   "goal_contributions",
   "group_members",
   "ingest_counterparties",
@@ -8168,8 +8176,8 @@ async function checkGroupSettingsWrite() {
   );
 }
 
-// Assertions 241-249: archiving (RF-120). Neither `budgets_update_personal` nor
-// `savings_goals_update_personal` reads `archived_at`, so putting a record away and taking it back
+// Assertions 241-249: archiving (RF-120). Neither `budgets_update_scope` nor
+// `savings_goals_update_scope` reads `archived_at`, so putting a record away and taking it back
 // out are the same policy decision, and the row stays readable across both — which is what keeps an
 // archived record's figures deriving. The last pair is the hole this section was opened for: the
 // Aportar button went away from an archived goal one commit earlier, and until migration 0022 the
@@ -8459,8 +8467,8 @@ async function checkContributionStamp() {
 }
 
 // Assertions 252-254: the third clause of RF-57 — the leader manages the group's categories.
-// Assertion 25 puts a plain member's rename to the test and stops there, so `categories_insert_group`
-// and `categories_delete_group` had their `private.is_group_leader` gate asserted from the migration
+// Assertion 25 puts a plain member's rename to the test and stops there, so `categories_insert_scope`
+// and `categories_delete_scope` had their `private.is_group_leader` gate asserted from the migration
 // and never fired. Each barred statement runs as the member and then as the leader, so a policy that
 // admitted everyone would fail here rather than pass twice. Fixtures roll back.
 async function checkGroupCategoryLeaderOnly() {
@@ -14923,6 +14931,145 @@ async function checkInboxRealtime() {
     published && !anonReads && seen.owner === "1" && seen.other === "0",
     `published ${published}, anon reads ${anonReads}, owner sees ${seen.owner}, another person sees ${seen.other}`,
   );
+}
+
+// RNF-04: the select policies compare one InitPlan (the caller's group, its live members) against the row instead
+// of calling `is_group_member` per row, and each personal/group write pair is one policy. Each live policy is
+// evaluated beside the expression it replaced, over every owner, group and actor a row can name, as a personal user,
+// a member, an ex-member and an outsider; then goals and their audit rows are read through RLS. Every row rolls back.
+const SCOPE_BEFORE =
+  "(owner_user_id = (select auth.uid()) or (select private.is_group_member(coalesce(group_id, private.owner_group_id(owner_user_id)))))";
+const ownerOr = (gate: string) => `((select auth.uid()) = owner_user_id or (select private.${gate}(group_id)))`;
+// $1 people, $2 groups, $3 goals, $4 accounts; each set also holds a null.
+const SCOPE_RELATIONS = {
+  scope: "select o as owner_user_id, g as group_id from unnest($1::uuid[] || null::uuid) o, unnest($2::uuid[] || null::uuid) g",
+  audit: "select o as owner_user_id, g as group_id, a as actor_user_id from unnest($1::uuid[] || null::uuid) o, unnest($2::uuid[] || null::uuid) g, unnest($1::uuid[] || null::uuid) a",
+  goal: "select x as goal_id from unnest($3::uuid[] || null::uuid) x",
+  member: "select o as user_id, r as role, g as group_id from unnest($1::uuid[] || null::uuid) o, unnest(array['leader', 'member']) r, unnest($2::uuid[] || null::uuid) g",
+  account: "select x as id, g as group_id, s as is_shared from unnest($4::uuid[] || null::uuid) x, unnest($2::uuid[] || null::uuid) g, unnest(array[true, false]) s",
+};
+
+// [table, policy, clause, relation the row is drawn from, the expression before the rewrite]
+type ScopeCase = readonly [string, string, "qual" | "with_check", keyof typeof SCOPE_RELATIONS, string];
+const SCOPE_CASES: ScopeCase[] = [
+  ...["transactions", "budgets", "categories", "labels", "savings_goals", "planned_payments", "recurring_rules"].map(
+    (t) => [t, `${t}_select_member`, "qual", "scope", SCOPE_BEFORE] as const,
+  ),
+  ["accounts", "accounts_select_group", "qual", "scope", SCOPE_BEFORE],
+  ["goal_contributions", "goal_contributions_select_member", "qual", "goal",
+    "exists (select 1 from savings_goals g where g.id = goal_id and (g.owner_user_id = (select auth.uid()) or private.is_group_member(coalesce(g.group_id, private.owner_group_id(g.owner_user_id)))))"],
+  ["audit_log", "audit_log_select_scope", "qual", "audit",
+    "(owner_user_id = (select auth.uid()) or (group_id is not null and (select private.is_group_member(group_id))) or actor_user_id = (select auth.uid()))"],
+  ...[["budgets", "is_group_member"], ["savings_goals", "is_group_member"], ["categories", "is_group_leader"], ["labels", "is_group_leader"]]
+    .flatMap(([t, gate]) => [
+      [t, `${t}_insert_scope`, "with_check", "scope", ownerOr(gate)] as const,
+      [t, `${t}_update_scope`, "qual", "scope", ownerOr(gate)] as const,
+      [t, `${t}_update_scope`, "with_check", "scope", ownerOr(gate)] as const,
+      [t, `${t}_delete_scope`, "qual", "scope", ownerOr(gate)] as const,
+    ]),
+  ["accounts", "accounts_update_writable", "qual", "account",
+    "((select private.can_write_account(id)) or (group_id is not null and not is_shared and (select private.is_group_leader(group_id))))"],
+  ["accounts", "accounts_update_writable", "with_check", "account",
+    "((select private.can_write_account(id)) or (group_id is not null and (select private.is_group_leader(group_id))))"],
+  ["group_members", "group_members_insert_scope", "with_check", "member",
+    "(((select auth.uid()) = user_id and role = 'leader' and (select private.group_is_unclaimed(group_id))) or ((select private.is_group_leader(group_id)) and user_id is null and role = 'member'))"],
+];
+async function checkMembershipScopeRewrite() {
+  console.log("");
+  const labels = [
+    "rnf04-1. a person holds at most one live membership, the premise that lets one InitPlan stand for is_group_member",
+    "rnf04-2. every rewritten select policy and merged write policy decides every row as the expression it replaced, for a personal user, a member, an ex-member and an outsider",
+    "rnf04-3. through RLS a personal user reads their goal, a member their own, the other member's and the fund's, an ex-member only their own, an outsider only their fund's",
+    "rnf04-4. through RLS each reads the audit rows of the goals they own or whose fund they are in, and no other",
+  ];
+  await rf136Rows(labels, async (tx) => {
+    const [{ indexdef }] = await tx<{ indexdef: string }[]>`
+      select indexdef from pg_indexes where schemaname = 'finances' and indexname = 'group_members_user_unique'`;
+    const unique = /^CREATE UNIQUE INDEX .*\(user_id\) WHERE \(\(user_id IS NOT NULL\) AND \(archived_at IS NULL\)\)$/.test(indexdef);
+
+    const fund = await o6m1bFund(tx);
+    const other = await m1Group(tx);
+    await tx`reset role`;
+    const personal = randomUUID();
+    const former = randomUUID();
+    await tx`insert into auth.users (id) values (${personal}), (${former})`;
+    await tx`insert into app_users (id) values (${personal}), (${former})`;
+    await tx`insert into group_members (group_id, user_id, name, role, archived_at)
+      values (${fund.groupId}, ${former}, 'rls scope ex-member', 'member', now())`;
+    const who = { personal, member: fund.leader, otherMember: fund.member, exMember: former, outsider: other.leader };
+
+    // Unclaimed, so `actor_user_id` stays null and each audit row is read by its scope alone.
+    await tx`select set_config('request.jwt.claims', '', true)`;
+    const goals = await tx<{ id: string; tag: string }[]>`
+      insert into savings_goals (owner_user_id, group_id, name, target_amount_cents)
+      values (${personal}, null, 'personal', 100), (${fund.leader}, null, 'member', 100),
+        (${fund.member}, null, 'otherMember', 100), (${former}, null, 'exMember', 100),
+        (${other.leader}, null, 'outsider', 100), (null, ${fund.groupId}, 'fund', 100), (null, ${other.groupId}, 'otherFund', 100)
+      returning id, name as tag`;
+    const goalIds = goals.map((g) => g.id);
+
+    const policies = await tx<{ tablename: string; policyname: string; qual: string | null; with_check: string | null }[]>`
+      select tablename, policyname, qual, with_check from pg_policies where schemaname = 'finances'`;
+    const people = [...Object.values(who), other.member, randomUUID()];
+    const groups = [fund.groupId, other.groupId, randomUUID()];
+    const accounts = [fund.shared, fund.personal, randomUUID()];
+    const disagreements: string[] = [];
+    let decided = 0;
+    for (const [role, subject] of Object.entries(who)) {
+      for (const [table, policy, clause, relation, before] of SCOPE_CASES) {
+        const live = policies.find((p) => p.tablename === table && p.policyname === policy)?.[clause];
+        if (!live) {
+          disagreements.push(`${policy} has no ${clause}`);
+          continue;
+        }
+        await enterUserContext(tx, subject);
+        const [{ n, off }] = await tx.unsafe<{ n: number; off: number }[]>(
+          `select count(*)::int as n,
+             count(*) filter (where coalesce((${live}), false) <> coalesce((${before}), false))::int as off
+           from (${SCOPE_RELATIONS[relation]}) as ${table},
+             -- Types every parameter: a relation that leaves one unused would fail with 42P18.
+             (select $1::uuid[] as p1, $2::uuid[] as p2, $3::uuid[] as p3, $4::uuid[] as p4) as params`,
+          [people, groups, goalIds, accounts],
+        );
+        await tx`reset role`;
+        decided += n;
+        if (off > 0) disagreements.push(`${policy}.${clause} as ${role}: ${off} of ${n}`);
+      }
+    }
+
+    const readAs = async (subject: string) => {
+      await enterUserContext(tx, subject);
+      const seen = await tx<{ tag: string }[]>`
+        select name as tag from savings_goals where id = any(${goalIds}::uuid[]) order by name`;
+      const audited = await tx<{ record_id: string }[]>`
+        select distinct record_id from audit_log where entity = 'savings_goals' and record_id = any(${goalIds}::text[])`;
+      await tx`reset role`;
+      const tags = new Map(goals.map((g) => [g.id, g.tag]));
+      return { goals: seen.map((g) => g.tag).join(","), audit: audited.map((a) => tags.get(a.record_id)).sort().join(",") };
+    };
+    const expected = {
+      personal: { goals: "personal", audit: "personal" },
+      member: { goals: "fund,member,otherMember", audit: "fund,member" },
+      otherMember: { goals: "fund,member,otherMember", audit: "fund,otherMember" },
+      exMember: { goals: "exMember", audit: "exMember" },
+      outsider: { goals: "otherFund,outsider", audit: "otherFund,outsider" },
+    };
+    const read: Record<string, { goals: string; audit: string }> = {};
+    for (const [role, subject] of Object.entries(who)) read[role] = await readAs(subject);
+    const say = (key: "goals" | "audit") => Object.entries(read).map(([role, r]) => `${role} → ${r[key] || "none"}`).join("; ");
+    const matches = (key: "goals" | "audit") =>
+      Object.entries(expected).every(([role, e]) => read[role]?.[key] === e[key]);
+
+    return [
+      { ok: unique, detail: indexdef },
+      {
+        ok: disagreements.length === 0 && decided > 0,
+        detail: `${SCOPE_CASES.length} clauses × 5 people, ${decided} rows decided; ${disagreements.join("; ") || "no disagreement"}`,
+      },
+      { ok: matches("goals"), detail: say("goals") },
+      { ok: matches("audit"), detail: say("audit") },
+    ];
+  });
 }
 
 // Wrapped in an async IIFE (not top-level await) so the runner can transpile

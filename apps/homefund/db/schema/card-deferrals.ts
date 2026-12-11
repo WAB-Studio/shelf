@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, date, numeric, pgPolicy, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, date, index, numeric, pgPolicy, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { authenticatedRole } from "drizzle-orm/supabase";
 
 import { finances } from "./_schema";
@@ -42,6 +42,7 @@ export const cardDeferrals = finances.table(
   },
   (table) => [
     unique("card_deferrals_account_authorization_unique").on(table.accountId, table.authorizationNumber),
+    index("card_deferrals_created_by_idx").on(table.createdBy),
     check("card_deferrals_authorization_length", sql`length(btrim(${table.authorizationNumber})) between 1 and 40`),
     check("card_deferrals_description_length", sql`length(btrim(${table.description})) between 1 and 200`),
     check("card_deferrals_currency_shape", sql`${table.currency} ~ '^[A-Z]{3}$'`),

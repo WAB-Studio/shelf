@@ -261,6 +261,13 @@ join a `BitmapOr` with the other two branches, so Postgres dropped the *entire* 
 per-row function recheck on the group branch is not, and is a plan away, not a size away, if the
 group-scoped share of the table keeps growing.**
 
+**Closed 2026-12-10, the recheck half (0121).** At 123 550 rows, `list_audit_log` averaged 3.7 s and peaked at 7.9 s.
+The group branch is now `group_id = (select private.owner_group_id((select auth.uid())))`: one InitPlan, a plain `=`
+the partial index answers, so the `BitmapOr` holds and no function runs per row. It reads what `is_group_member` read
+because `group_members_user_unique` allows one live membership. The distinct-entity scan (`getAuditFilterOptions`) went
+with the viewer (RF-353). The same InitPlan shape replaced the per-row `is_group_member(coalesce(...))` on nine select
+policies. `db:check-rls` `rnf04-1`–`rnf04-4` prove the old and new expressions agree.
+
 ### A bound parameter Postgres calls `timestamptz` is floored to milliseconds
 
 `postgres.js` resolves a parameter's wire type from what Postgres describes it as, then serializes

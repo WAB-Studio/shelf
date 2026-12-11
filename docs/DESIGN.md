@@ -1118,3 +1118,10 @@ una tarea; cada cifra se dice una vez.
 - Datos: one «Exportar todo»; the switches and dates fold into `Disclosure`.
 - Conexiones: a badge only when connected; «Correos del banco» says it needs Windows and TimeLog.
 - Login: no theme selector, one left edge, one gray note.
+## Decisión del 2026-12-10: «Suscripciones» vuelve, aparte de «Lo que viene», por el usuario
+- **Su propia pantalla, `/planning/subscriptions`,** en las dos hojas de Ajustes (en el celular después de «Lo que viene»).
+  «Lo que viene» sigue sin filas adivinadas (RF-340).
+- **La misma tabla que «Lo que viene»:** Próximo cobro · Nombre (con «Cada mes» o «Cada año», «Confirmada», y «Subió · antes
+  $X» en ámbar cuando el último cobro subió) · Cuenta · Último cobro, a la derecha · «Confirmar» de contorno · menú con «No es
+  una suscripción». En el celular, la lista compacta en una `Card`, con «Confirmar» primero en el menú.
+- **Sin cifra en el titular:** el total al mes se quitó de «Lo que viene» y no vuelve aquí.

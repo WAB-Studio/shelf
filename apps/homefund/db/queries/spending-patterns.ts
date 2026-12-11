@@ -10,7 +10,7 @@ import { readSubscription, type SeriesCharge } from "@/lib/fund/subscription-rul
 import { USUAL_WINDOW_MONTHS } from "@/lib/month-review-rules";
 import { CATEGORY_PATH_SEPARATOR } from "@/lib/spreadsheet/sheet-layout";
 
-export type Cadence = "monthly" | "weekly";
+export type Cadence = "monthly" | "weekly" | "yearly";
 
 export type CategorySpending = {
   categoryId: string;
@@ -76,7 +76,7 @@ export const GROWTH_PERCENT = 125;
 const RECENT_MONTHS = 3;
 const MAX_OUTLIERS = 50;
 
-type Window = {
+export type Window = {
   today: string;
   // How far before the window the above-usual medians read; zero when no outlier is asked for.
   historyMonths: number;
@@ -87,7 +87,7 @@ type Window = {
   baselineCount: number;
 };
 
-function windowOf(months: number, today: string, historyMonths: number = USUAL_WINDOW_MONTHS): Window {
+export function windowOf(months: number, today: string, historyMonths: number = USUAL_WINDOW_MONTHS): Window {
   const currentMonth = today.slice(0, 7);
   const fromMonth = shiftMonth(currentMonth, -months);
   const recentCount = Math.min(RECENT_MONTHS, Math.floor(months / 2));
@@ -104,7 +104,7 @@ function windowOf(months: number, today: string, historyMonths: number = USUAL_W
 
 // Every pattern as one CTE chain over the caller's expenses; RLS scopes each table, so the
 // person's own accounts and the fund's they see are read, and no other.
-function patternsSql(w: Window): SQL {
+export function patternsSql(w: Window): SQL {
   const start = `${w.fromMonth}-01`;
   const { endExclusive } = monthRange(`${w.currentMonth}-01`);
   const historyStart = `${shiftMonth(w.fromMonth, -w.historyMonths)}-01`;
@@ -190,8 +190,10 @@ function patternsSql(w: Window): SQL {
     )`;
 }
 
-type Candidate = {
+export type Candidate = {
   name: string;
+  patternKey: string;
+  categoryId: string | null;
   accountId: string;
   accountName: string;
   scope: "personal" | "fund";
@@ -201,11 +203,13 @@ type Candidate = {
 };
 
 // The merchants charged more than once, as JSON; it reads `series` and `names` from `patternsSql`'s chain.
-function candidatesJson(): SQL {
+export function candidatesJson(): SQL {
   return sql`(select json_agg(json_build_object(
-      'name', r.description, 'accountId', r.account_id, 'accountName', a.name,
+      'name', r.description, 'patternKey', r.pattern_key, 'accountId', r.account_id, 'accountName', a.name,
       'scope', case when a.group_id is null then 'personal' else 'fund' end,
       'category', (select n.path from transaction_splits s join names n on n.id = s.category_id
+        where s.transaction_id = r.transaction_id order by s.amount_cents desc, s.id limit 1),
+      'categoryId', (select s.category_id from transaction_splits s
         where s.transaction_id = r.transaction_id order by s.amount_cents desc, s.id limit 1),
       'currency', r.currency, 'charges', r.charges
     ) order by r.description)
@@ -217,7 +221,7 @@ function subscriptionsOf(candidates: Candidate[] | null, today: string): Recurri
   return (candidates ?? [])
     .flatMap(({ charges, ...candidate }): RecurringCharge[] => {
       const found = readSubscription(charges, today);
-      return found === null ? [] : [{ ...candidate, cadence: "monthly", ...found }];
+      return found === null ? [] : [{ ...candidate, ...found }];
     })
     .sort((a, b) => a.nextExpected.localeCompare(b.nextExpected) || a.name.localeCompare(b.name));
 }
