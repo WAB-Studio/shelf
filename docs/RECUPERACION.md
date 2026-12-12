@@ -1,14 +1,15 @@
 # Recuperación de Shelf (RF-191)
 
-La base de Shelf (HomeFund, WordBook y TimeLog comparten el proyecto Supabase `mrxttyiyignnehcclsyx`) está en
-el plan Free, que no guarda copias que se puedan restaurar. La copia es nuestra: cifrada y en un repositorio privado.
+La base de Shelf (las cuatro apps comparten el proyecto Supabase `mrxttyiyignnehcclsyx`) está en el plan Free, que no
+guarda copias que se puedan restaurar. La copia es nuestra: cifrada y en un repositorio privado.
 
-**Córrela cada domingo y antes de toda migración que borre o cambie datos.**
+`.github/workflows/backup.yml` la hace cada domingo. Córrela a mano antes de toda migración que borre o cambie datos.
 
 ## Qué se copia
 
-- `pg_dump` de los esquemas `finances`, `goals`, `reading`, `timelog`, `harness`, `drizzle` y `private` (las funciones que
-  llaman los triggers y las políticas): estructura, datos y políticas.
+- `pg_dump` de los esquemas de `BACKUP_SCHEMAS` en `scripts/backup/lib.sh` (`finances`, `goals`, `reading`, `timelog`,
+  `harness`, `drizzle` y `private`, las funciones que llaman los triggers y las políticas): estructura, datos y
+  políticas. `nodex` y `access` no están en la lista.
 - `auth.users` y `auth.identities`, solo las filas: todas las llaves foráneas terminan en un usuario.
 - `rows.txt` (filas por tabla) y `meta.txt` (hora, versión del servidor, `pg_dump`, commit).
 - No se copia: Vault, `cron`, `storage` ni los archivos de Storage, ni los secretos, que viven
@@ -48,8 +49,3 @@ encuentra: instala `postgresql-client-17` o apunta `PG_BIN` a su carpeta `bin`. 
 
 1. Hacer una copia y descifrarla: `age -d -i private/LLAVE-COPIAS-age.txt <hora>.tar.gz.age | tar -xzf - -C /ruta`.
 2. Restaurarla en una base que no sea producción y comparar los conteos con `rows.txt`.
-3. Anotar aquí fecha, duración y lo que falló.
-
-| Fecha | Duración | Qué falló |
-|---|---|---|
-| 2026-11-11 | 1 min (copia 6,4 MB, 79 tablas, 103.351 filas) | Faltaba `private` en la primera copia: sus funciones no llegaron y fallaron los triggers; agregado. Los conteos coincidieron salvo `audit_log` (+3, escrito mientras tanto). |

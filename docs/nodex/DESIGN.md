@@ -1,31 +1,21 @@
 # Nodex — design guide
 
-The app is «Nodex» (was «Cerebro»): on screen since 2026-11-30, in folder, schema, MCP and address since 2026-12-02.
-
 Governs `apps/nodex` alone. No pattern crosses over from HomeFund, WordBook or TimeLog because it exists next
-door.
+door. Tokens live in `app/theme.css` (`--cb-*`), folder colours in `components/ui/theme`.
 
-## Misty notebook (2026-12-10)
+## Direction
 
-The user approved the boards `NodexNotes`, `NodexEditor` and their light twins as «perfect»: a misty notebook skin over the
-same screens and features. A reskin only: every page, field and action stays. What changed: the colours (below), the
-serif ink for headings and note bodies, and the shared 64 px top header that replaces the side dock on the desktop.
-
-## Constelación con grupos (2026-11-28)
-
-Decided by the user among three drawn variants: «Me gusta la a con ver grupos de la b» — variant A, «Constelación», with
-the folder islands of variant B. Canvas: https://claude.ai/artifact/RJSVBk9mfhS6cMorZTLUyb, row «Elegida»
-(`FinalMapa`, `FinalNota`, `FinalTelefono`). Rejected the same day: the light paper notebook first drawn («No me gusta la
-ui»), B on its own (light, pills) and C (editorial).
+A misty notebook over a constellation: the map's notes are glowing points grouped by folder outlines; headings and note
+bodies are set in a serif ink; one 64 px header runs across the top on the desktop.
 
 ## Idea
 
 - **The map is the home.** Nodex opens on «Mapa»: every note a glowing point on a dark field, its links as lines,
   its folder an outline round it. Behind the map, a static sky: on dark a sparse star field at three brightnesses with a
-  faint vignette, on light a day star chart (declination arcs, hour lines, a graduated rim and a few constellations in a darker tint of the misty ground, the points darkened to stand out). Asked by the
-  user 2026-12-10; it stays quieter than the notes, islands and titles.
+  faint vignette, on light a day star chart (declination arcs, hour lines, a graduated rim and a few constellations in a darker tint of the misty ground, the points darkened to stand out). It stays quieter than the notes,
+  outlines and titles.
 - **The note reads beside its neighbours.** A note is its text and a quiet margin with the notes it links to and the notes that link
-  to it. Decided by the user 2026-12-09: «que sea usable, bonita y funcional, sin estupideces que nadie usa».
+  to it.
 - **Dark and light.** The page follows «Tema» (RC-98), the system by default: a script from `lib/theme.ts` puts `dark` or
   `light` on `<html>` before the first paint and again on a choice or a change of the system; `app/theme.css` holds both
   token sets and Radix inherits the class.
@@ -70,7 +60,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
 - 64 px across the top on the header ground with a hairline under it: the mark and «Nodex» (serif 16/600, a link out to
   Nexus), then the sections as text pills 34 tall: Hoy, Notas, Cambios, Mapa, Conexiones. The current one is filled in the
   accent. At the right end, «Tema»: a ghost icon (monitor, sun or moon, the chosen one) opening Sistema, Claro, Oscuro; on
-  the phone it sits in «Conexiones»' header. It replaces the side dock; the screens start 40 px under it.
+  the phone it sits in «Conexiones»' header. The screens start 40 px under it.
 
 ## Mapa (desktop, from 1100)
 
@@ -82,8 +72,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
     colour, the title (serif 26), the first lines in plain words (no heading, cut at a word with «…»), each linked note
     as a one-line chip that selects it (long titles end in «…»), «Guardada hace… · desde…», «Abrir nota». No figures: the chips
     say it. Choosing a note pans the map just enough that it and its neighbours sit clear of the card;
-  - no bar at the bottom: no toggles, no legend, no counts. The outlines name the folders. Asked by the user 2026-12-09:
-    «aca nada me sirve».
+  - no bar at the bottom: no toggles, no legend, no counts. The outlines name the folders.
 - **Points.** Diameter 12 + 5 per connection; filled in the folder's colour with a glow of it. The selected point grows
   a white halo and a stronger glow; its label goes to 15/600. Points not linked to the selected one drop to 50 %. The diary's points, titles and lines are drawn at 30 % unless the note is selected or beside the selected one.
 - **Lines** (RC-101). Every link between two written notes is its own straight line, 1 px in the map line (`--cb-map-line`):
@@ -123,7 +112,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   con» and the other note's link, with two small soft buttons under it: «Esta la reemplaza» and «No tienen que ver». A refusal stays
   in amber beneath the bars.
 - The margin, in order: «Vecinos» (left out when there are none), each neighbour a row with its title and an arrow: → this note links to it, ← it links here
-  (with the line that holds the link under the title), ↔ both; then «Secretos» (RC-68, RC-46's successor): a row per label: the label, a «Solo yo» badge
+  (with the line that holds the link under the title), ↔ both; then «Secretos» (RC-68): a row per label: the label, a «Solo yo» badge
   when it is one, and a `⋯`; under them the value as «••••••» in a dashed box with «Mostrar»/«Ocultar» and «Copiar» as quiet text
   buttons. The `⋯` holds «Pasar a solo yo» and «Borrar» (red). Under the
   rows a small soft «Agregar secreto» opens the form: a quiet segmented control chooses «Cifrado» or «Solo yo», with one line saying what it means, then «Nombre del secreto», «Valor» (masked as typed), «Guardar secreto» and
@@ -185,7 +174,7 @@ Every colour is a token in `app/theme.css` (`--cb-*`); screens read the tokens, 
   its latest version chosen.
 - **Papelera:** each note, opening read-only on its own page (title, folder, «Eliminada hace…», «Solo lectura. Restaúrala para editarla.»,
   its text), listed as rows (title a link, «Ideas · eliminada hace 2 días», «Restaurar» and «Eliminar para siempre» inside the row); the second asks «¿Eliminar «X» para siempre?». The header says «N notas»; the top header marks «Notas».
-- **Conexiones** (was «Claude»; the address stays `/claude`): «Claude lee y escribe tus notas con estas conexiones.», the keys (name,
+- **Conexiones** (at `/claude`): «Claude lee y escribe tus notas con estas conexiones.», the keys (name,
   created, last used, «Revocar», which asks «¿Revocar «Claude Code»?» naming the key), the connector's address and the collapsed
   «Conectar Claude Code» with its command and copy button, then «Últimas lecturas de secretos»: the last 5 reveals (RC-44, RC-50), one dense line each between hairlines, the label (a link to its note) and «en «nota» · desde la web / por Claude (llave) · hace…», a refused read in amber «Intento bloqueado: se revocó la llave «X»», and «Ver todas» only when there are more than 5
   (`/claude/lecturas`, «Lecturas de secretos»: the last 50, «Volver a Conexiones»), and «Descargar .zip» under «Copia de tus notas».

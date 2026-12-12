@@ -54,7 +54,7 @@ test("the signed-in link-refused body exists, quotes «» only and points at no 
 });
 
 // The words of the boards RegistroPendiente, PalabraPendiente and CopiaAnkiPendiente
-// (docs/wordbook/DESIGN.md, boards of 2026-10-18), character for character. The key
+// (docs/wordbook/DESIGN.md, "The pending row"), character for character. The key
 // names are the worker's; the catalog must hold each sentence under some key.
 const PENDING_STRINGS = [
   "Sin respuesta todavía",

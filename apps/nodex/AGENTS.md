@@ -15,4 +15,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Compose screens from `components/ui`. Write no utility class, inline style or CSS module outside it.
 - A folder's colour comes from `components/ui/theme`, never from a literal in a screen.
 - Reach the tables through `withNodexDb` from `@/lib/session`. `db/client` is `postgres` and bypasses RLS.
-- Sign in is an email code, six digits, and only an address on `nodex.allowed_emails` may ask for one (RC-27).
+- Sign in is an email code, six digits, and only an address on the shared `access.allowed_emails` (read as `nodex.allowed_emails`) may ask for one (RC-27).

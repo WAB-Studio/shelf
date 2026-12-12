@@ -54,8 +54,7 @@ function glossLocator(page: Page, gloss: string): Locator {
 }
 
 // The five forms the validator measured live against the screen on
-// 2026-09-12 (docs/wordbook/DESIGN.md "Pruning the dictionary was measured
-// and refused"): each carries a suffix only one category takes, and each
+// 2026-09-12: each carries a suffix only one category takes, and each
 // used to lead with the other one.
 test("`sternly`'s `-ly` fixes the adjective, so `stern` leads with «severo», not «popa»", async ({ page }) => {
   await deleteTranslator(page);

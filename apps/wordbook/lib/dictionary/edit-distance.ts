@@ -41,7 +41,7 @@ function editsAtDistanceOne(word: string): Set<string> {
 // Ranking: `POS_FREQUENCY_ORDER` carries no number, only a per-headword
 // part-of-speech order, so it cannot say a rowed candidate is used more
 // than another rowed one — inventing a score on top of it was refused
-// (`docs/wordbook/DESIGN.md`, RL-28, 2026-09-11). What it can say is which
+// (`docs/wordbook/DESIGN.md` "One edit, no cap", RL-28). What it can say is which
 // candidates it has ever measured at all: those sort ahead as one block,
 // alphabetical among themselves; the rest keep today's alphabetical order
 // behind them. `fettle`'s four candidates carry no row, so it is unchanged.
