@@ -27,11 +27,8 @@ Close only when the user says so. Autocompact keeps the window in bounds; a long
 3. Run `git log <base>..HEAD --format='%h %an <%ae>%n%(trailers)'` on each. No Claude attribution.
 4. Write the file.
 5. Put what outlives the session in the file that owns it, never in memory outside the repo:
-   a rule where `AGENTS.md` § Writing says, its measurement in `docs/agentes/historia.md`, a trap in
-   `docs/TRAPS.md`, a tick in `docs/SPEC.md`, a judge's row in `docs/agentes/rendimiento-jueces.tsv`.
-6. Count the trains in `docs/agentes/rendimiento-jueces.tsv` since its last review. At 5, or when the model
-   changed, put the pruning review first in `Lo que sigue`.
-7. Tell the user the path.
+   a rule where `AGENTS.md` § Writing says, a trap in `docs/TRAPS.md`, a built requirement in its app's SPEC.
+6. Tell the user the path.
 
 ## What the file carries
 

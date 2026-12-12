@@ -369,7 +369,7 @@ jobs:
       - run: npm run harness:token -w apps/homefund
 
       # The suite runs on the build, never on `next dev`: a dev server restored from an earlier run's
-      # `.next/dev/cache` stuck compiling one route and the shard ran out its timeout (historia.md § E2E on the build).
+      # `.next/dev/cache` stuck compiling one route and the shard ran out its timeout.
       # Only the build's own cache is kept; `next build` writes it whole before the step ends.
       - name: Restore the Turbopack build cache
         uses: actions/cache/restore@v4

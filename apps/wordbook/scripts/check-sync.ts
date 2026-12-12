@@ -76,7 +76,7 @@ function pgCode(error: unknown): string | undefined {
 
 // Mirrors `withReaderDb` (`apps/wordbook/lib/session.ts`): one statement, not
 // four, and transaction-local (`true`), so re-pointing mid-transaction is
-// safe — it never reaches across a reused connection (`docs/TRAPS.md:389`).
+// safe — it never reaches across a reused connection (`docs/TRAPS.md`, "A session-scoped setting outlives its connection through the pooler").
 async function enterUserContext(tx: postgres.TransactionSql, subject: string): Promise<void> {
   const claims = JSON.stringify({ sub: subject, role: "authenticated", aud: "authenticated" });
   await tx`select
