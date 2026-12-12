@@ -86,7 +86,7 @@ test("the raw database message never crosses the wire", async () => {
   assert.doesNotMatch(String(answer), /predate|opening of an account/);
 });
 
-// The words the user decided (docs/DESIGN.md:443-451, RF-303), in both languages.
+// The words of RF-303 (docs/SPEC.md), in both languages.
 test("the movement key reads the decided Spanish words and has an English text", () => {
   assert.equal(
     word(es, MOVEMENT_BEFORE_OPENING),
