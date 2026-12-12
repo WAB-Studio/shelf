@@ -42,7 +42,7 @@ async function mockKeyboardOpen(page: Page, visibleHeight: number): Promise<void
   await afterFrames(page);
 }
 
-// docs/wordbook/DESIGN.md "Viewport": a bottom bar under 1024px, a sidebar
+// docs/wordbook/DESIGN.md "Viewport": a bottom bar under 1024px, a top header
 // from it up — this test drives both without a second project, since
 // `playwright.config.ts` is not a file this module may touch.
 async function navBox(page: Page) {
@@ -75,7 +75,7 @@ test("with nothing mocked, the bar sits exactly where it does today, bar and hea
   await page.setViewportSize({ width: 1280, height: 800 });
   await afterFrames(page);
   const headerBox = await navBox(page);
-  // docs/wordbook/DESIGN.md (2026-12-10): the 64px header across the top —
+  // docs/wordbook/DESIGN.md "Viewport": the 64px header across the top —
   // the desktop rule sets `inset-block: 0 auto` outright and never reads the
   // variable at all, mocked or not.
   expect(headerBox.x).toBe(0);

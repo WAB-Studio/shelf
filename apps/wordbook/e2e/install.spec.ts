@@ -74,7 +74,7 @@ test("an interrupted install leaves nothing behind, and a whole one is never fet
 });
 
 // ---------------------------------------------------------------------------
-// The install line (docs/wordbook/DESIGN.md «Boards of 2026-10-18»): drawn
+// The install line (docs/wordbook/DESIGN.md, Buscar «The install line»): drawn
 // only once installing starts. Booting says nothing, and `aria-busy` on the
 // status region is the signal a reader — and a spec — waits for.
 // ---------------------------------------------------------------------------
