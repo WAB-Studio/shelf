@@ -311,6 +311,9 @@ export function buildHandler(): (request: Request) => Promise<Response> {
     registerDeleteTools(server, run, say);
   }, {
     serverInfo: { name: "homefund", version: pkg.version },
+    // The tool list never changes while a server lives. Advertising that it might makes Claude hold a
+    // `subscriptions/listen` request open until the function's timeout.
+    capabilities: { tools: { listChanged: false } },
     // Spending for another person is its own paragraph, so the money model's lines can change without touching it (RF-242).
     // Read raw: the text names «<persona>» placeholders, which the message formatter would take for a tag and answer with the key.
     instructions: `${t.raw("instructions")}\n\n${t.raw("instructionsPerson")}`,

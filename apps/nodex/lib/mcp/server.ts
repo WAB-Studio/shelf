@@ -301,6 +301,12 @@ export function buildHandler(): (request: Request) => Promise<Response> {
         );
       }
     },
-    { serverInfo: { name: "nodex", version: pkg.version }, instructions: say("mcp.instructions") },
+    {
+      serverInfo: { name: "nodex", version: pkg.version },
+      // The tool list never changes while a server lives. Advertising that it might makes Claude hold a
+      // `subscriptions/listen` request open until the function's timeout.
+      capabilities: { tools: { listChanged: false } },
+      instructions: say("mcp.instructions"),
+    },
   );
 }
