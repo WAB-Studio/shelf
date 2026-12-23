@@ -87,7 +87,7 @@ export type Upload =
 // retirement committed while this upload queued would go unseen. The lock
 // holds to the transaction's end, so two uploads cannot both pass the cap;
 // the seal and the insert are data-modifying CTEs, so Postgres runs both
-// whether or not anything reads them (`docs/TRAPS.md:463-486`) and both sit
+// whether or not anything reads them (`docs/TRAPS.md`, "A data-modifying CTE always runs") and both sit
 // behind the same guard: a retired device, or a day past the cap, writes and
 // seals nothing. A resent, fully-duplicate batch still seals the device.
 // `on conflict … do nothing` keeps a retry after a crash from duplicating (RL-24).

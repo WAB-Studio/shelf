@@ -62,7 +62,7 @@ export async function listDevices(tx: Transaction, userId: string): Promise<Devi
  * device is marked retired for good (`retired_at`, RL-24) — the sync route
  * refuses its id from then on, so the next round cannot bring it back. Atomic
  * by construction — the `gone` CTE modifies data, so Postgres runs it whether
- * or not the outer statement's `returning` is read (`docs/TRAPS.md:463-486`).
+ * or not the outer statement's `returning` is read (`docs/TRAPS.md`, "A data-modifying CTE always runs").
  *
  * The reader's `:sync-quota` lock comes first, in a statement of its own: an
  * upload in flight holds it to its commit, so the delete's own snapshot,

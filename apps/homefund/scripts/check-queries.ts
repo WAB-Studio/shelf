@@ -15579,6 +15579,18 @@ async function mcpDoorSuite(): Promise<void> {
     `no key ${anonymous.status}, unknown key ${forged.status}, webhook key ${webhookKey.status}, tools ${JSON.stringify(names)}`,
   );
 
+  // A client that reads `listChanged: true` holds a `subscriptions/listen` request open until the function times out.
+  const opened = await rpc(token, "initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "harness", version: "1" },
+  });
+  assert(
+    next("RF-144: /mcp promises no notice of a changed tool list, so no client waits on an open request for one"),
+    opened.body?.result?.capabilities?.tools?.listChanged === false,
+    `capabilities ${JSON.stringify(opened.body?.result?.capabilities)}`,
+  );
+
   const accounts = await tool("list_accounts");
   const ids = (accounts.value as { id: string }[] | null)?.map((one) => one.id) ?? [];
   assert(

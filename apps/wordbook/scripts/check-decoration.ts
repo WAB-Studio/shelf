@@ -49,7 +49,7 @@ function pgCode(error: unknown): string | undefined {
 // The real `settleSessionSql` from `@repo/supabase-auth/settle` — the same
 // one `withReaderDb` (`lib/session.ts`) uses — never a hand-rolled
 // `set_config`. A `42P01` below would mean this landed wrong, not that the
-// permission bit (`docs/TRAPS.md:895-911`).
+// permission bit (`docs/TRAPS.md`, "`reading` carries no default ACL from Supabase").
 async function enterAuthenticatedContext(tx: postgres.TransactionSql, subject: string): Promise<void> {
   const claims = JSON.stringify({ sub: subject, role: "authenticated", aud: "authenticated" });
   const settle = new PgDialect().sqlToQuery(settleSessionSql({ claims, searchPath: "reading, public" }));

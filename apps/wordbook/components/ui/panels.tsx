@@ -23,7 +23,7 @@ export function Panels({
   sideLast?: boolean;
   reserveSide?: boolean;
   // `"margin"`: a 720px reading column and a 320px margin, 64px apart, with no card around the margin
-  // (docs/wordbook/DESIGN.md «Gris frío y azul, columna y margen»).
+  // (docs/wordbook/DESIGN.md, Buscar «From 1280 px»).
   layout?: "split" | "margin";
   children?: ReactNode;
 }) {
